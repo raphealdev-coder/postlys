@@ -143,6 +143,10 @@ using (var scope = app.Services.CreateScope())
         "\"TenantId\" INTEGER NOT NULL, \"WebhookId\" INTEGER NOT NULL, \"Event\" TEXT NOT NULL, \"PayloadJson\" TEXT NOT NULL, " +
         "\"Status\" TEXT NOT NULL, \"Attempts\" INTEGER NOT NULL, \"NextAttemptAt\" TEXT NOT NULL, \"ResponseStatus\" INTEGER NULL, \"CreatedAt\" TEXT NOT NULL, \"DeliveredAt\" TEXT NULL);");
     db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"ContentTemplates\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_ContentTemplates\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Name\" TEXT NOT NULL, \"DesignJson\" TEXT NOT NULL, \"BodyHtml\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw(
         "CREATE TABLE IF NOT EXISTS \"SendingDomains\" (" +
         "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_SendingDomains\" PRIMARY KEY AUTOINCREMENT, " +
         "\"TenantId\" INTEGER NOT NULL, \"Domain\" TEXT NOT NULL, \"SpfInclude\" TEXT NOT NULL, \"DkimSelector\" TEXT NOT NULL, " +

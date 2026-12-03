@@ -272,6 +272,18 @@ public class Suppression
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>A reusable email design saved to the workspace's Content library — created from the editor and
+/// usable as the starting point for new campaigns.</summary>
+public class ContentTemplate
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "Untitled template";
+    public string DesignJson { get; set; } = "";   // the block model (editor round-trips this)
+    public string BodyHtml { get; set; } = "";      // rendered preview/body
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
 public enum CampaignStatus { Draft = 0, Sending = 1, Sent = 2, Failed = 3, Scheduled = 4, Testing = 5 }
 
 public class Campaign

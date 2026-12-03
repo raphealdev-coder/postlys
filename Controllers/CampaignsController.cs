@@ -45,6 +45,8 @@ public class CampaignsController : AppBaseController
     {
         ViewBag.Lists = await Db.ContactLists.Where(l => l.TenantId == TenantId).OrderBy(l => l.Name).ToListAsync();
         ViewBag.Segments = await Db.Segments.Where(s => s.TenantId == TenantId).OrderBy(s => s.Name).ToListAsync();
+        ViewBag.SavedTemplates = await Db.ContentTemplates.Where(t => t.TenantId == TenantId).OrderByDescending(t => t.CreatedAt)
+            .Select(t => new { t.Id, t.Name, t.DesignJson }).ToListAsync();
     }
 
     /// <summary>Copies the A/B test settings from the submitted form onto the campaign.</summary>

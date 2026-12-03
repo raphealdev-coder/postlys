@@ -25,6 +25,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Purchase> Purchases => Set<Purchase>();
     public DbSet<SendingDomain> SendingDomains => Set<SendingDomain>();
     public DbSet<Webhook> Webhooks => Set<Webhook>();
+    public DbSet<ContentTemplate> ContentTemplates => Set<ContentTemplate>();
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -47,6 +48,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         b.Entity<Purchase>().HasIndex(p => new { p.TenantId, p.OrderRef });
         b.Entity<SendingDomain>().HasIndex(d => new { d.TenantId, d.Domain });
         b.Entity<Webhook>().HasIndex(w => w.TenantId);
+        b.Entity<ContentTemplate>().HasIndex(t => t.TenantId);
         b.Entity<WebhookDelivery>().HasIndex(x => new { x.Status, x.NextAttemptAt });
     }
 }

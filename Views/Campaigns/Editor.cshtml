@@ -106,6 +106,7 @@
             <button type="button" onclick="EmailEditor.openTemplates()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Templates</button>
             <button type="button" onclick="EmailEditor.openPreview()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Preview</button>
             <button type="button" onclick="openTest()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Send test</button>
+            <button type="button" onclick="openSaveTpl()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Save as template</button>
             <button type="submit" class="grad text-white text-sm font-semibold px-4 py-1.5 rounded-lg">@(isEdit ? "Save changes" : "Save draft")</button>
         </div>
     </header>
@@ -172,10 +173,30 @@
     </div>
 </div>
 
+<!-- Save-as-template modal -->
+<div id="savetpl-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 flex items-center justify-center p-5" onclick="if(event.target===this)closeSaveTpl()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+        <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+            <h2 class="font-bold text-sm">Save as template</h2>
+            <button type="button" onclick="closeSaveTpl()" class="text-stone-400 hover:text-stone-700 text-xl leading-none">✕</button>
+        </div>
+        <div class="p-5 space-y-3">
+            <label class="text-xs font-semibold text-stone-500">Template name</label>
+            <input id="tpl-name" placeholder="e.g. Monthly newsletter" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+            <p id="tpl-msg" class="text-xs"></p>
+        </div>
+        <div class="px-5 py-4 border-t border-stone-100 flex justify-end gap-2">
+            <button type="button" onclick="closeSaveTpl()" class="px-4 py-2 rounded-lg border border-stone-200 text-sm font-semibold">Cancel</button>
+            <button type="button" id="tpl-save-btn" onclick="saveTpl()" class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">Save to library</button>
+        </div>
+    </div>
+</div>
+
 <script src="/js/email-editor.js"></script>
 <script>
     EmailEditor.init({
         templates: @Html.Raw(MailFlows.Models.EmailTemplates.Json()),
+        savedTemplates: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(((IEnumerable<dynamic>)(ViewBag.SavedTemplates ?? new List<object>())).Select(t => new { name = (string)t.Name, design = (string)t.DesignJson }))),
         design: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DesignJson ?? ""))
     });
     document.querySelector('form').addEventListener('submit', function () { EmailEditor.flush(); });
@@ -200,6 +221,26 @@
         }catch(e){ box.innerHTML='<p class="text-[11px] text-rose-500">Request failed — try again.</p>'; }
     }
     function pickSubject(btn){ document.querySelector('input[name="Subject"]').value = btn.textContent; document.getElementById('subj-suggest').innerHTML=''; }
+
+    // ── Save as template ─────────────────────────────────────────────────────────
+    function openSaveTpl(){ document.getElementById('tpl-msg').textContent=''; document.getElementById('tpl-name').value=document.querySelector('input[name="Name"]').value||''; document.getElementById('savetpl-modal').classList.remove('hidden'); document.getElementById('tpl-name').focus(); }
+    function closeSaveTpl(){ document.getElementById('savetpl-modal').classList.add('hidden'); }
+    async function saveTpl(){
+        EmailEditor.flush();
+        var msg=document.getElementById('tpl-msg'); var btn=document.getElementById('tpl-save-btn');
+        var body=new URLSearchParams();
+        body.set('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+        body.set('name', document.getElementById('tpl-name').value||'');
+        body.set('designJson', document.querySelector('input[name="DesignJson"]').value||'');
+        body.set('bodyHtml', document.querySelector('input[name="BodyHtml"]').value||'');
+        btn.disabled=true; msg.className='text-xs text-stone-400'; msg.textContent='Saving…';
+        try{
+            var r=await fetch('/content/save',{method:'POST',body}); var j=await r.json();
+            if(j.ok){ msg.className='text-xs text-emerald-600'; msg.textContent='Saved to your Content library ✓'; setTimeout(closeSaveTpl,1200); }
+            else { msg.className='text-xs text-rose-600'; msg.textContent=j.error||'Could not save.'; }
+        }catch(e){ msg.className='text-xs text-rose-600'; msg.textContent='Request failed.'; }
+        btn.disabled=false;
+    }
 
     // ── Test send ──────────────────────────────────────────────────────────────
     function openTest() { document.getElementById('test-msg').textContent = ''; document.getElementById('test-modal').classList.remove('hidden'); document.getElementById('test-to').focus(); }

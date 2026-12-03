@@ -1,0 +1,59 @@
+@model List<MailFlows.Data.ContentTemplate>
+@{ Layout = "_AppLayout"; }
+
+<div class="flex items-center justify-between">
+    <p class="text-sm text-stone-500">Your saved email designs. Reuse them as a starting point for any campaign — save a new one from the <b>Save as template</b> button in the editor.</p>
+    <a href="/campaigns/create" class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg whitespace-nowrap">+ New design</a>
+</div>
+
+<div class="mt-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    @foreach (var t in Model)
+    {
+        <div class="rounded-xl bg-white border border-stone-100 overflow-hidden flex flex-col">
+            <div class="h-40 overflow-hidden border-b border-stone-100 ct-preview" data-design="@t.DesignJson"></div>
+            <div class="p-4 flex-1 flex flex-col">
+                <div class="font-semibold truncate">@t.Name</div>
+                <div class="text-xs text-stone-400">Saved @t.CreatedAt.ToString("d MMM yyyy")</div>
+                <div class="mt-3 pt-3 border-t border-stone-50 flex items-center gap-3 text-xs font-semibold mt-auto">
+                    <a href="/content/use/@t.Id" class="grad text-white px-3 py-1.5 rounded-lg">Use</a>
+                    <button type="button" onclick="renameTpl(@t.Id, '@Html.Raw(System.Text.Json.JsonSerializer.Serialize(t.Name).Trim('"'))')" class="text-stone-500 hover:text-stone-800">Rename</button>
+                    <form method="post" action="/content/delete" class="ml-auto" onsubmit="return confirm('Delete this template?')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@t.Id"><button class="text-rose-500 hover:text-rose-700">Delete</button></form>
+                </div>
+            </div>
+        </div>
+    }
+    @if (!Model.Any())
+    {
+        <div class="sm:col-span-2 lg:col-span-3 rounded-xl border-2 border-dashed border-stone-200 p-10 text-center text-stone-400">
+            No saved templates yet. Open the <a href="/campaigns/create" class="text-orange-600 font-semibold">editor</a>, design an email, and hit <b>Save as template</b>.
+        </div>
+    }
+</div>
+
+<!-- Rename form (hidden, reused) -->
+<form id="rename-form" method="post" action="/content/rename" class="hidden">@Html.AntiForgeryToken()<input type="hidden" name="id" id="rn-id"><input type="hidden" name="name" id="rn-name"></form>
+
+<script>
+    function esc(s){const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML;}
+    // Mini preview from a saved design (mirrors the editor gallery).
+    function mini(d){
+        var s=d.settings||{}; var blocks=(d.blocks||[]).slice(0,7);
+        var rows=blocks.map(function(b){
+            if(b.type==='heading') return '<div style="height:7px;width:70%;background:'+(b.color||'#231a15')+';border-radius:2px;margin:4px auto 4px '+(b.align==='center'?'auto':'8px')+'"></div>';
+            if(b.type==='text') return '<div style="margin:3px 8px"><div style="height:3px;background:#cfc9c0;border-radius:2px;margin:2px 0"></div><div style="height:3px;width:85%;background:#cfc9c0;border-radius:2px"></div></div>';
+            if(b.type==='image') return '<div style="height:28px;margin:4px 8px;background:#d8d2c8;border-radius:3px"></div>';
+            if(b.type==='button') return '<div style="height:9px;width:38%;background:'+(b.bg||'#ea580c')+';border-radius:3px;margin:5px auto 5px '+(b.align==='center'?'auto':'8px')+'"></div>';
+            if(b.type==='divider') return '<div style="border-top:1px solid #e0dacf;margin:4px 8px"></div>';
+            return '<div style="height:7px"></div>';
+        }).join('');
+        return '<div style="background:'+(s.pageBg||'#f3f1ec')+';padding:8px;height:100%"><div style="background:'+(s.contentBg||'#fff')+';border-radius:6px;padding:4px 0;min-height:120px">'+rows+'</div></div>';
+    }
+    document.querySelectorAll('.ct-preview').forEach(function(el){
+        try{ var d=JSON.parse(el.dataset.design||'{}'); el.innerHTML=mini(d); }catch(e){ el.innerHTML='<div style="padding:20px;color:#bcb5ab;font-size:12px;text-align:center">preview unavailable</div>'; }
+    });
+    function renameTpl(id, current){
+        var name=prompt('Rename template', current); if(name===null) return;
+        document.getElementById('rn-id').value=id; document.getElementById('rn-name').value=name;
+        document.getElementById('rename-form').submit();
+    }
+</script>

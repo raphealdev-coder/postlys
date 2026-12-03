@@ -22,6 +22,7 @@
   let design = { settings: { pageBg: "#f3f1ec", contentBg: "#ffffff", font: FONTS[0][0] }, blocks: [] };
   let selId = null, dragId = null;
   let templates = [];
+  let saved = [];
   let onSync = function () {};
 
   const esc = s => (s == null ? "" : String(s)).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -260,14 +261,28 @@
     }).join("");
     return `<div style="background:${s.pageBg || "#f3f1ec"};padding:8px;"><div style="background:${s.contentBg || "#fff"};border-radius:6px;padding:4px 0;min-height:120px;">${rows}</div></div>`;
   }
+  function card(design, name, blurb, kind, i) {
+    return `<button type="button" data-kind="${kind}" data-i="${i}" class="text-left rounded-xl border border-stone-200 hover:border-orange-400 hover:shadow-md transition overflow-hidden bg-white">
+        <div class="h-36 overflow-hidden border-b border-stone-100">${miniPreview(design)}</div>
+        <div class="p-3"><div class="font-semibold text-sm">${esc(name)}</div><div class="text-xs text-stone-500 mt-0.5 leading-snug">${esc(blurb)}</div></div>
+      </button>`;
+  }
+  function parseSaved(s) { try { return typeof s.design === "string" ? JSON.parse(s.design) : s.design; } catch (_) { return { settings: {}, blocks: [] }; } }
   function openTemplates() {
     const grid = el("ed-tpl-grid");
-    grid.innerHTML = templates.map((t, i) => `
-      <button type="button" data-tpl="${i}" class="text-left rounded-xl border border-stone-200 hover:border-orange-400 hover:shadow-md transition overflow-hidden bg-white">
-        <div class="h-36 overflow-hidden border-b border-stone-100">${miniPreview(t.design)}</div>
-        <div class="p-3"><div class="font-semibold text-sm">${esc(t.name)}</div><div class="text-xs text-stone-500 mt-0.5 leading-snug">${esc(t.blurb)}</div></div>
-      </button>`).join("");
-    grid.querySelectorAll("[data-tpl]").forEach(btn => btn.onclick = () => { loadDesign(templates[+btn.dataset.tpl].design); closeTemplates(); });
+    let html = "";
+    if (saved.length) {
+      html += `<div class="col-span-full text-xs font-bold uppercase tracking-wider text-stone-400">Your templates</div>`;
+      html += saved.map((t, i) => card(parseSaved(t), t.name, "Saved template", "saved", i)).join("");
+      html += `<div class="col-span-full text-xs font-bold uppercase tracking-wider text-stone-400 mt-2">Starters</div>`;
+    }
+    html += templates.map((t, i) => card(t.design, t.name, t.blurb, "starter", i)).join("");
+    grid.innerHTML = html;
+    grid.querySelectorAll("[data-kind]").forEach(btn => btn.onclick = () => {
+      const i = +btn.dataset.i;
+      loadDesign(btn.dataset.kind === "saved" ? parseSaved(saved[i]) : templates[i].design);
+      closeTemplates();
+    });
     el("ed-tpl-modal").classList.remove("hidden");
   }
   function closeTemplates() { el("ed-tpl-modal").classList.add("hidden"); }
@@ -298,6 +313,7 @@
   window.EmailEditor = {
     init(opts) {
       templates = opts.templates || [];
+      saved = opts.savedTemplates || [];
       onSync = opts.onSync || function () {};
       buildPalette();
       let start = null;
