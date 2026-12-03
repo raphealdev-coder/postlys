@@ -35,13 +35,16 @@ public class DashboardController : AppBaseController
         int opened = logs.Count(l => l.OpenedAt != null);
         int clicked = logs.Count(l => l.ClickedAt != null);
         int unsub30 = await Db.Suppressions.CountAsync(s => s.TenantId == TenantId && s.Reason == "unsubscribe" && s.CreatedAt >= since);
+        int bounce30 = await Db.Suppressions.CountAsync(s => s.TenantId == TenantId && s.Reason == "bounce" && s.CreatedAt >= since);
+        int spam30 = await Db.Suppressions.CountAsync(s => s.TenantId == TenantId && s.Reason == "complaint" && s.CreatedAt >= since);
         double Rate(int n) => delivered > 0 ? 100.0 * n / delivered : 0;
-        double openRate = Rate(opened), clickRate = Rate(clicked), unsubRate = Rate(unsub30);
+        double openRate = Rate(opened), clickRate = Rate(clicked), unsubRate = Rate(unsub30), bounceRate = Rate(bounce30), spamRate = Rate(spam30);
         ViewBag.Delivered = delivered;
         ViewBag.OpenRate = openRate; ViewBag.ClickRate = clickRate; ViewBag.UnsubRate = unsubRate;
-        // Transparent score from the three metrics we can measure.
-        int met = (openRate >= 20 ? 1 : 0) + (clickRate >= 1.2 ? 1 : 0) + (unsubRate <= 0.2 ? 1 : 0);
-        ViewBag.Score = delivered == 0 ? (int?)null : (int)Math.Round(100.0 * met / 3);
+        ViewBag.BounceRate = bounceRate; ViewBag.SpamRate = spamRate;
+        // Transparent score across the five metrics (bounce/spam come from SES feedback via the SNS webhook).
+        int met = (openRate >= 20 ? 1 : 0) + (clickRate >= 1.2 ? 1 : 0) + (unsubRate <= 0.2 ? 1 : 0) + (bounceRate <= 0.3 ? 1 : 0) + (spamRate <= 0.05 ? 1 : 0);
+        ViewBag.Score = delivered == 0 ? (int?)null : (int)Math.Round(100.0 * met / 5);
 
         // Subscribers growth — new contacts per month, last 12 months, cumulative line
         var created = await Db.Contacts.Where(c => c.TenantId == TenantId).Select(c => c.CreatedAt).ToListAsync();

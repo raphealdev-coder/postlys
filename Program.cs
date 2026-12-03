@@ -38,6 +38,7 @@ builder.Services.AddScoped<IComplianceFooter, ComplianceFooter>();
 builder.Services.AddScoped<ISuppressions, Suppressions>();
 builder.Services.AddScoped<ISegmentService, SegmentService>();
 builder.Services.AddSingleton<IDnsVerifier, DohDnsVerifier>();
+builder.Services.AddSingleton<ISnsVerifier, SnsVerifier>();
 builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
 builder.Services.AddScoped<IAiSubjects, AiSubjects>();
 builder.Services.AddScoped<IQuotaService, QuotaService>();

@@ -69,6 +69,7 @@ public class EmailSender : IEmailSender
                 foreach (var h in headers)
                     if (!string.IsNullOrWhiteSpace(h.Key) && !string.IsNullOrEmpty(h.Value))
                         try { msg.Headers.Add(h.Key, h.Value); } catch { /* reserved header */ }
+            if (tenantId is int tt) msg.Headers.Add("X-Postlys-Tenant", tt.ToString());   // echoed in SES bounce/complaint notifications
         }
         catch (Exception ex) { return (false, "Could not build the message: " + ex.Message); }
 
