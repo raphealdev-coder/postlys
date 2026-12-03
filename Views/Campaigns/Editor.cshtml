@@ -1,0 +1,231 @@
+@model MailFlows.Data.Campaign
+@{
+    Layout = null;
+    var lists = (IEnumerable<MailFlows.Data.ContactList>)ViewBag.Lists;
+    var segments = (IEnumerable<MailFlows.Data.Segment>)(ViewBag.Segments ?? new List<MailFlows.Data.Segment>());
+    bool isEdit = Model.Id > 0;
+    var action = isEdit ? "/campaigns/edit" : "/campaigns/create";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(isEdit ? "Edit campaign" : "New campaign") · Postlys</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ea580c'/><text x='50' y='72' font-size='62' text-anchor='middle' fill='white'>%E2%9C%A6</text></svg>">
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body{font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif;}
+        .grad{background:linear-gradient(135deg,#fb923c,#ea580c 50%,#c2410c);}
+        .ced[contenteditable]:empty:before{content:'Type here…';color:#bcb5ab;}
+        #ed-canvas{scrollbar-width:thin;}
+        .ced-block{box-shadow:inset 0 0 0 1px transparent;transition:box-shadow .1s;cursor:pointer;}
+        .ced-block:hover{box-shadow:inset 0 0 0 1px #e7e2da;}
+        .ced-block.sel-on{box-shadow:inset 0 0 0 2px #ea580c;}
+        .ced-tools{display:none;}
+        .ced-block:hover .ced-tools,.ced-block.sel-on .ced-tools{display:flex;}
+        .ced[contenteditable]{cursor:text;}
+    </style>
+</head>
+<body class="bg-stone-100 text-stone-900 antialiased h-screen overflow-hidden">
+<form method="post" action="@action" class="h-full flex flex-col">
+    @Html.AntiForgeryToken()
+    @if (isEdit) { <input type="hidden" asp-for="Id" /> }
+    <input type="hidden" asp-for="BodyHtml" />
+    <input type="hidden" asp-for="DesignJson" />
+
+    <!-- Top bar -->
+    <header class="h-14 bg-white border-b border-stone-200 flex items-center justify-between px-4 gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+            <a href="/campaigns" class="text-stone-400 hover:text-stone-700" title="Back to campaigns">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </a>
+            <span class="grad w-7 h-7 rounded-lg inline-flex items-center justify-center text-white text-sm shrink-0">✦</span>
+            <input asp-for="Name" required placeholder="Untitled campaign" class="font-semibold text-sm bg-transparent border-0 focus:ring-0 focus:outline-none min-w-0 w-56 truncate" />
+        </div>
+        <div class="flex items-center gap-2">
+            <div class="relative">
+                <button type="button" onclick="document.getElementById('ed-settings').classList.toggle('hidden')" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100 flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    Settings
+                </button>
+                <!-- Settings dropdown -->
+                <div id="ed-settings" class="hidden absolute right-0 top-full mt-2 w-80 bg-white border border-stone-200 rounded-xl shadow-xl p-4 z-40 space-y-3">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold text-stone-500">Subject line</label>
+                            <button type="button" onclick="suggestSubjects()" class="text-[11px] font-semibold text-orange-600 hover:text-orange-800">✨ Suggest</button>
+                        </div>
+                        <input asp-for="Subject" required placeholder="A little something for you ✨" class="mt-1 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm" />
+                        <div id="subj-suggest" class="mt-1 space-y-0.5"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><label class="text-xs font-semibold text-stone-500">From name</label><input asp-for="FromName" class="mt-1 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm" /></div>
+                        <div><label class="text-xs font-semibold text-stone-500">From email</label><input asp-for="FromEmail" placeholder="hello@brand.com" class="mt-1 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm" /></div>
+                    </div>
+                    <div><label class="text-xs font-semibold text-stone-500">Send to</label>
+                        <select name="target" class="mt-1 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm bg-white">
+                            <option value="">All subscribers</option>
+                            @if (segments.Any())
+                            {
+                                <optgroup label="Segments">
+                                    @foreach (var s in segments) { <option value="seg:@s.Id" selected="@(Model.SegmentId == s.Id)">@s.Name</option> }
+                                </optgroup>
+                            }
+                            <optgroup label="Lists">
+                                @foreach (var l in lists) { <option value="list:@l.Id" selected="@(Model.SegmentId == null && Model.ListId == l.Id)">@l.Name</option> }
+                            </optgroup>
+                        </select>
+                        <p class="mt-1 text-[11px] text-stone-400">Suppressed &amp; unsubscribed contacts are always excluded.</p>
+                    </div>
+                    <!-- A/B test -->
+                    <div class="border-t border-stone-100 pt-3">
+                        <label class="flex items-center gap-2 text-sm font-medium"><input type="checkbox" asp-for="IsAbTest" id="ab-toggle" class="rounded" onchange="document.getElementById('ab-fields').classList.toggle('hidden', !this.checked)"> A/B test the subject</label>
+                        <div id="ab-fields" class="@(Model.IsAbTest ? "" : "hidden") mt-2 space-y-2">
+                            <div><label class="text-[11px] font-semibold text-stone-500">Subject — variant B</label>
+                                <input asp-for="AbSubjectB" placeholder="A different subject to test ✨" class="mt-1 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm" />
+                                <p class="mt-1 text-[11px] text-stone-400">Variant A is the subject above.</p></div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div><label class="text-[11px] font-semibold text-stone-500">Test on</label>
+                                    <select asp-for="AbTestPercent" class="mt-1 w-full border border-stone-200 rounded-lg px-2 py-1.5 text-sm bg-white">
+                                        <option value="10">10%</option><option value="20">20%</option><option value="30">30%</option><option value="50">50%</option>
+                                    </select></div>
+                                <div><label class="text-[11px] font-semibold text-stone-500">Winner by</label>
+                                    <select asp-for="AbWinnerMetric" class="mt-1 w-full border border-stone-200 rounded-lg px-2 py-1.5 text-sm bg-white">
+                                        <option value="opens">Opens</option><option value="clicks">Clicks</option>
+                                    </select></div>
+                            </div>
+                            <div><label class="text-[11px] font-semibold text-stone-500">Pick winner after (hours)</label>
+                                <input asp-for="AbTestHours" type="number" min="1" max="72" class="mt-1 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm" /></div>
+                            <p class="text-[11px] text-stone-400">We send both subjects to the test group, then the winner to everyone else.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button type="button" onclick="EmailEditor.openTemplates()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Templates</button>
+            <button type="button" onclick="EmailEditor.openPreview()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Preview</button>
+            <button type="button" onclick="openTest()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Send test</button>
+            <button type="submit" class="grad text-white text-sm font-semibold px-4 py-1.5 rounded-lg">@(isEdit ? "Save changes" : "Save draft")</button>
+        </div>
+    </header>
+
+    @if (TempData["Err"] != null)
+    {
+        <div class="bg-rose-50 text-rose-800 border-b border-rose-100 px-4 py-2 text-sm">@TempData["Err"]</div>
+    }
+
+    <!-- Workspace: palette | canvas | inspector -->
+    <div class="flex-1 flex min-h-0">
+        <aside class="w-56 bg-white border-r border-stone-200 p-3 overflow-y-auto shrink-0">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 px-1 mb-2">Add blocks</p>
+            <div id="ed-palette" class="space-y-2"></div>
+            <p class="text-[11px] text-stone-400 px-1 mt-4 leading-relaxed">Drag the <span class="font-mono">⠿</span> handle on a block to reorder. Click a block to edit it.</p>
+        </aside>
+
+        <main id="ed-canvas" class="flex-1 overflow-y-auto px-12 py-2"></main>
+
+        <aside class="w-72 bg-white border-l border-stone-200 p-4 overflow-y-auto shrink-0">
+            <div id="ed-inspector"></div>
+        </aside>
+    </div>
+</form>
+
+<!-- Templates modal -->
+<div id="ed-tpl-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 flex items-center justify-center p-6" onclick="if(event.target===this)EmailEditor.closeTemplates()">
+    <div class="bg-stone-50 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-stone-200">
+            <div><h2 class="font-bold">Start from a template</h2><p class="text-sm text-stone-500">Pick a starting point — you can change everything.</p></div>
+            <button type="button" onclick="EmailEditor.closeTemplates()" class="text-stone-400 hover:text-stone-700 text-xl leading-none">✕</button>
+        </div>
+        <div id="ed-tpl-grid" class="p-6 grid grid-cols-2 sm:grid-cols-3 gap-4 overflow-y-auto"></div>
+    </div>
+</div>
+
+<!-- Preview modal -->
+<div id="ed-preview-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 flex items-center justify-center p-6" onclick="if(event.target===this)EmailEditor.closePreview()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-3 border-b border-stone-200">
+            <h2 class="font-bold text-sm">Email preview</h2>
+            <button type="button" onclick="EmailEditor.closePreview()" class="text-stone-400 hover:text-stone-700 text-xl leading-none">✕</button>
+        </div>
+        <iframe id="ed-preview" class="w-full flex-1 min-h-[520px] bg-white"></iframe>
+    </div>
+</div>
+
+<!-- Test-send modal -->
+<div id="test-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 flex items-center justify-center p-5" onclick="if(event.target===this)closeTest()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+        <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+            <h2 class="font-bold text-sm">Send a test</h2>
+            <button type="button" onclick="closeTest()" class="text-stone-400 hover:text-stone-700 text-xl leading-none">✕</button>
+        </div>
+        <div class="p-5 space-y-3">
+            <label class="text-xs font-semibold text-stone-500">Send this email to</label>
+            <input id="test-to" type="email" placeholder="you@example.com" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+            <p id="test-msg" class="text-xs"></p>
+        </div>
+        <div class="px-5 py-4 border-t border-stone-100 flex justify-end gap-2">
+            <button type="button" onclick="closeTest()" class="px-4 py-2 rounded-lg border border-stone-200 text-sm font-semibold">Cancel</button>
+            <button type="button" id="test-send-btn" onclick="sendTest()" class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">Send test</button>
+        </div>
+    </div>
+</div>
+
+<script src="/js/email-editor.js"></script>
+<script>
+    EmailEditor.init({
+        templates: @Html.Raw(MailFlows.Models.EmailTemplates.Json()),
+        design: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DesignJson ?? ""))
+    });
+    document.querySelector('form').addEventListener('submit', function () { EmailEditor.flush(); });
+
+    // ── AI subject suggestions ───────────────────────────────────────────────────
+    function escHtml(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+    async function suggestSubjects(){
+        EmailEditor.flush();
+        var box=document.getElementById('subj-suggest');
+        box.innerHTML='<p class="text-[11px] text-stone-400">✨ Thinking…</p>';
+        var body=new URLSearchParams();
+        body.set('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+        body.set('bodyHtml', document.querySelector('input[name="BodyHtml"]').value || '');
+        try{
+            var r=await fetch('/campaigns/suggestsubjects',{method:'POST',body});
+            var j=await r.json();
+            if(j.ok && j.subjects && j.subjects.length){
+                box.innerHTML = j.subjects.map(function(s){ return '<button type="button" class="block w-full text-left text-xs px-2 py-1 rounded hover:bg-orange-50 text-stone-700" onclick="pickSubject(this)">'+escHtml(s)+'</button>'; }).join('');
+            } else {
+                box.innerHTML = '<p class="text-[11px] text-rose-500">'+escHtml(j.error||'No suggestions returned.')+'</p>';
+            }
+        }catch(e){ box.innerHTML='<p class="text-[11px] text-rose-500">Request failed — try again.</p>'; }
+    }
+    function pickSubject(btn){ document.querySelector('input[name="Subject"]').value = btn.textContent; document.getElementById('subj-suggest').innerHTML=''; }
+
+    // ── Test send ──────────────────────────────────────────────────────────────
+    function openTest() { document.getElementById('test-msg').textContent = ''; document.getElementById('test-modal').classList.remove('hidden'); document.getElementById('test-to').focus(); }
+    function closeTest() { document.getElementById('test-modal').classList.add('hidden'); }
+    async function sendTest() {
+        const to = document.getElementById('test-to').value.trim();
+        const msg = document.getElementById('test-msg');
+        if (!to) { msg.className = 'text-xs text-rose-600'; msg.textContent = 'Enter an email address.'; return; }
+        EmailEditor.flush(); // make sure BodyHtml reflects the latest design
+        const btn = document.getElementById('test-send-btn'); btn.disabled = true; btn.textContent = 'Sending…';
+        msg.className = 'text-xs text-stone-400'; msg.textContent = 'Sending…';
+        const body = new URLSearchParams();
+        body.set('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+        body.set('to', to);
+        body.set('subject', document.querySelector('input[name="Subject"]').value || '');
+        body.set('bodyHtml', document.querySelector('input[name="BodyHtml"]').value || '');
+        body.set('fromName', document.querySelector('input[name="FromName"]').value || '');
+        body.set('fromEmail', document.querySelector('input[name="FromEmail"]').value || '');
+        try {
+            const res = await fetch('/campaigns/testsend', { method: 'POST', body });
+            const j = await res.json();
+            if (j.ok) { msg.className = 'text-xs text-emerald-600'; msg.textContent = 'Test sent to ' + to + ' ✓'; }
+            else { msg.className = 'text-xs text-rose-600'; msg.textContent = j.error || 'Could not send the test.'; }
+        } catch (e) { msg.className = 'text-xs text-rose-600'; msg.textContent = 'Network error — try again.'; }
+        btn.disabled = false; btn.textContent = 'Send test';
+    }
+</script>
+</body>
+</html>

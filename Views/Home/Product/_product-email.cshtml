@@ -1,0 +1,82 @@
+@using MailFlows.Models
+@model ProductPage
+
+<!-- 1 · Connect your app -->
+<section class="max-w-6xl mx-auto px-5 py-10 grid lg:grid-cols-2 gap-12 items-center">
+    <div>
+        <span class="inline-flex items-center gap-2 text-xs font-bold text-orange-700 bg-orange-50 px-2.5 py-1 rounded-full">STEP 1</span>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight">Connect your app</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">Push a contact or an event with one call. Works from any language — WordPress, .NET, Node, Python or plain cURL.</p>
+        <div class="mt-5 flex flex-wrap gap-2">
+            @foreach (var k in new[]{ "wordpress","dotnet","nodejs","php","python" })
+            { <span class="w-9 h-9 rounded-lg bg-white border border-stone-200 inline-flex items-center justify-center"><img src="@Brand.Logo(k)" alt="" class="w-5 h-5"/></span> }
+            <a href="/guides" class="text-sm font-semibold grad-text self-center ml-1">All guides →</a>
+        </div>
+    </div>
+    <div class="rounded-2xl bg-[#2a130c] p-6">
+        <div class="flex gap-1.5 mb-4"><span class="w-3 h-3 rounded-full bg-rose-300/70"></span><span class="w-3 h-3 rounded-full bg-amber-300/70"></span><span class="w-3 h-3 rounded-full bg-emerald-300/70"></span></div>
+        <pre class="text-[13px] leading-relaxed text-orange-100 font-mono overflow-x-auto whitespace-pre">POST /api/v1/contacts
+X-Api-Key: pl_live_xxx
+
+{ "email": "jane@acme.com",
+  "name":  "Jane",
+  "list":  "Trial — day 0" }
+
+→ 200 { "ok": true }</pre>
+    </div>
+</section>
+
+<!-- 2 · Trigger diagram -->
+<section class="max-w-5xl mx-auto px-5 py-10">
+    <div class="max-w-xl"><span class="inline-flex items-center gap-2 text-xs font-bold text-orange-700 bg-orange-50 px-2.5 py-1 rounded-full">STEP 2</span>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight">Pick what starts it</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">A signup, an upgrade, a tag, or an idle account — any product event can kick off the right email.</p></div>
+    <div class="mt-8 card p-8 dotgrid">
+        <div class="w-64 mx-auto bg-white border-2 border-orange-300 rounded-xl px-4 py-3 flex items-center gap-3 shadow-sm">
+            <span class="w-8 h-8 rounded-lg grad text-white inline-flex items-center justify-center">@Icons.Svg("zap","w-4 h-4")</span>
+            <span class="font-semibold text-sm">Contact added</span>
+        </div>
+        <div class="w-px h-6 bg-stone-300 mx-auto"></div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            @foreach (var t in new[]{ ("users","New signup"),("rocket","Upgraded plan"),("clock","Went idle"),("tag","Tag applied") })
+            {
+                <div class="bg-white border border-stone-200 rounded-xl px-4 py-3 flex items-center gap-2.5"><span class="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 inline-flex items-center justify-center">@Icons.Svg(t.Item1,"w-4 h-4")</span><span class="text-sm font-semibold text-stone-700">@t.Item2</span></div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- 3 · Workflow canvas -->
+<section class="max-w-5xl mx-auto px-5 py-10">
+    <div class="max-w-xl"><span class="inline-flex items-center gap-2 text-xs font-bold text-orange-700 bg-orange-50 px-2.5 py-1 rounded-full">STEP 3</span>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight">Emails flow out on their own</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">Chain a sequence — send, wait, branch, send again — and it runs for every contact, forever.</p></div>
+    <div class="mt-8 card p-8 dotgrid">
+        @{
+            var nodes = new[] { ("zap","Trigger","Contact added"), ("mail","Send","Welcome email"), ("clock","Wait","1 day"), ("shuffle","Branch","Opened?"), ("mail","Send","Follow-up"), ("flag","Exit","") };
+        }
+        @for (var i = 0; i < nodes.Length; i++)
+        {
+            <div class="w-72 max-w-full mx-auto bg-white border border-stone-200 rounded-xl px-4 py-3 flex items-center gap-3 shadow-sm">
+                <span class="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 inline-flex items-center justify-center shrink-0">@Icons.Svg(nodes[i].Item1,"w-4 h-4")</span>
+                <div><p class="font-semibold text-sm text-stone-800">@nodes[i].Item2</p>@if (!string.IsNullOrEmpty(nodes[i].Item3)) { <p class="text-xs text-stone-400">@nodes[i].Item3</p> }</div>
+            </div>
+            @if (i < nodes.Length - 1) { <div class="w-px h-6 bg-stone-300 mx-auto"></div> }
+        }
+    </div>
+</section>
+
+<!-- Use-cases -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <h2 class="text-2xl font-semibold tracking-tight">Lifecycle emails that fit</h2>
+    <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @foreach (var f in Model.Features.Take(4))
+        { <div class="card p-5"><div class="w-10 h-10 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(f.Icon)</div><p class="mt-3 font-bold text-sm">@f.Title</p><p class="mt-1 text-xs text-stone-500 leading-relaxed">@f.Desc</p></div> }
+    </div>
+</section>
+
+@await Html.PartialAsync("Product/_Faq", new[] {
+    ("How do I send an event?", "POST a contact or an action to the API with your key — see the product-email snippet above and the connection guides."),
+    ("Do I need the visual builder?", "No. You can trigger sends straight from your code, or lay out a flow on the workflows canvas — your choice."),
+    ("Can messages be personalised?", "Yes — every send supports merge tags like {{name}}, scoped to your own contact data."),
+})

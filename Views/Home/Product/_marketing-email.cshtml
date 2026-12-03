@@ -1,0 +1,78 @@
+@using MailFlows.Models
+@model ProductPage
+
+<!-- Where it fits -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <div class="grid md:grid-cols-3 gap-4">
+        @foreach (var w in new[] { ("marketing-email","Marketing","Broadcasts to segments and lists."), ("product-email","Product","Triggered by what users do."), ("transactional-email","Transactional","Receipts, resets, confirmations.") })
+        {
+            <a href="/@w.Item1" class="card p-5 @(w.Item1 == "marketing-email" ? "ring-2 ring-orange-200" : "")">
+                <p class="font-bold">@w.Item2</p><p class="mt-1 text-sm text-stone-500">@w.Item3</p>
+            </a>
+        }
+    </div>
+</section>
+
+<!-- Signature: saved segments panel -->
+<section class="max-w-6xl mx-auto px-5 py-10 grid lg:grid-cols-2 gap-12 items-center">
+    <div>
+        <p class="eyebrow grad-text">Segment</p>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight">Reach exactly the right people</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">Build a segment once — by list, source or signup date — and reuse it across every campaign. No spreadsheets, no exports.</p>
+        <div class="mt-5 flex flex-wrap gap-2">
+            @foreach (var chip in new[] { "source = form", "signed up < 30d", "subscribed", "opened last send" })
+            { <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-orange-50 text-orange-700">@chip</span> }
+        </div>
+    </div>
+    <div class="card p-4">
+        <div class="flex items-center justify-between px-2 py-1.5 text-xs text-stone-400 font-semibold"><span>Saved segments</span><span class="grad-text">+ New segment</span></div>
+        <div class="mt-1 divide-y divide-stone-50">
+            @foreach (var s in new[] { ("Newsletter","12,480","users"), ("Trial — day 0","3,120","zap"), ("VIP customers","486","tag"), ("Win-back (90d idle)","1,905","clock") })
+            {
+                <div class="flex items-center gap-3 px-2 py-3">
+                    <span class="w-8 h-8 rounded-lg bg-stone-100 text-stone-500 inline-flex items-center justify-center">@Icons.Svg(s.Item3,"w-4 h-4")</span>
+                    <span class="font-semibold text-sm text-stone-800 flex-1">@s.Item1</span>
+                    <span class="text-sm font-bold tabular-nums">@s.Item2</span>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Signature: conversion table -->
+<section class="max-w-6xl mx-auto px-5 py-10 grid lg:grid-cols-2 gap-12 items-center">
+    <div class="order-2 lg:order-1 card overflow-hidden">
+        <div class="px-5 py-3 border-b border-stone-100 text-xs font-semibold text-stone-500">Campaign performance</div>
+        <table class="w-full text-sm">
+            <thead class="bg-stone-50 text-xs uppercase text-stone-400"><tr><th class="text-left px-4 py-2.5">Campaign</th><th class="text-right px-4 py-2.5">Sent</th><th class="text-right px-4 py-2.5">Opened</th><th class="text-right px-4 py-2.5 hidden sm:table-cell">Revenue</th></tr></thead>
+            <tbody>
+            @foreach (var r in new[] { ("November broadcast","12,480","43%","$14.9k"), ("Trial — day 0","3,120","61%","—"), ("Black Friday teaser","9,900","38%","$8.2k") })
+            {
+                <tr class="border-t border-stone-50"><td class="px-4 py-3 font-medium text-stone-700">@r.Item1</td><td class="px-4 py-3 text-right tabular-nums">@r.Item2</td><td class="px-4 py-3 text-right text-emerald-600 font-semibold">@r.Item3</td><td class="px-4 py-3 text-right font-semibold hidden sm:table-cell">@r.Item4</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="order-1 lg:order-2">
+        <p class="eyebrow grad-text">Measure</p>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight">Past opens — to revenue</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">Every campaign is scored by what it drove, not just who opened it. Tie a send to a <a href="/goals" class="grad-text font-semibold">goal</a> and see the money behind the metric.</p>
+    </div>
+</section>
+
+<!-- Use-case grid -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <h2 class="text-2xl font-semibold tracking-tight">Every kind of broadcast</h2>
+    <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @foreach (var f in Model.Features.Take(4))
+        {
+            <div class="card p-5"><div class="w-10 h-10 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(f.Icon)</div><p class="mt-3 font-bold text-sm">@f.Title</p><p class="mt-1 text-xs text-stone-500 leading-relaxed">@f.Desc</p></div>
+        }
+    </div>
+</section>
+
+@await Html.PartialAsync("Product/_Faq", new[] {
+    ("Can I segment by what someone did?", "Yes — filter by list, source, signup date and engagement, and reuse the segment across campaigns."),
+    ("Is there a send limit?", "Your plan sets a monthly send allowance; Postlys paces delivery so you never trip the relay's rate limit."),
+    ("Do opens and clicks really track?", "Delivered, opened and clicked are recorded per campaign, and you can tie a send to a conversion goal."),
+})

@@ -1,0 +1,54 @@
+@using MailFlows.Models
+@model ProductPage
+
+<!-- Status log + health -->
+<section class="max-w-6xl mx-auto px-5 py-10 grid lg:grid-cols-2 gap-12 items-center">
+    <div>
+        <p class="eyebrow grad-text">Handled for you</p>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight">The risky sends, taken care of</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">Bounces are suppressed, complaints honoured, big batches paced — automatically, on every send.</p>
+        <div class="mt-5 flex flex-wrap gap-2">
+            @foreach (var tag in new[]{ "bounce suppression","send pacing","complaint handling","auto-retries" })
+            { <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700">@tag</span> }
+        </div>
+    </div>
+    <div class="card overflow-hidden">
+        <div class="px-5 py-3 border-b border-stone-100 flex items-center justify-between"><span class="text-xs font-semibold text-stone-500">Send log</span><span class="serif text-lg font-semibold">Healthy</span></div>
+        <div class="divide-y divide-stone-50 text-sm">
+            @foreach (var r in new[]{ ("Welcome email","Delivered","text-emerald-600"),("October update","Suppressed","text-stone-400"),("Password reset","Retrying","text-amber-600"),("Receipt #10432","Delivered","text-emerald-600") })
+            { <div class="flex items-center justify-between px-5 py-3"><span class="text-stone-700">@r.Item1</span><span class="text-xs font-semibold @r.Item3">@r.Item2</span></div> }
+        </div>
+        <svg viewBox="0 0 600 70" class="w-full h-16" preserveAspectRatio="none"><defs><linearGradient id="dl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ee7b7" stop-opacity=".5"/><stop offset="1" stop-color="#6ee7b7" stop-opacity="0"/></linearGradient></defs><path d="M0,54 L75,50 L150,46 L225,42 L300,36 L375,30 L450,26 L525,18 L600,12 L600,70 L0,70 Z" fill="url(#dl)"/><path d="M0,54 L75,50 L150,46 L225,42 L300,36 L375,30 L450,26 L525,18 L600,12" fill="none" stroke="#10b981" stroke-width="2.5"/></svg>
+    </div>
+</section>
+
+<!-- DNS record cards -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <div class="max-w-xl"><p class="eyebrow grad-text">Authenticate</p><h2 class="mt-3 text-3xl font-semibold tracking-tight">Four records, fully trusted</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">Add these to your DNS and mailbox providers know every message is really you. We guide each step and verify it.</p></div>
+    <div class="mt-7 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @foreach (var d in new[]{ ("DKIM","Signs each message","✓ Verified","text-emerald-600"),("SPF","Authorises the relay","✓ Verified","text-emerald-600"),("DMARC","Sets a failure policy","Recommended","text-amber-600"),("MX","Receives replies","Optional","text-stone-400") })
+        {
+            <div class="card p-5">
+                <div class="flex items-center justify-between"><code class="text-sm font-bold text-stone-800">@d.Item1</code><span class="text-xs font-semibold @d.Item4">@d.Item3</span></div>
+                <p class="mt-2 text-xs text-stone-500">@d.Item2</p>
+                <div class="mt-3 rounded-lg bg-stone-900 text-stone-300 font-mono text-[10px] px-2.5 py-1.5 truncate">@(d.Item1.ToLower()).yourbrand.com TXT …</div>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Keep lists clean -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <h2 class="text-2xl font-semibold tracking-tight">Keep your list — and reputation — clean</h2>
+    <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @foreach (var c in new[]{ ("inbox","Bounce suppression","Hard bounces drop out automatically."),("shield","Double opt-in","Confirm new subscribers up front."),("send","Send pacing","Big blasts smoothed to a safe rate."),("chart","Engaged segments","Mail the people who open.") })
+        { <div class="card p-5"><div class="w-10 h-10 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(c.Item1)</div><p class="mt-3 font-bold text-sm">@c.Item2</p><p class="mt-1 text-xs text-stone-500 leading-relaxed">@c.Item3</p></div> }
+    </div>
+</section>
+
+@await Html.PartialAsync("Product/_Faq", new[] {
+    ("What do I need to set up?", "Add your SPF and DKIM records — we show the exact values and verify them. DMARC is recommended next."),
+    ("Will one bad campaign hurt me?", "Suppression and pacing contain the risk; bounces and complaints are held back automatically."),
+    ("Do you warm up new domains?", "Ramp volume over a week or two on a brand-new domain; pacing makes that gradual by default."),
+})

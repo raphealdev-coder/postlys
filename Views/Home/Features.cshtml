@@ -1,0 +1,179 @@
+@using MailFlows.Models
+@{ ViewData["Title"] = "Features"; }
+
+<section class="relative glow">
+    <div class="max-w-4xl mx-auto px-5 pt-20 pb-10 text-center">
+        <p class="eyebrow grad-text fade-up">Features</p>
+        <h1 class="fade-up mt-3 text-5xl font-extrabold tracking-tight text-balance leading-[1.05]" style="animation-delay:.05s">Everything you need to send great email</h1>
+        <p class="fade-up mt-5 text-lg text-stone-600 max-w-xl mx-auto" style="animation-delay:.1s">From your first subscriber to your hundred-thousandth send — Postlys keeps it simple.</p>
+    </div>
+</section>
+
+<!-- Feature grid -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <div class="grid md:grid-cols-3 gap-5">
+        @foreach (var f in new[] {
+            ("blocks","Drag-and-drop editor","Build emails from blocks — headings, images, buttons — and start from a ready-made template. No HTML required."),
+            ("inbox","Signup forms &amp; pages","Grow your list with hosted landing pages and embeddable forms. Submissions flow straight into lists and automations."),
+            ("filter","Segments &amp; custom fields","Tag contacts with any field, then target by activity, signup date or anything you track — and send to the segment."),
+            ("shuffle","Automations","Welcome series, win-backs and more with a visual builder — branches, waits and triggers that run themselves."),
+            ("users","Contacts &amp; lists","Unlimited contacts, organised into lists. Import a CSV, paste a block, or push from your store in real time."),
+            ("shield","Deliverability &amp; compliance","One-click unsubscribe and your address on every email. Bounces and complaints are suppressed automatically."),
+            ("chart","Open &amp; click tracking","See opens, clicks and delivery per campaign and automation — and use that activity in segments."),
+            ("send","Reliable delivery","Send through your own trusted relay with built-in pacing, so a burst never trips a rate limit."),
+            ("plug","One-key API","WordPress, WooCommerce, Shopify or custom — push contacts and send transactional email through one REST API."),
+        })
+        {
+            <div class="card p-6">
+                <div class="w-10 h-10 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(f.Item1)</div>
+                <h3 class="mt-4 font-bold">@Html.Raw(f.Item2)</h3>
+                <p class="mt-1.5 text-sm text-stone-600 leading-relaxed">@f.Item3</p>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Alternating showcase -->
+<section class="max-w-6xl mx-auto px-5 py-12 space-y-12">
+    <!-- row 1 -->
+    <div class="grid lg:grid-cols-2 gap-10 items-center">
+        <div>
+            <p class="eyebrow grad-text">Compose</p>
+            <h2 class="mt-3 text-3xl font-extrabold tracking-tight">Beautiful emails, no designer required</h2>
+            <p class="mt-3 text-stone-600 leading-relaxed">Drag blocks onto the canvas — headings, images, buttons — or start from a template. Personalise with merge tags and preview exactly what lands in the inbox.</p>
+            <ul class="mt-5 space-y-2 text-sm text-stone-700">
+                <li class="flex gap-2"><span class="text-emerald-500">✓</span> Drag-and-drop blocks &amp; ready-made templates</li>
+                <li class="flex gap-2"><span class="text-emerald-500">✓</span> {{name}}, {{email}} and custom-field personalisation</li>
+                <li class="flex gap-2"><span class="text-emerald-500">✓</span> Live preview, from-name &amp; reply-to per campaign</li>
+            </ul>
+        </div>
+        <div class="card overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-stone-100 text-xs text-stone-400">Live preview</div>
+            <div class="p-6 bg-white">
+                <div class="text-2xl font-extrabold">Hi Jane 👋</div>
+                <p class="mt-2 text-stone-600 text-sm">Thanks for joining. Here's 10% off your first order.</p>
+                <span class="mt-4 inline-block btn-grad text-sm font-semibold px-4 py-2 rounded-lg">Shop now →</span>
+            </div>
+        </div>
+    </div>
+    <!-- row 2 -->
+    <div class="grid lg:grid-cols-2 gap-10 items-center">
+        <div class="order-2 lg:order-1 card p-6 bg-[#2a130c]">
+            <pre class="text-[13px] leading-relaxed text-orange-100 font-mono overflow-x-auto">POST /api/v1/contacts
+<span class="text-emerald-300">X-Api-Key:</span> pl_live_xxx
+
+{ "email": "jane@@acme.com",
+  "name":  "Jane",
+  "list":  "Customers" }
+
+<span class="text-stone-500">→ 200 { "ok": true }</span></pre>
+        </div>
+        <div class="order-1 lg:order-2">
+            <p class="eyebrow grad-text">Connect</p>
+            <h2 class="mt-3 text-3xl font-extrabold tracking-tight">Every platform, one integration</h2>
+            <p class="mt-3 text-stone-600 leading-relaxed">Postlys speaks plain REST. WordPress, WooCommerce, a Laravel app or your own .NET store all push contacts and trigger campaigns the exact same way.</p>
+            <a href="/integrations" class="mt-5 inline-block font-semibold grad-text">See all integrations →</a>
+        </div>
+    </div>
+</section>
+
+<!-- Grow & target showcase -->
+<section class="max-w-6xl mx-auto px-5 py-12">
+    <div class="grid lg:grid-cols-2 gap-10 items-center">
+        <div>
+            <p class="eyebrow grad-text">Grow &amp; target</p>
+            <h2 class="mt-3 text-3xl font-extrabold tracking-tight">Capture the right people — then reach exactly them</h2>
+            <p class="mt-3 text-stone-600 leading-relaxed">Collect subscribers with a hosted page or an embeddable form, tag them with your own custom fields, and build dynamic segments that update themselves. Send a campaign to a segment in one click.</p>
+            <ul class="mt-5 space-y-2 text-sm text-stone-700">
+                <li class="flex gap-2"><span class="text-emerald-500">✓</span> Hosted landing pages &amp; embeddable signup forms</li>
+                <li class="flex gap-2"><span class="text-emerald-500">✓</span> Custom fields on every contact</li>
+                <li class="flex gap-2"><span class="text-emerald-500">✓</span> Segments by activity, field or signup date</li>
+            </ul>
+        </div>
+        <div class="grid gap-4">
+            <div class="card p-5">
+                <p class="text-xs text-stone-400 mb-2">Signup form</p>
+                <div class="serif text-xl">Join the list</div>
+                <div class="mt-3 space-y-2">
+                    <div class="h-8 rounded-lg border border-stone-200 bg-stone-50"></div>
+                    <div class="h-8 rounded-lg border border-stone-200 bg-stone-50"></div>
+                    <div class="h-8 rounded-lg grad"></div>
+                </div>
+            </div>
+            <div class="card p-5">
+                <p class="text-xs text-stone-400 mb-2">Segment · match all</p>
+                <div class="flex flex-wrap gap-2 text-xs font-medium">
+                    <span class="px-2.5 py-1 rounded-lg bg-stone-100">city <span class="text-stone-400">is</span> Lagos</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-stone-100">opened <span class="text-stone-400">in last</span> 30d</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700">1,204 match</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Workflow builder mockup -->
+<section class="max-w-5xl mx-auto px-5 py-14">
+    <div class="max-w-xl"><p class="eyebrow">Automations</p><h2 class="mt-3 text-3xl font-semibold tracking-tight">Lifecycle workflows that run themselves</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">Welcome, onboard, and win back customers automatically. Set a flow once and let it run — a timer here, a branch there, delivered on time.</p></div>
+    <div class="mt-8 card p-5 overflow-hidden">
+        <div class="flex items-center gap-2 text-xs text-stone-400 border-b border-stone-100 pb-3">
+            <span class="inline-flex gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-300"></span><span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span><span class="w-2.5 h-2.5 rounded-full bg-emerald-300"></span></span>
+            <span class="ml-2">Onboarding / Workflow</span>
+        </div>
+        <div class="dotgrid py-8 px-4">
+            @{
+                var nodes = new[] {
+                    ("users","Contact added","Any new contact"),
+                    ("mail","Send email","Welcome to Postlys"),
+                    ("clock","Timer","Wait 1 day"),
+                    ("shuffle","Branch","3 branches"),
+                    ("flag","Exit workflow",""),
+                };
+            }
+            @for (var i = 0; i < nodes.Length; i++)
+            {
+                <div class="w-72 max-w-full mx-auto bg-white border border-stone-200 rounded-xl px-4 py-3 flex items-center gap-3 shadow-sm">
+                    <span class="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 inline-flex items-center justify-center shrink-0">@Icons.Svg(nodes[i].Item1,"w-4 h-4")</span>
+                    <div><p class="font-semibold text-sm text-stone-800">@nodes[i].Item2</p>@if (!string.IsNullOrEmpty(nodes[i].Item3)) { <p class="text-xs text-stone-400">@nodes[i].Item3</p> }</div>
+                </div>
+                @if (i < nodes.Length - 1) { <div class="w-px h-6 bg-stone-300 mx-auto"></div> }
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Deliverability -->
+<section class="max-w-6xl mx-auto px-5 py-14">
+    <div class="max-w-xl"><p class="eyebrow">Deliverability</p><h2 class="mt-3 text-3xl font-semibold tracking-tight">Built-in protection for your sender reputation</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">Hard bounces and spam complaints are suppressed automatically, and sends are paced — so a big campaign never torches your reputation.</p></div>
+    <div class="mt-8 card p-7">
+        <div class="flex items-end justify-between">
+            <span class="serif text-4xl font-semibold">Healthy</span>
+            <span class="text-xs text-stone-400">Last 30 days</span>
+        </div>
+        <svg viewBox="0 0 600 90" class="mt-3 w-full h-20" preserveAspectRatio="none">
+            <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdba74" stop-opacity=".5"/><stop offset="1" stop-color="#fdba74" stop-opacity="0"/></linearGradient></defs>
+            <path d="M0,70 L60,66 L120,62 L180,58 L240,52 L300,46 L360,40 L420,36 L480,26 L540,20 L600,14 L600,90 L0,90 Z" fill="url(#g)"/>
+            <path d="M0,70 L60,66 L120,62 L180,58 L240,52 L300,46 L360,40 L420,36 L480,26 L540,20 L600,14" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+        </svg>
+        <div class="mt-6 grid md:grid-cols-2 gap-8 text-sm">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-stone-400">Handled for you</p>
+                <div class="mt-3 space-y-2">
+                    @foreach (var r in new[]{("Welcome email","Delivered"),("October update","Suppressed"),("Password reset","Retrying"),("Receipt","Delivered")})
+                    { <div class="flex justify-between border-b border-stone-50 pb-2"><span class="text-stone-700">@r.Item1</span><span class="text-stone-400">@r.Item2</span></div> }
+                </div>
+            </div>
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-stone-400">Safeguards</p>
+                <ul class="mt-3 space-y-2 text-stone-700">
+                    <li class="flex gap-2"><span class="grad-text">✓</span> Bounce &amp; complaint suppression</li>
+                    <li class="flex gap-2"><span class="grad-text">✓</span> Automatic send pacing</li>
+                    <li class="flex gap-2"><span class="grad-text">✓</span> Retries on transient failures</li>
+                    <li class="flex gap-2"><span class="grad-text">✓</span> SPF / DKIM guidance</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>

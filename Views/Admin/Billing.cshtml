@@ -1,0 +1,68 @@
+@{ Layout = null;
+   var s = (Dictionary<string,string>)ViewBag.Settings;
+   string V(string k) => s.TryGetValue("squad." + k, out var v) ? v : "";
+   bool enabled = V("enabled") == "true";
+   bool hasSecret = !string.IsNullOrEmpty(V("secret_key"));
+   string baseUrl = string.IsNullOrEmpty(V("base_url")) ? "https://sandbox-api-d.squadco.com" : V("base_url");
+   string currency = string.IsNullOrEmpty(V("currency")) ? "NGN" : V("currency");
+   string rate = string.IsNullOrEmpty(V("usd_rate")) ? "1600" : V("usd_rate"); }
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments · Postlys</title>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{font-family:'Plus Jakarta Sans',system-ui,sans-serif}.grad{background:linear-gradient(135deg,#fb923c,#ea580c 45%,#c2410c)}</style>
+</head><body class="bg-stone-50 text-stone-900">
+<header class="h-16 bg-[#2a130c] text-white flex items-center justify-between px-6">
+    <div class="font-extrabold flex items-center gap-2"><a href="/admin" class="flex items-center gap-2"><span class="grad w-7 h-7 rounded-lg inline-flex items-center justify-center text-sm">✦</span>Postlys</a> <span class="text-xs font-medium text-orange-300 ml-1">Platform Admin</span></div>
+    <form method="post" action="/account/logout">@Html.AntiForgeryToken()<button class="text-sm text-stone-300 hover:text-white">Log out</button></form>
+</header>
+
+<main class="max-w-3xl mx-auto px-6 py-8">
+    <nav class="text-xs text-stone-400 font-medium"><a href="/admin" class="hover:text-stone-700">Admin</a> <span class="mx-1">/</span> Payments</nav>
+    <h1 class="mt-2 text-2xl font-extrabold tracking-tight">Payments — Squad (GTCO)</h1>
+    <p class="mt-1 text-sm text-stone-500 max-w-xl">Customers pay for plan upgrades through Squad. Plan prices are in USD; Squad charges in NGN at the rate below (set currency to USD if your Squad account bills in dollars).</p>
+
+    @if (TempData["EmailMsg"] != null) { <div class="mt-4 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 text-sm px-4 py-3">@TempData["EmailMsg"]</div> }
+
+    <div class="mt-4 flex items-center gap-2 text-sm">
+        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-semibold @(enabled && hasSecret ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-500")">
+            <span class="w-2 h-2 rounded-full @(enabled && hasSecret ? "bg-emerald-500" : "bg-stone-400")"></span>
+            @(enabled && hasSecret ? "Live — customers can pay" : "Not live — upgrades are contact-sales")
+        </span>
+    </div>
+
+    <form method="post" action="/admin/savebilling" class="mt-6 rounded-2xl bg-white border border-stone-200 p-6 space-y-4">
+        @Html.AntiForgeryToken()
+        <label class="flex items-center gap-3 text-sm font-semibold">
+            <input type="checkbox" name="enabled" value="true" @(enabled ? "checked" : "") class="w-4 h-4 accent-orange-600"> Enable online payments
+        </label>
+        <div><label class="text-xs font-semibold text-stone-500">Secret key <span class="font-normal text-stone-400">(leave blank to keep)</span></label>
+            <input name="secretKey" type="password" autocomplete="new-password" placeholder="@(hasSecret ? "••••••••" : "sk_...")" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="text-xs font-semibold text-stone-500">Public key</label>
+            <input name="publicKey" value="@V("public_key")" placeholder="pk_..." class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></div>
+        <div class="grid sm:grid-cols-3 gap-4">
+            <div><label class="text-xs font-semibold text-stone-500">Environment</label>
+                <select name="baseUrl" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white">
+                    <option value="https://sandbox-api-d.squadco.com" selected="@(baseUrl.Contains("sandbox") ? "selected" : null)">Sandbox</option>
+                    <option value="https://api-d.squadco.com" selected="@(!baseUrl.Contains("sandbox") ? "selected" : null)">Live</option>
+                </select></div>
+            <div><label class="text-xs font-semibold text-stone-500">Charge currency</label>
+                <select name="currency" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white">
+                    <option value="NGN" selected="@(currency == "NGN" ? "selected" : null)">NGN</option>
+                    <option value="USD" selected="@(currency == "USD" ? "selected" : null)">USD</option>
+                </select></div>
+            <div><label class="text-xs font-semibold text-stone-500">NGN per USD</label>
+                <input name="usdRate" value="@rate" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></div>
+        </div>
+        <div class="rounded-lg bg-stone-50 border border-stone-100 px-4 py-3 text-xs text-stone-500">
+            Example at this rate: Growth $@MailFlows.Data.PlanLimits.PriceUsd("Growth") →
+            <b>@(currency == "USD" ? $"${MailFlows.Data.PlanLimits.PriceUsd("Growth")}" : $"₦{(MailFlows.Data.PlanLimits.PriceUsd("Growth") * (decimal.TryParse(rate, out var r) ? r : 1600)):N0}")</b> charged.
+        </div>
+        <div class="pt-2"><button class="grad text-white font-semibold px-5 py-2.5 rounded-lg">Save payment settings</button></div>
+    </form>
+
+    <p class="mt-5 text-xs text-stone-400">When live, Pricing's "Choose plan" buttons start a Squad checkout; the plan is applied only after Squad confirms payment. When off, upgrades fall back to contact-sales and you can set plans manually from the dashboard.</p>
+</main>
+</body></html>

@@ -1,0 +1,52 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace MailFlows.Data;
+
+public class AppDbContext : IdentityDbContext<ApplicationUser>
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<ContactList> ContactLists => Set<ContactList>();
+    public DbSet<Contact> Contacts => Set<Contact>();
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+    public DbSet<SendLog> SendLogs => Set<SendLog>();
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<PlatformSetting> PlatformSettings => Set<PlatformSetting>();
+    public DbSet<TeamInvite> TeamInvites => Set<TeamInvite>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<Automation> Automations => Set<Automation>();
+    public DbSet<AutomationEnrollment> AutomationEnrollments => Set<AutomationEnrollment>();
+    public DbSet<Suppression> Suppressions => Set<Suppression>();
+    public DbSet<ContactField> ContactFields => Set<ContactField>();
+    public DbSet<Segment> Segments => Set<Segment>();
+    public DbSet<SignupForm> SignupForms => Set<SignupForm>();
+    public DbSet<Purchase> Purchases => Set<Purchase>();
+    public DbSet<SendingDomain> SendingDomains => Set<SendingDomain>();
+    public DbSet<Webhook> Webhooks => Set<Webhook>();
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        base.OnModelCreating(b);
+        b.Entity<Contact>().HasIndex(c => new { c.TenantId, c.Email });
+        b.Entity<Automation>().HasIndex(a => a.TenantId);
+        b.Entity<AutomationEnrollment>().HasIndex(e => new { e.Status, e.NextRunAt });
+        b.Entity<ApiKey>().HasIndex(k => k.Key).IsUnique();
+        b.Entity<PlatformSetting>().HasKey(s => s.Key);
+        b.Entity<TeamInvite>().HasIndex(i => i.Token);
+        b.Entity<Payment>().HasIndex(p => p.Reference);
+        b.Entity<Campaign>().HasIndex(c => c.TenantId);
+        b.Entity<ContactList>().HasIndex(l => l.TenantId);
+        b.Entity<Suppression>().HasIndex(s => new { s.TenantId, s.Email });
+        b.Entity<ContactField>().HasIndex(f => new { f.TenantId, f.Key }).IsUnique();
+        b.Entity<Segment>().HasIndex(s => s.TenantId);
+        b.Entity<SignupForm>().HasIndex(f => f.Slug).IsUnique();
+        b.Entity<Purchase>().HasIndex(p => new { p.TenantId, p.Email });
+        b.Entity<Purchase>().HasIndex(p => new { p.TenantId, p.OrderRef });
+        b.Entity<SendingDomain>().HasIndex(d => new { d.TenantId, d.Domain });
+        b.Entity<Webhook>().HasIndex(w => w.TenantId);
+        b.Entity<WebhookDelivery>().HasIndex(x => new { x.Status, x.NextAttemptAt });
+    }
+}

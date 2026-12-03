@@ -1,0 +1,69 @@
+@{
+    Layout = null;
+    bool invalid = ViewBag.Invalid == true;
+    bool unsub = ViewBag.Unsubscribed == true;
+    bool justChanged = ViewBag.JustChanged == true;
+    bool resubscribed = ViewBag.Resubscribed == true;
+    string token = ViewBag.Token ?? "";
+    string email = ViewBag.Email ?? "";
+    string org = ViewBag.Org ?? "this sender";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Subscription preferences · Postlys</title>
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body{font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif;}
+        .grad{background:linear-gradient(135deg,#fb923c,#ea580c 50%,#c2410c);}
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-900 antialiased min-h-screen flex items-center justify-center p-5">
+    <div class="w-full max-w-md">
+        <div class="flex items-center justify-center gap-2 font-extrabold text-lg mb-5">
+            <span class="grad w-7 h-7 rounded-lg inline-flex items-center justify-center text-white text-sm">✦</span>
+            Postlys
+        </div>
+        <div class="bg-white border border-stone-200 rounded-2xl p-7 shadow-sm text-center">
+            @if (invalid)
+            {
+                <div class="w-12 h-12 mx-auto rounded-full bg-stone-100 text-stone-400 flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+                </div>
+                <h1 class="text-lg font-bold">This link is no longer valid</h1>
+                <p class="mt-2 text-sm text-stone-500">We couldn't find a subscription for this link. It may have expired. If you keep receiving unwanted email, reply to the sender and ask to be removed.</p>
+            }
+            else if (unsub)
+            {
+                <div class="w-12 h-12 mx-auto rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                </div>
+                <h1 class="text-lg font-bold">@(justChanged ? "You've been unsubscribed" : "You're unsubscribed")</h1>
+                <p class="mt-2 text-sm text-stone-500"><span class="font-semibold text-stone-700">@email</span> won't receive any more marketing email from <span class="font-semibold text-stone-700">@org</span>.</p>
+                <form method="post" action="/u/@token/resubscribe" class="mt-6">
+                    <p class="text-xs text-stone-400 mb-2">Changed your mind?</p>
+                    <button class="w-full border border-stone-200 hover:bg-stone-50 font-semibold text-sm px-4 py-2.5 rounded-lg transition">Resubscribe</button>
+                </form>
+            }
+            else
+            {
+                @if (resubscribed)
+                {
+                    <div class="mb-4 text-sm bg-emerald-50 text-emerald-800 border border-emerald-100 rounded-lg px-3 py-2">You're subscribed again — welcome back.</div>
+                }
+                <h1 class="text-lg font-bold">Manage your subscription</h1>
+                <p class="mt-2 text-sm text-stone-500"><span class="font-semibold text-stone-700">@email</span> is subscribed to updates from <span class="font-semibold text-stone-700">@org</span>.</p>
+                <form method="post" action="/u/@token" class="mt-6">
+                    <button class="w-full grad text-white font-semibold text-sm px-4 py-2.5 rounded-lg hover:opacity-95 transition">Unsubscribe from these emails</button>
+                </form>
+                <p class="mt-3 text-xs text-stone-400">You'll be opted out immediately. You can resubscribe here anytime.</p>
+            }
+        </div>
+        <p class="text-center text-xs text-stone-400 mt-5">Powered by <a href="/" class="font-semibold text-stone-500 hover:text-stone-700">Postlys</a></p>
+    </div>
+</body>
+</html>

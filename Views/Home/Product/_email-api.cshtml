@@ -1,0 +1,79 @@
+@using MailFlows.Models
+@model ProductPage
+
+<!-- Tabbed multi-language code -->
+<section class="max-w-4xl mx-auto px-5 py-10">
+    <div class="text-center max-w-xl mx-auto"><p class="eyebrow grad-text">Send your first email</p><h2 class="mt-3 text-3xl font-semibold tracking-tight">Pick a language, paste, send</h2></div>
+    <div class="mt-7 card overflow-hidden" id="apipick">
+        <div class="flex border-b border-stone-100 overflow-x-auto">
+            @{ var tabs = new[] { ("curl","cURL"), ("node","Node"), ("python","Python"), ("dotnet",".NET") }; var first = true; }
+            @foreach (var t in tabs)
+            {
+                <button type="button" data-tab="@t.Item1" class="ctab px-4 py-3 text-sm font-semibold whitespace-nowrap @(first ? "text-orange-700 border-b-2 border-orange-500" : "text-stone-500")">@t.Item2</button>
+                first = false;
+            }
+        </div>
+        @{
+            var panes = new Dictionary<string,string> {
+                ["curl"]   = "curl https://app.postlys.com/api/v1/contacts \\\n  -H \"X-Api-Key: pl_live_xxx\" \\\n  -d email=jane@acme.com \\\n  -d name=\"Jane\" -d list=\"Customers\"",
+                ["node"]   = "await fetch('https://app.postlys.com/api/v1/contacts', {\n  method: 'POST',\n  headers: { 'X-Api-Key': process.env.POSTLYS_KEY },\n  body: JSON.stringify({ email, name, list: 'Customers' }),\n})",
+                ["python"] = "import requests, os\nrequests.post(\n  'https://app.postlys.com/api/v1/contacts',\n  headers={'X-Api-Key': os.environ['POSTLYS_KEY']},\n  json={'email': email, 'name': name, 'list': 'Customers'})",
+                ["dotnet"] = "using var http = new HttpClient();\nhttp.DefaultRequestHeaders.Add(\"X-Api-Key\", \"pl_live_xxx\");\nawait http.PostAsJsonAsync(\n  \"https://app.postlys.com/api/v1/contacts\",\n  new { email, name, list = \"Customers\" });",
+            };
+        }
+        <div class="bg-[#2a130c] p-6">
+            @foreach (var kv in panes)
+            { <pre class="cpane text-[13px] leading-relaxed text-orange-100 font-mono overflow-x-auto whitespace-pre @(kv.Key == "curl" ? "" : "hidden")" data-pane="@kv.Key">@kv.Value</pre> }
+        </div>
+    </div>
+</section>
+
+<!-- Endpoints -->
+<section class="max-w-4xl mx-auto px-5 py-10">
+    <div class="card overflow-hidden">
+        <div class="px-5 py-2.5 border-b border-stone-100 text-xs font-semibold text-stone-500 flex items-center justify-between"><span>Base URL</span><code class="text-stone-700">https://app.postlys.com/api/v1</code></div>
+        <div class="divide-y divide-stone-50 text-sm">
+            @foreach (var e in new[]{ ("POST","emerald","/contacts","Add a contact"),("POST","emerald","/contacts/bulk","Add many at once"),("POST","emerald","/send","Send a transactional email"),("POST","emerald","/campaigns/{id}/send","Trigger a campaign"),("GET","amber","/ping","Verify your key") })
+            { <div class="flex items-center gap-3 px-5 py-3"><span class="text-[11px] font-bold px-1.5 py-0.5 rounded @(e.Item2 == "emerald" ? "text-emerald-600 bg-emerald-50" : "text-amber-600 bg-amber-50")">@e.Item1</span><code class="text-stone-700">@e.Item3</code><span class="ml-auto text-stone-400 text-xs hidden sm:block">@e.Item4</span></div> }
+        </div>
+    </div>
+</section>
+
+<!-- What's included -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <h2 class="text-2xl font-semibold tracking-tight">Everything the API gives you</h2>
+    <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        @foreach (var f in Model.Features)
+        { <div class="card p-5"><div class="w-10 h-10 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(f.Icon)</div><p class="mt-3 font-bold text-sm">@f.Title</p><p class="mt-1 text-xs text-stone-500 leading-relaxed">@f.Desc</p></div> }
+    </div>
+</section>
+
+<!-- Buyer's guide -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <div class="max-w-xl"><p class="eyebrow grad-text">How to choose</p><h2 class="mt-3 text-3xl font-semibold tracking-tight">What to look for in an email API</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">A quick checklist for evaluating any provider — including us.</p></div>
+    <div class="mt-7 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        @foreach (var c in new[]{ ("terminal","Developer experience","Clear endpoints, predictable responses, both body types."),("inbox","Deliverability","Authentication, suppression and pacing built in."),("pen","Template workflow","A real editor, not just raw payloads."),("blocks","Data model","Contacts, lists and events that map to your app."),("webhook","Observability","Logs and webhooks so you can see what happened."),("key","Pricing","Per-send cost that scales without surprises.") })
+        { <div class="card p-5"><div class="w-10 h-10 rounded-xl bg-stone-100 text-stone-500 inline-flex items-center justify-center">@Icons.Svg(c.Item1)</div><p class="mt-3 font-bold text-sm">@c.Item2</p><p class="mt-1 text-xs text-stone-500 leading-relaxed">@c.Item3</p></div> }
+    </div>
+</section>
+
+@await Html.PartialAsync("Product/_Faq", new[] {
+    ("Form or JSON?", "Both. Every endpoint accepts form-encoded and JSON bodies, so any language or tool works."),
+    ("Is transactional and marketing one API?", "Yes — the same base URL and key send receipts and campaigns alike."),
+    ("Do you have webhooks?", "Yes — get a callback when a send completes or a contact changes. See the webhooks doc."),
+    ("Which languages are supported?", "Anything that speaks HTTP. We provide copy-paste recipes for .NET, PHP, Node and Python."),
+})
+
+<script>
+(function(){
+    var root=document.getElementById('apipick'); if(!root) return;
+    root.querySelectorAll('.ctab').forEach(function(b){
+        b.addEventListener('click',function(){
+            root.querySelectorAll('.ctab').forEach(function(x){x.className=x.className.replace('text-orange-700 border-b-2 border-orange-500','text-stone-500');});
+            b.className=b.className.replace('text-stone-500','text-orange-700 border-b-2 border-orange-500');
+            root.querySelectorAll('.cpane').forEach(function(p){p.classList.toggle('hidden', p.getAttribute('data-pane')!==b.getAttribute('data-tab'));});
+        });
+    });
+})();
+</script>

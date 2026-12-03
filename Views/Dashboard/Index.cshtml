@@ -1,0 +1,47 @@
+@{ Layout = "_AppLayout"; }
+<div class="grid sm:grid-cols-4 gap-4">
+    @foreach (var s in new[] {
+        ("Subscribers", (object)ViewBag.Contacts, "👥"),
+        ("Lists", (object)ViewBag.Lists, "🗂️"),
+        ("Campaigns", (object)ViewBag.Campaigns, "✉️"),
+        ("Emails sent", (object)ViewBag.Sent, "🚀") })
+    {
+        <div class="rounded-xl bg-white border border-stone-100 p-5">
+            <div class="text-xl">@s.Item3</div>
+            <div class="mt-2 text-2xl font-extrabold">@s.Item2</div>
+            <div class="text-xs text-stone-400">@s.Item1</div>
+        </div>
+    }
+</div>
+
+<div class="mt-6 grid md:grid-cols-3 gap-6">
+    <div class="md:col-span-2 rounded-xl bg-white border border-stone-100 p-6">
+        <div class="flex items-center justify-between">
+            <h2 class="font-bold">Recent campaigns</h2>
+            <a href="/campaigns/create" class="text-sm font-semibold grad text-white px-3 py-1.5 rounded-lg">+ New campaign</a>
+        </div>
+        @if (((IEnumerable<MailFlows.Data.Campaign>)ViewBag.Recent).Any())
+        {
+            <table class="mt-4 w-full text-sm">
+                <tbody>
+                @foreach (var c in (IEnumerable<MailFlows.Data.Campaign>)ViewBag.Recent)
+                {
+                    <tr class="border-t border-stone-50">
+                        <td class="py-2.5 font-medium">@c.Name</td>
+                        <td class="py-2.5 text-stone-500">@c.Subject</td>
+                        <td class="py-2.5 text-right"><span class="text-xs px-2 py-1 rounded-full @(c.Status == MailFlows.Data.CampaignStatus.Sent ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-600")">@c.Status</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+        else { <p class="mt-4 text-sm text-stone-400">No campaigns yet. <a href="/campaigns/create" class="text-orange-600 font-semibold">Create your first →</a></p> }
+    </div>
+
+    <div class="rounded-xl grad text-white p-6">
+        <h2 class="font-bold">Connect your site</h2>
+        <p class="mt-1 text-sm text-orange-100">Push subscribers from WordPress, your store, or any app with this key.</p>
+        <div class="mt-4 bg-black/20 rounded-lg px-3 py-2 font-mono text-xs break-all">@(ViewBag.ApiKey ?? "—")</div>
+        <a href="/connect" class="mt-4 inline-block bg-white text-orange-700 text-sm font-semibold px-3 py-1.5 rounded-lg">Integration guide →</a>
+    </div>
+</div>

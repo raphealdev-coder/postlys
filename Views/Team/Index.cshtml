@@ -1,0 +1,127 @@
+@using MailFlows.Data
+@{ Layout = "_AppLayout";
+   bool isOwner = ViewBag.IsOwner;
+   var members = (IEnumerable<dynamic>)ViewBag.Members;
+   var invites = (IEnumerable<TeamInvite>)ViewBag.Invites;
+   string plan = ViewBag.Plan; int seats = ViewBag.Seats; int used = ViewBag.Used;
+   string me = ViewBag.CurrentUserId;
+   var assignable = new[] { WorkspaceRole.Admin, WorkspaceRole.Editor, WorkspaceRole.Viewer };
+}
+
+@if (!isOwner)
+{
+    <div class="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-5 py-4 text-sm">
+        Only the workspace <b>owner</b> can manage the team.
+    </div>
+    return;
+}
+
+<div class="flex items-center justify-between flex-wrap gap-3">
+    <p class="text-sm text-stone-500">Invite teammates and set what each can do. You're the owner — only you manage the team.</p>
+    <span class="text-sm font-semibold px-3 py-1.5 rounded-full @(seats == 0 ? "bg-stone-100 text-stone-500" : "bg-orange-50 text-orange-700")">
+        @if (seats == 0) { <text>No team seats on @plan</text> } else { <text>@used of @seats seats used · @plan plan</text> }
+    </span>
+</div>
+
+<!-- Invite form -->
+<div class="mt-5 rounded-xl bg-white border border-stone-100 p-5">
+    @if (seats == 0)
+    {
+        <div class="flex items-center justify-between flex-wrap gap-3">
+            <div>
+                <p class="font-semibold">Team members aren't included on the @plan plan</p>
+                <p class="text-sm text-stone-500 mt-0.5">Upgrade to invite teammates — Growth includes 3 seats, Scale includes 10.</p>
+            </div>
+            <a href="/pricing" class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">View plans →</a>
+        </div>
+    }
+    else
+    {
+        <form method="post" action="/team/invite" class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end @(used >= seats ? "opacity-50 pointer-events-none" : "")">
+            @Html.AntiForgeryToken()
+            <div class="flex-1"><label class="text-xs font-semibold text-stone-500">Email</label>
+                <input name="email" type="email" required placeholder="teammate@company.com" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></div>
+            <div><label class="text-xs font-semibold text-stone-500">Role</label>
+                <select name="role" class="mt-1 border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white">
+                    @foreach (var r in assignable) { <option value="@((int)r)">@r</option> }
+                </select></div>
+            <button class="grad text-white font-semibold px-5 py-2 rounded-lg">Send invite</button>
+        </form>
+        @if (used >= seats)
+        {
+            <p class="mt-3 text-xs text-stone-500">All @seats seats are in use. Remove a member or <a href="/pricing" class="text-orange-600 font-semibold">upgrade</a> for more.</p>
+        }
+    }
+</div>
+
+<!-- Role legend -->
+<div class="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+    @foreach (var r in new[] { WorkspaceRole.Owner, WorkspaceRole.Admin, WorkspaceRole.Editor, WorkspaceRole.Viewer })
+    {
+        <div class="rounded-lg border border-stone-100 bg-white p-3"><p class="font-bold text-stone-700">@r</p><p class="mt-0.5 text-stone-500 leading-relaxed">@Perm.Blurb(r)</p></div>
+    }
+</div>
+
+<!-- Members -->
+<h2 class="mt-8 font-bold">Members</h2>
+<div class="mt-3 rounded-xl bg-white border border-stone-100 overflow-hidden">
+    <table class="w-full text-sm">
+        <tbody>
+        @foreach (var m in members)
+        {
+            bool isOwnerRow = m.WorkspaceRole == WorkspaceRole.Owner;
+            <tr class="border-t border-stone-50 first:border-t-0">
+                <td class="px-4 py-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-full grad inline-flex items-center justify-center text-white text-sm font-bold">@(((string)(m.FullName ?? m.Email ?? "?")).Trim() is { Length: > 0 } s ? s.Substring(0, 1).ToUpper() : "?")</span>
+                        <div><p class="font-semibold text-stone-800">@m.FullName @(m.Id == me ? "(you)" : "")</p><p class="text-xs text-stone-400">@m.Email</p></div>
+                    </div>
+                </td>
+                <td class="px-4 py-3 text-right">
+                    @if (isOwnerRow)
+                    {
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-orange-700">Owner</span>
+                    }
+                    else
+                    {
+                        <div class="flex items-center gap-2 justify-end">
+                            <form method="post" action="/team/changerole" class="inline-flex items-center gap-1">
+                                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@m.Id">
+                                <select name="role" onchange="this.form.submit()" class="border border-stone-200 rounded-lg px-2 py-1 text-xs bg-white">
+                                    @foreach (var r in assignable) { <option value="@((int)r)" selected="@(m.WorkspaceRole == r ? "selected" : null)">@r</option> }
+                                </select>
+                            </form>
+                            <form method="post" action="/team/remove" onsubmit="return confirm('Remove @m.Email from the team?')">
+                                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@m.Id">
+                                <button class="text-xs text-rose-500 hover:text-rose-700 px-1">Remove</button>
+                            </form>
+                        </div>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<!-- Pending invites -->
+@if (invites.Any())
+{
+    <h2 class="mt-8 font-bold">Pending invites</h2>
+    <div class="mt-3 rounded-xl bg-white border border-stone-100 overflow-hidden">
+        <table class="w-full text-sm">
+            <tbody>
+            @foreach (var i in invites)
+            {
+                <tr class="border-t border-stone-50 first:border-t-0">
+                    <td class="px-4 py-3"><p class="font-medium text-stone-700">@i.Email</p><p class="text-xs text-stone-400">Invited @i.CreatedAt.ToString("d MMM") · @i.Role</p></td>
+                    <td class="px-4 py-3 text-right">
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 mr-2">Pending</span>
+                        <form method="post" action="/team/revoke" class="inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@i.Id"><button class="text-xs text-rose-500 hover:text-rose-700">Revoke</button></form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

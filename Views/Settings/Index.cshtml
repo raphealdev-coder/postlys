@@ -1,0 +1,143 @@
+@using MailFlows.Data
+@{
+    Layout = "_AppLayout";
+    var t = (Tenant?)ViewBag.Tenant;
+    bool canEdit = ViewBag.CanEdit == true;
+    var sup = (IEnumerable<Suppression>)ViewBag.Suppressions;
+    int supCount = ViewBag.SuppressionCount;
+    bool missingAddress = string.IsNullOrWhiteSpace(t?.PostalAddress);
+    string ReasonBadge(string r) => r switch
+    {
+        "complaint" => "bg-rose-50 text-rose-700",
+        "bounce" => "bg-amber-50 text-amber-700",
+        "manual" => "bg-stone-100 text-stone-600",
+        _ => "bg-orange-50 text-orange-700",
+    };
+}
+
+@if (!canEdit)
+{
+    <div class="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-5 py-4 text-sm">
+        Only an <b>Owner</b> or <b>Admin</b> can change workspace settings.
+    </div>
+    return;
+}
+
+@if (missingAddress)
+{
+    <div class="mb-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-5 py-4 text-sm flex items-start gap-3">
+        <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        <div><b>Add a postal address to stay compliant.</b> Anti-spam law (CAN-SPAM / CASL) requires a real mailing address in every marketing email. Mailbox providers are more likely to inbox you when it's present.</div>
+    </div>
+}
+
+<!-- Sender identity -->
+<div class="rounded-xl bg-white border border-stone-100 p-6">
+    <h2 class="font-bold">Sender identity</h2>
+    <p class="text-sm text-stone-500 mt-1">This appears in the footer of every marketing email you send, next to the unsubscribe link.</p>
+    <form method="post" action="/settings/saveidentity" class="mt-5 space-y-4 max-w-xl">
+        @Html.AntiForgeryToken()
+        <div>
+            <label class="text-xs font-semibold text-stone-500">Organization name</label>
+            <input name="orgName" value="@(t?.OrgName)" placeholder="@(t?.Name)" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+            <p class="text-xs text-stone-400 mt-1">The name your subscribers recognize. Defaults to your workspace name (@(t?.Name)).</p>
+        </div>
+        <div>
+            <label class="text-xs font-semibold text-stone-500">Postal address <span class="text-rose-500">*</span></label>
+            <textarea name="postalAddress" rows="2" placeholder="123 Market St, Lagos, Nigeria" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm">@(t?.PostalAddress)</textarea>
+            <p class="text-xs text-stone-400 mt-1">A real mailing address (a registered office or PO box is fine). Required by law in marketing email.</p>
+        </div>
+        <button class="grad text-white font-semibold px-5 py-2 rounded-lg">Save identity</button>
+    </form>
+</div>
+
+<!-- AI assistant (bring your own key) -->
+<div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+        <div>
+            <h2 class="font-bold">AI assistant</h2>
+            <p class="text-sm text-stone-500 mt-1">Connect your own Anthropic or OpenAI key to generate subject lines. Your key is used only for your workspace.</p>
+        </div>
+        @if (t?.AiEnabled == true) { <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Connected · @t.AiProvider</span> }
+        else { <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-100 text-stone-500">Not connected</span> }
+    </div>
+    <form method="post" action="/settings/saveai" class="mt-5 space-y-3 max-w-xl">
+        @Html.AntiForgeryToken()
+        <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="text-xs font-semibold text-stone-500">Provider</label>
+                <select name="provider" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white">
+                    <option value="" selected="@(string.IsNullOrEmpty(t?.AiProvider))">None (disconnect)</option>
+                    <option value="anthropic" selected="@(t?.AiProvider == "anthropic")">Anthropic (Claude)</option>
+                    <option value="openai" selected="@(t?.AiProvider == "openai")">OpenAI</option>
+                </select></div>
+            <div><label class="text-xs font-semibold text-stone-500">Model <span class="text-stone-400">(optional)</span></label>
+                <input name="model" value="@(t?.AiModel)" placeholder="default per provider" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
+        </div>
+        <div><label class="text-xs font-semibold text-stone-500">API key</label>
+            <input name="key" type="password" autocomplete="off" placeholder="@(t?.AiEnabled == true ? "•••••••• (saved — enter to replace)" : "sk-ant-… or sk-…")" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm font-mono" />
+            <p class="text-xs text-stone-400 mt-1">Get a key from your <a href="https://console.anthropic.com" target="_blank" class="text-orange-600 font-semibold">Anthropic</a> or <a href="https://platform.openai.com" target="_blank" class="text-orange-600 font-semibold">OpenAI</a> dashboard. Stored for your workspace only.</p>
+        </div>
+        <button class="grad text-white font-semibold px-5 py-2 rounded-lg">Save AI settings</button>
+    </form>
+</div>
+
+<!-- Suppression list -->
+<div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+        <div>
+            <h2 class="font-bold">Suppression list</h2>
+            <p class="text-sm text-stone-500 mt-1">Addresses that are never emailed — people who unsubscribed, complained, or bounced. @supCount total.</p>
+        </div>
+    </div>
+
+    <form method="post" action="/settings/suppress" class="mt-4 flex flex-col sm:flex-row gap-2 items-stretch sm:items-end max-w-xl">
+        @Html.AntiForgeryToken()
+        <div class="flex-1">
+            <label class="text-xs font-semibold text-stone-500">Manually suppress an address</label>
+            <input name="email" type="email" required placeholder="someone@example.com" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <button class="border border-stone-200 hover:bg-stone-50 font-semibold px-5 py-2 rounded-lg text-sm">Suppress</button>
+    </form>
+
+    <div class="mt-5 overflow-hidden rounded-lg border border-stone-100">
+        @if (!sup.Any())
+        {
+            <div class="px-4 py-8 text-center text-sm text-stone-400">No suppressed addresses yet.</div>
+        }
+        else
+        {
+            <table class="w-full text-sm">
+                <thead class="bg-stone-50 text-stone-500 text-xs"><tr>
+                    <th class="text-left font-semibold px-4 py-2.5">Email</th>
+                    <th class="text-left font-semibold px-4 py-2.5">Reason</th>
+                    <th class="text-left font-semibold px-4 py-2.5">Date</th>
+                    <th class="px-4 py-2.5"></th>
+                </tr></thead>
+                <tbody>
+                @foreach (var s in sup)
+                {
+                    bool hard = s.Reason is "complaint" or "bounce";
+                    <tr class="border-t border-stone-50">
+                        <td class="px-4 py-2.5 font-medium text-stone-700">@s.Email</td>
+                        <td class="px-4 py-2.5"><span class="text-xs font-semibold px-2 py-0.5 rounded-full @ReasonBadge(s.Reason)">@s.Reason</span></td>
+                        <td class="px-4 py-2.5 text-stone-400 text-xs">@s.CreatedAt.ToString("d MMM yyyy")</td>
+                        <td class="px-4 py-2.5 text-right">
+                            @if (hard)
+                            {
+                                <span class="text-xs text-stone-300" title="Bounces and complaints can't be re-enabled by hand.">Locked</span>
+                            }
+                            else
+                            {
+                                <form method="post" action="/settings/unsuppress" class="inline" onsubmit="return confirm('Allow @s.Email to receive email again?')">
+                                    @Html.AntiForgeryToken()<input type="hidden" name="email" value="@s.Email" />
+                                    <button class="text-xs text-orange-600 hover:text-orange-800 font-semibold">Re-enable</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

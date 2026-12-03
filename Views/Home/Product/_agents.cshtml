@@ -1,0 +1,77 @@
+@using MailFlows.Models
+@model ProductPage
+
+<!-- Tabbed client picker -->
+<section class="max-w-4xl mx-auto px-5 py-10">
+    <div class="text-center max-w-xl mx-auto"><p class="eyebrow grad-text">Connect your agent</p>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight">One command to wire it up</h2></div>
+    <div class="mt-7 card overflow-hidden" id="agentpick">
+        <div class="flex border-b border-stone-100 overflow-x-auto">
+            @{ var tabs = new[] { ("claude","Claude"), ("mcp","MCP"), ("cli","CLI"), ("rest","REST"), ("other","Other") }; var first = true; }
+            @foreach (var t in tabs)
+            {
+                <button type="button" data-tab="@t.Item1" class="atab px-4 py-3 text-sm font-semibold whitespace-nowrap @(first ? "text-orange-700 border-b-2 border-orange-500" : "text-stone-500")">@t.Item2</button>
+                first = false;
+            }
+        </div>
+        @{
+            var panes = new Dictionary<string,string> {
+                ["claude"] = "# add Postlys as a tool for Claude\nclaude mcp add mailflows \\\n  --key pl_live_xxx",
+                ["mcp"]    = "{ \"mcpServers\": {\n   \"mailflows\": {\n     \"url\": \"https://app.postlys.com/mcp\",\n     \"headers\": { \"X-Api-Key\": \"pl_live_xxx\" }\n   } } }",
+                ["cli"]    = "npx mailflows login --key pl_live_xxx\nmailflows contacts add jane@acme.com",
+                ["rest"]   = "curl https://app.postlys.com/api/v1/ping \\\n  -H \"X-Api-Key: pl_live_xxx\"",
+                ["other"]  = "# any tool that can call HTTP works\nPOST https://app.postlys.com/api/v1/contacts\nHeader: X-Api-Key: pl_live_xxx",
+            };
+        }
+        <div class="bg-[#2a130c] p-6">
+            @foreach (var kv in panes)
+            {
+                <pre class="apane text-[13px] leading-relaxed text-orange-100 font-mono overflow-x-auto whitespace-pre @(kv.Key == "claude" ? "" : "hidden")" data-pane="@kv.Key">@kv.Value</pre>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- What your agent can use -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <h2 class="text-2xl font-semibold tracking-tight">What your agent can reach</h2>
+    <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        @foreach (var c in new[]{ ("sparkle","MCP server","Expose Postlys as a tool in one line."),("terminal","CLI","Drive it from the terminal or a script."),("plug","REST API","Plain HTTP any runner can call."),("mail","Contacts & campaigns","Add people, build a send, trigger it."),("shuffle","Workflows","Kick off lifecycle flows programmatically."),("shield","Safe by default","Suppression and pacing keep sends clean.") })
+        { <div class="card p-5"><div class="w-10 h-10 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(c.Item1)</div><p class="mt-3 font-bold text-sm">@c.Item2</p><p class="mt-1 text-xs text-stone-500 leading-relaxed">@c.Item3</p></div> }
+    </div>
+</section>
+
+<!-- Chat transcript demo -->
+<section class="max-w-3xl mx-auto px-5 py-10">
+    <div class="text-center"><p class="eyebrow grad-text">In practice</p><h2 class="mt-3 text-3xl font-semibold tracking-tight">Tell it what to send</h2></div>
+    <div class="mt-7 card p-5 space-y-4">
+        <div class="flex justify-end"><div class="bg-orange-50 text-stone-800 rounded-2xl rounded-br-sm px-4 py-2.5 text-sm max-w-sm">Add jane@acme.com to the Trial list and send the day-0 welcome.</div></div>
+        <div class="flex gap-3">
+            <span class="w-8 h-8 rounded-lg grad text-white inline-flex items-center justify-center shrink-0 text-xs">✦</span>
+            <div class="flex-1 space-y-2">
+                <div class="bg-stone-50 border border-stone-100 rounded-xl px-4 py-2.5 text-xs font-mono text-stone-600">→ mailflows.add_contact(email, list:"Trial")  <span class="text-emerald-600">ok</span></div>
+                <div class="bg-stone-50 border border-stone-100 rounded-xl px-4 py-2.5 text-xs font-mono text-stone-600">→ mailflows.send_campaign("day-0")  <span class="text-emerald-600">sent</span></div>
+                <div class="text-sm text-stone-700">Done — Jane's on the Trial list and the welcome email is on its way. ✓</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@await Html.PartialAsync("Product/_Faq", new[] {
+    ("Which agents work?", "Any that can make an HTTP request or load an MCP tool — Claude, custom runners, CLIs and scripts."),
+    ("Is it safe to let an agent send?", "Yes — suppression, pacing and per-key scoping mean an agent can't oversend or hurt your reputation."),
+    ("Do I need an SDK?", "No. It's plain REST plus an optional MCP endpoint; both use the same API key."),
+})
+
+<script>
+(function(){
+    var root=document.getElementById('agentpick'); if(!root) return;
+    root.querySelectorAll('.atab').forEach(function(b){
+        b.addEventListener('click',function(){
+            root.querySelectorAll('.atab').forEach(function(x){x.className=x.className.replace('text-orange-700 border-b-2 border-orange-500','text-stone-500');});
+            b.className=b.className.replace('text-stone-500','text-orange-700 border-b-2 border-orange-500');
+            root.querySelectorAll('.apane').forEach(function(p){p.classList.toggle('hidden', p.getAttribute('data-pane')!==b.getAttribute('data-tab'));});
+        });
+    });
+})();
+</script>

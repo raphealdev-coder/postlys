@@ -1,0 +1,92 @@
+@using MailFlows.Controllers
+@{
+    Layout = "_AppLayout";
+    string cur = ViewBag.Currency;
+    int days = ViewBag.Days;
+    var currencies = (List<string>)ViewBag.Currencies;
+    long totalMinor = ViewBag.TotalMinor; int orders = ViewBag.Orders;
+    long attrMinor = ViewBag.AttributedMinor; int attrOrders = ViewBag.AttributedOrders;
+    long directMinor = ViewBag.DirectMinor; int directOrders = ViewBag.DirectOrders;
+    var byCampaign = (List<RevRow>)ViewBag.ByCampaign;
+    var byAutomation = (List<RevRow>)ViewBag.ByAutomation;
+    string apiKey = ViewBag.ApiKey ?? "pl_live_xxx";
+    var sym = new Dictionary<string, string> { ["USD"] = "$", ["EUR"] = "€", ["GBP"] = "£", ["NGN"] = "₦" };
+    Func<long, string> money = m => (sym.TryGetValue(cur, out var s) ? s : "") + (m / 100m).ToString("N2") + (sym.ContainsKey(cur) ? "" : " " + cur);
+    int attrPct = totalMinor > 0 ? (int)Math.Round(100.0 * attrMinor / totalMinor) : 0;
+    string RangeLink(int d) => $"/revenue?days={d}&currency={cur}";
+    bool hasData = orders > 0;
+}
+
+<div class="flex items-center justify-between flex-wrap gap-3">
+    <p class="text-sm text-stone-500">Orders your store reports via the API, attributed to the email that drove them (last click or open within 7 days).</p>
+    <div class="flex items-center gap-2">
+        @if (currencies.Count > 1)
+        {
+            <select onchange="location.href='/revenue?days=@days&currency='+this.value" class="border border-stone-200 rounded-lg px-2 py-1.5 text-sm bg-white">
+                @foreach (var c in currencies) { <option value="@c" selected="@(c == cur)">@c</option> }
+            </select>
+        }
+        <div class="inline-flex rounded-lg border border-stone-200 overflow-hidden text-xs font-semibold">
+            @foreach (var (d, lbl) in new[] { (30, "30d"), (90, "90d"), (365, "1y"), (0, "All") })
+            {
+                <a href="@RangeLink(d)" class="px-3 py-1.5 @(days == d ? "bg-orange-50 text-orange-700" : "text-stone-500 hover:bg-stone-50")">@lbl</a>
+            }
+        </div>
+    </div>
+</div>
+
+@if (!hasData)
+{
+    <div class="mt-6 rounded-xl border-2 border-dashed border-stone-200 p-8 text-center">
+        <div class="w-12 h-12 mx-auto rounded-full bg-orange-50 text-orange-600 flex items-center justify-center mb-3">@MailFlows.Models.Icons.Svg("chart","w-6 h-6")</div>
+        <h3 class="font-bold">No revenue yet</h3>
+        <p class="mt-1 text-sm text-stone-500 max-w-md mx-auto">Tell Postlys about an order and we'll attribute it to the email that earned it. Send this from your store when a purchase completes:</p>
+        <pre class="mt-4 text-left inline-block text-xs font-mono bg-stone-900 text-orange-100 rounded-xl p-4 overflow-x-auto">curl app.postlys.com/api/v1/events/purchase \
+  -H "X-Api-Key: @apiKey" \
+  -d email=jane@@acme.com \
+  -d amount=59.90 \
+  -d currency=USD \
+  -d orderRef=ORDER-1234</pre>
+    </div>
+}
+else
+{
+    <div class="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-xl bg-white border border-stone-100 p-5"><p class="text-xs text-stone-400">Total revenue</p><p class="mt-1 text-2xl font-extrabold">@money(totalMinor)</p></div>
+        <div class="rounded-xl bg-white border border-stone-100 p-5"><p class="text-xs text-stone-400">Orders</p><p class="mt-1 text-2xl font-extrabold">@orders</p></div>
+        <div class="rounded-xl bg-white border border-stone-100 p-5"><p class="text-xs text-stone-400">From email</p><p class="mt-1 text-2xl font-extrabold grad-text">@money(attrMinor)</p><p class="text-[11px] text-stone-400">@attrOrders orders · @attrPct% of revenue</p></div>
+        <div class="rounded-xl bg-white border border-stone-100 p-5"><p class="text-xs text-stone-400">Avg order</p><p class="mt-1 text-2xl font-extrabold">@money(orders > 0 ? totalMinor / orders : 0)</p></div>
+    </div>
+
+    <h2 class="mt-8 font-bold">Revenue by campaign</h2>
+    <div class="mt-3 rounded-xl bg-white border border-stone-100 overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-stone-50 text-stone-500 text-xs"><tr><th class="text-left font-semibold px-4 py-2.5">Campaign</th><th class="text-right font-semibold px-4 py-2.5">Orders</th><th class="text-right font-semibold px-4 py-2.5">Revenue</th></tr></thead>
+            <tbody>
+            @foreach (var r in byCampaign)
+            {
+                <tr class="border-t border-stone-50"><td class="px-4 py-2.5 font-medium">@r.Name</td><td class="px-4 py-2.5 text-right text-stone-600">@r.Orders</td><td class="px-4 py-2.5 text-right font-semibold">@money(r.Minor)</td></tr>
+            }
+            @if (!byCampaign.Any()) { <tr><td class="px-4 py-6 text-center text-stone-400" colspan="3">No campaign-attributed revenue in this range.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+
+    @if (byAutomation.Any())
+    {
+        <h2 class="mt-8 font-bold">Revenue by automation</h2>
+        <div class="mt-3 rounded-xl bg-white border border-stone-100 overflow-hidden">
+            <table class="w-full text-sm">
+                <thead class="bg-stone-50 text-stone-500 text-xs"><tr><th class="text-left font-semibold px-4 py-2.5">Automation</th><th class="text-right font-semibold px-4 py-2.5">Orders</th><th class="text-right font-semibold px-4 py-2.5">Revenue</th></tr></thead>
+                <tbody>
+                @foreach (var r in byAutomation)
+                {
+                    <tr class="border-t border-stone-50"><td class="px-4 py-2.5 font-medium">@r.Name</td><td class="px-4 py-2.5 text-right text-stone-600">@r.Orders</td><td class="px-4 py-2.5 text-right font-semibold">@money(r.Minor)</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <p class="mt-4 text-xs text-stone-400">Direct / unattributed: @money(directMinor) across @directOrders order(s) — orders with no email engagement in the 7 days before purchase.</p>
+}

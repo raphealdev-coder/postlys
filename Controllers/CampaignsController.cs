@@ -1,0 +1,210 @@
+using MailFlows.Data;
+using MailFlows.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace MailFlows.Controllers;
+
+public class CampaignsController : AppBaseController
+{
+    private readonly ICampaignSender _sender;
+    private readonly IEmailSender _email;
+    private readonly IAiSubjects _ai;
+    public CampaignsController(AppDbContext db, UserManager<ApplicationUser> users, ICampaignSender sender, IEmailSender email, IAiSubjects ai) : base(db, users) { _sender = sender; _email = email; _ai = ai; }
+
+    public async Task<IActionResult> Index()
+    {
+        ViewData["Title"] = "Campaigns";
+        ViewBag.Campaigns = await Db.Campaigns.Where(c => c.TenantId == TenantId)
+            .OrderByDescending(c => c.CreatedAt).ToListAsync();
+        return View();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        ViewData["Title"] = "New campaign";
+        await FillTargets();
+        return View("Editor", new Campaign { FromName = TenantName });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        if (c.Status == CampaignStatus.Sent) { TempData["Err"] = "A sent campaign can't be edited."; return RedirectToAction(nameof(Index)); }
+        ViewData["Title"] = "Edit campaign";
+        await FillTargets();
+        return View("Editor", c);
+    }
+
+    private async Task FillTargets()
+    {
+        ViewBag.Lists = await Db.ContactLists.Where(l => l.TenantId == TenantId).OrderBy(l => l.Name).ToListAsync();
+        ViewBag.Segments = await Db.Segments.Where(s => s.TenantId == TenantId).OrderBy(s => s.Name).ToListAsync();
+    }
+
+    /// <summary>Copies the A/B test settings from the submitted form onto the campaign.</summary>
+    private static void ApplyAb(Campaign c, Campaign vm)
+    {
+        c.IsAbTest = vm.IsAbTest && !string.IsNullOrWhiteSpace(vm.AbSubjectB);
+        c.AbSubjectB = vm.AbSubjectB?.Trim() ?? "";
+        c.AbTestPercent = Math.Clamp(vm.AbTestPercent == 0 ? 20 : vm.AbTestPercent, 5, 50);
+        c.AbWinnerMetric = vm.AbWinnerMetric == "clicks" ? "clicks" : "opens";
+        c.AbTestHours = Math.Clamp(vm.AbTestHours == 0 ? 4 : vm.AbTestHours, 1, 72);
+    }
+
+    /// <summary>Parses the combined "Send to" control ("", "list:ID", "seg:ID") onto the campaign.</summary>
+    private void ApplyTarget(Campaign c, string? target)
+    {
+        c.ListId = null; c.SegmentId = null;
+        if (string.IsNullOrWhiteSpace(target)) return;
+        if (target.StartsWith("seg:") && int.TryParse(target.AsSpan(4), out var sid)) c.SegmentId = sid;
+        else if (target.StartsWith("list:") && int.TryParse(target.AsSpan(5), out var lid)) c.ListId = lid;
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(Campaign vm)
+    {
+        if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
+        if (string.IsNullOrWhiteSpace(vm.Name) || string.IsNullOrWhiteSpace(vm.Subject))
+        { TempData["Err"] = "A campaign name and subject line are required."; }
+        else
+        {
+            var c = new Campaign
+            {
+                TenantId = TenantId, Name = vm.Name.Trim(), Subject = vm.Subject.Trim(),
+                FromName = string.IsNullOrWhiteSpace(vm.FromName) ? TenantName : vm.FromName.Trim(),
+                FromEmail = vm.FromEmail?.Trim() ?? "", BodyHtml = vm.BodyHtml ?? "", DesignJson = vm.DesignJson ?? ""
+            };
+            ApplyTarget(c, Request.Form["target"]);
+            ApplyAb(c, vm);
+            Db.Campaigns.Add(c);
+            await Db.SaveChangesAsync();
+            TempData["Ok"] = "Campaign saved as draft.";
+            return RedirectToAction(nameof(Index));
+        }
+        await FillTargets();
+        return View("Editor", vm);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(Campaign vm)
+    {
+        if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == vm.Id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        if (c.Status == CampaignStatus.Sent) { TempData["Err"] = "A sent campaign can't be edited."; return RedirectToAction(nameof(Index)); }
+        if (string.IsNullOrWhiteSpace(vm.Name) || string.IsNullOrWhiteSpace(vm.Subject))
+        {
+            TempData["Err"] = "A campaign name and subject line are required.";
+            await FillTargets();
+            return View("Editor", vm);
+        }
+        c.Name = vm.Name.Trim(); c.Subject = vm.Subject.Trim();
+        c.FromName = string.IsNullOrWhiteSpace(vm.FromName) ? TenantName : vm.FromName.Trim();
+        c.FromEmail = vm.FromEmail?.Trim() ?? ""; c.BodyHtml = vm.BodyHtml ?? ""; c.DesignJson = vm.DesignJson ?? "";
+        ApplyTarget(c, Request.Form["target"]);
+        ApplyAb(c, vm);
+        await Db.SaveChangesAsync();
+        TempData["Ok"] = "Campaign updated.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Send(int id)
+    {
+        if (Require(Perm.CanSend(Role)) is { } deny) return deny;
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        if (c.Status == CampaignStatus.Sent) { TempData["Err"] = "Already sent."; return RedirectToAction(nameof(Index)); }
+        if (c.IsAbTest && !string.IsNullOrWhiteSpace(c.AbSubjectB))
+        {
+            await _sender.SendAbTestAsync(id);
+            TempData["Ok"] = $"A/B test started — the winning subject sends to the rest after {c.AbTestHours}h (or pick a winner early).";
+        }
+        else
+        {
+            var (sent, failed) = await _sender.SendAsync(id);
+            TempData["Ok"] = $"Campaign sent — {sent} delivered, {failed} failed.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>AI subject-line suggestions using the workspace's own connected key.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SuggestSubjects(string? bodyHtml)
+    {
+        if (!Perm.CanEdit(Role)) return Json(new { ok = false, error = "You don't have permission." });
+        var (ok, subjects, error) = await _ai.SuggestAsync(TenantId, bodyHtml);
+        return Json(new { ok, subjects, error });
+    }
+
+    /// <summary>Send the current email to one address as a preview (no tracking, no SendLog, not counted).</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> TestSend(string to, string? subject, string? bodyHtml, string? fromName, string? fromEmail)
+    {
+        if (!Perm.CanSend(Role)) return Json(new { ok = false, error = "You don't have permission to send." });
+        to = (to ?? "").Trim();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(to, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            return Json(new { ok = false, error = "Enter a valid email address." });
+        var sample = new Contact { TenantId = TenantId, Email = to, Name = null };
+        var html = Personalization.Apply(bodyHtml ?? "", sample);
+        html = "<div style=\"background:#fff7ed;color:#9a3412;font:12px/1.5 Arial,sans-serif;padding:8px 12px;text-align:center\">This is a test — merge tags show sample values and links aren't tracked.</div>" + html;
+        var subj = "[Test] " + (string.IsNullOrWhiteSpace(subject) ? "(no subject)" : subject.Trim());
+        var (ok, err) = await _email.SendAsync(to, subj, html, fromEmail, string.IsNullOrWhiteSpace(fromName) ? TenantName : fromName);
+        return Json(new { ok, error = err });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> FinishAb(int id)
+    {
+        if (Require(Perm.CanSend(Role)) is { } deny) return deny;
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        if (c.Status != CampaignStatus.Testing) { TempData["Err"] = "This campaign isn't running an A/B test."; return RedirectToAction(nameof(Index)); }
+        await _sender.FinalizeAbAsync(id);
+        var win = (await Db.Campaigns.FindAsync(id))?.AbWinner;
+        TempData["Ok"] = $"Winner picked (variant {win}) and sent to the rest of your audience.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Schedule(int id, string whenUtc)
+    {
+        if (Require(Perm.CanSend(Role)) is { } deny) return deny;
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        if (c.Status == CampaignStatus.Sent || c.Status == CampaignStatus.Sending) { TempData["Err"] = "This campaign has already gone out."; return RedirectToAction(nameof(Index)); }
+        if (!DateTime.TryParse(whenUtc, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var when))
+        { TempData["Err"] = "Pick a valid date and time."; return RedirectToAction(nameof(Index)); }
+        if (when <= DateTime.UtcNow.AddMinutes(-1)) { TempData["Err"] = "Pick a time in the future."; return RedirectToAction(nameof(Index)); }
+        c.ScheduledAt = DateTime.SpecifyKind(when, DateTimeKind.Utc);
+        c.Status = CampaignStatus.Scheduled;
+        await Db.SaveChangesAsync();
+        TempData["Ok"] = "Campaign scheduled.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Unschedule(int id)
+    {
+        if (Require(Perm.CanSend(Role)) is { } deny) return deny;
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        if (c.Status == CampaignStatus.Scheduled) { c.Status = CampaignStatus.Draft; c.ScheduledAt = null; await Db.SaveChangesAsync(); TempData["Ok"] = "Schedule cancelled — back to draft."; }
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c != null) { Db.Campaigns.Remove(c); await Db.SaveChangesAsync(); }
+        return RedirectToAction(nameof(Index));
+    }
+}

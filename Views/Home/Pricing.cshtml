@@ -1,0 +1,106 @@
+@using MailFlows.Models
+@inject Microsoft.AspNetCore.Identity.SignInManager<MailFlows.Data.ApplicationUser> SignInManager
+@{ ViewData["Title"] = "Pricing";
+   bool authed = SignInManager.IsSignedIn(User);
+   // Signed-in owners go straight to Squad checkout; everyone else registers first.
+   string Cta(string plan) => plan == "free" ? "/account/register"
+       : authed ? $"/billing/subscribe?plan={plan}" : $"/account/register";
+   // Prices are USD. Seat counts come straight from PlanLimits so pricing and the Team page always agree.
+   var plans = new[] {
+       new { Name="Free",    Price="$0",   Per="forever",  Plan="free",    Sends="2,000 / mo",   Contacts="1,000",   Keys="1 API key",        Hi=false, Cta="Start free" },
+       new { Name="Starter", Price="$19",  Per="/mo",      Plan="starter", Sends="25,000 / mo",  Contacts="5,000",   Keys="3 API keys",       Hi=false, Cta="Choose Starter" },
+       new { Name="Growth",  Price="$49",  Per="/mo",      Plan="growth",  Sends="100,000 / mo", Contacts="25,000",  Keys="10 API keys",      Hi=true,  Cta="Choose Growth" },
+       new { Name="Scale",   Price="$149", Per="/mo",      Plan="scale",   Sends="500,000 / mo", Contacts="100,000", Keys="Unlimited keys",   Hi=false, Cta="Choose Scale" },
+   };
+}
+
+<section class="max-w-5xl mx-auto px-5 pt-20 pb-8 text-center glow relative">
+    <h1 class="text-5xl sm:text-6xl font-semibold tracking-tight">Simple, usage-based pricing</h1>
+    <p class="mt-4 text-stone-500 max-w-lg mx-auto">Marketing, lifecycle and transactional email on every plan. Add teammates as you grow — your plan sets how many seats you get.</p>
+</section>
+
+<!-- Tiers -->
+<section class="max-w-6xl mx-auto px-5">
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
+        @foreach (var p in plans)
+        {
+            var seats = PlanLimits.TeamSeats(p.Plan);
+            <div class="card p-6 @(p.Hi ? "ring-2 ring-orange-300 relative" : "")">
+                @if (p.Hi) { <span class="absolute -top-3 left-1/2 -translate-x-1/2 text-[11px] font-bold text-white grad px-3 py-1 rounded-full">Most popular</span> }
+                <p class="font-bold text-lg">@p.Name</p>
+                <p class="mt-2 serif text-4xl font-semibold">@p.Price <span class="text-sm text-stone-400 font-sans font-normal">@p.Per</span></p>
+                <a href="@Cta(p.Plan)" class="mt-5 block text-center text-sm font-semibold px-4 py-2.5 rounded-full @(p.Hi ? "btn-dark" : "border border-stone-200 hover:border-stone-300 transition")">@p.Cta</a>
+                <ul class="mt-6 space-y-2.5 text-sm">
+                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("send","w-4 h-4")</span><span class="text-stone-600">@p.Sends sends</span></li>
+                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("users","w-4 h-4")</span><span class="text-stone-600">@p.Contacts contacts</span></li>
+                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("shield","w-4 h-4")</span><span class="text-stone-600 font-semibold">@(seats == 0 ? "Just you — no team" : $"{seats} team seat{(seats == 1 ? "" : "s")}")</span></li>
+                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("key","w-4 h-4")</span><span class="text-stone-600">@p.Keys</span></li>
+                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("plug","w-4 h-4")</span><span class="text-stone-600">All integrations</span></li>
+                    @if (p.Plan == "free") { <li class="flex gap-2.5"><span class="text-stone-300">@Icons.Svg("mail","w-4 h-4")</span><span class="text-stone-400">Postlys footer</span></li> }
+                    else { <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("sparkle","w-4 h-4")</span><span class="text-stone-600">No Postlys branding</span></li> }
+                </ul>
+            </div>
+        }
+    </div>
+
+    <!-- Enterprise strip -->
+    <div class="mt-5 card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+            <p class="font-bold text-lg">Business</p>
+            <p class="mt-1 text-sm text-stone-500">Custom volume, <b>@PlanLimits.TeamSeats("business") team seats</b>, white-label, priority support and migration help.</p>
+        </div>
+        <a href="/account/register" class="shrink-0 text-sm font-semibold px-5 py-2.5 rounded-full border border-stone-300 hover:bg-stone-50 transition">Contact us</a>
+    </div>
+    <p class="text-center text-xs text-stone-400 mt-6">Unsubscribed contacts never count toward your price. Upgrade, downgrade or cancel anytime.</p>
+</section>
+
+<!-- Comparison -->
+<section class="max-w-5xl mx-auto px-5 py-16">
+    <h2 class="text-2xl font-semibold tracking-tight text-center">Compare plans</h2>
+    <div class="mt-7 card overflow-x-auto">
+        <table class="w-full text-sm min-w-[560px]">
+            <thead class="bg-stone-50 text-xs uppercase text-stone-400">
+                <tr><th class="text-left px-5 py-3">Feature</th>@foreach (var p in plans) { <th class="px-4 py-3 text-center @(p.Hi ? "text-orange-600" : "")">@p.Name</th> }</tr>
+            </thead>
+            <tbody>
+                @{ var rows = new (string label, Func<dynamic,string> val)[] {
+                    ("Monthly sends", p => p.Sends),
+                    ("Contacts", p => p.Contacts),
+                    ("Team seats", p => { var s = PlanLimits.TeamSeats(p.Plan); return s == 0 ? "—" : s.ToString(); }),
+                    ("API keys", p => p.Keys.Replace(" API key","").Replace(" keys","").Replace("key","1")),
+                    ("Transactional email", _ => "✓"),
+                    ("All integrations", _ => "✓"),
+                    ("Own SMTP relay", p => p.Plan == "free" ? "—" : "✓"),
+                }; }
+                @foreach (var r in rows)
+                {
+                    <tr class="border-t border-stone-50">
+                        <td class="px-5 py-3 text-stone-500">@r.label</td>
+                        @foreach (var p in plans) { <td class="px-4 py-3 text-center font-medium text-stone-800">@r.val(p)</td> }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- FAQ -->
+<section class="max-w-3xl mx-auto px-5 py-10">
+    <h2 class="text-3xl font-semibold tracking-tight text-center">Frequently asked questions</h2>
+    <div class="mt-8 card divide-y divide-stone-100">
+        @foreach (var q in new[] {
+            ("Is Postlys free?","Yes — the Free plan includes 2,000 sends every month and unlimited contacts, forever, no card required."),
+            ("How do team seats work?","Your plan sets how many teammates the workspace owner can invite: Free has none, Starter 2, Growth 3, Scale 10, Business 25. Only the owner manages the team."),
+            ("What's a contact?","A contact is an email marked as subscribed. Unsubscribed contacts never count toward your price."),
+            ("Can I use my own sending service?","On paid plans you can plug in your own SMTP relay (MailBaby, Brevo, SES, Postmark…) so delivery and reputation stay in your control."),
+            ("How do I connect my website?","Every workspace gets an API key. Paste our WordPress, PHP, .NET or cURL snippet and contacts flow in automatically."),
+            ("Can I change plan anytime?","Yes — upgrade, downgrade or cancel whenever. No contracts."),
+        })
+        {
+            <details class="group p-5">
+                <summary class="flex items-center justify-between cursor-pointer font-semibold">@q.Item1 <span class="text-stone-400 group-open:rotate-45 transition">+</span></summary>
+                <p class="mt-3 text-sm text-stone-600 leading-relaxed">@q.Item2</p>
+            </details>
+        }
+    </div>
+</section>

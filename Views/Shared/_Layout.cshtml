@@ -1,0 +1,173 @@
+@{
+    var authed = SignInManager.IsSignedIn(User);
+    var path = Context.Request.Path.Value?.ToLower() ?? "/";
+    string NavCls(string p) => path == p ? "text-stone-900" : "text-stone-500 hover:text-stone-900";
+}
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " · Postlys" : "Postlys — One platform for every email")</title>
+    <meta name="description" content="Postlys is the email platform for modern teams and stores. Send marketing, lifecycle and transactional email from one place — connect any site with a single API key." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ea580c'/><text x='50' y='72' font-size='62' text-anchor='middle' fill='white'>%E2%9C%A6</text></svg>">
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{--ink:#231a15;--cream:#faf6f0;--accent:#ea580c;}
+        *{ -webkit-font-smoothing:antialiased; }
+        body{font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:var(--cream);}
+        h1,h2,.serif{font-family:'Fraunces','Georgia',serif;letter-spacing:-.015em;}
+        .grad{background:linear-gradient(135deg,#fb923c,#ea580c 60%,#c2410c);}
+        .grad-text{background:linear-gradient(120deg,#ea580c,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent;}
+        .btn-dark{background:#231a15;color:#fff;}
+        .btn-dark:hover{background:#000;}
+        .btn-grad{background:#231a15;color:#fff;}  /* legacy alias → dark pill */
+        .btn-grad:hover{background:#000;}
+        .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);}
+        .card{border:1px solid #ece4d8;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(60,40,20,.04),0 18px 40px -28px rgba(234,88,12,.22);}
+        .dotgrid{background-image:radial-gradient(#d6c9b8 1px,transparent 1px);background-size:24px 24px;}
+        .glow:before{content:"";position:absolute;inset:-10% 10% auto 10%;height:360px;z-index:-1;background:radial-gradient(55% 55% at 50% 0%,rgba(234,88,12,.12),rgba(251,146,60,.06) 45%,transparent 70%);filter:blur(8px);}
+        .link-underline{text-decoration:underline;text-decoration-color:#e7c9a8;text-underline-offset:3px;}
+        .fade-up{opacity:0;transform:translateY(14px);animation:fu .7s ease forwards;}
+        @@keyframes fu{to{opacity:1;transform:none}}
+        /* retro concentric corner stripes */
+        .ring{position:absolute;left:0;bottom:0;border-style:solid;border-color:transparent;border-top-right-radius:9999px;pointer-events:none;}
+        @@media (prefers-reduced-motion:reduce){.fade-up{animation:none;opacity:1;transform:none}}
+    </style>
+</head>
+<body>
+    <header class="sticky top-0 z-50 border-b border-stone-200/70 bg-[#faf6f0]/80 backdrop-blur-xl">
+        <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-2 font-extrabold text-[17px] tracking-tight">
+                <span class="grad w-8 h-8 rounded-[10px] inline-flex items-center justify-center text-white shadow-sm">✦</span>
+                Post<span class="grad-text">lys</span>
+            </a>
+            <nav class="hidden md:flex items-center gap-8 text-sm font-semibold">
+                <div class="relative group">
+                    <button class="flex items-center gap-1 text-stone-600 group-hover:text-stone-900 transition">Product
+                        <svg class="w-3.5 h-3.5 text-stone-400 group-hover:rotate-180 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <div class="absolute left-0 top-full pt-4 hidden group-hover:block">
+                        <div class="card w-[560px] p-5 grid grid-cols-2 gap-5">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 px-2">Use cases</p>
+                                <div class="mt-2 space-y-0.5">
+                                    @foreach (var m in MailFlows.Models.ProductPages.InGroup("Use cases"))
+                                    {
+                                        <a href="/@m.Slug" class="flex items-start gap-3 p-2 rounded-lg hover:bg-stone-50 transition"><span class="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 inline-flex items-center justify-center shrink-0">@MailFlows.Models.Icons.Svg(m.Features[0].Icon,"w-4 h-4")</span><span><p class="font-semibold text-stone-800 text-sm">@m.NavLabel</p><p class="text-xs text-stone-500">@m.Eyebrow</p></span></a>
+                                    }
+                                </div>
+                            </div>
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 px-2">Features</p>
+                                <div class="mt-2 space-y-0.5">
+                                    @foreach (var m in MailFlows.Models.ProductPages.InGroup("Features"))
+                                    {
+                                        <a href="/@m.Slug" class="flex items-start gap-3 p-2 rounded-lg hover:bg-stone-50 transition"><span class="w-8 h-8 rounded-lg bg-stone-100 text-stone-500 inline-flex items-center justify-center shrink-0">@MailFlows.Models.Icons.Svg(m.Features[0].Icon,"w-4 h-4")</span><span><p class="font-semibold text-stone-800 text-sm">@m.NavLabel</p><p class="text-xs text-stone-500">@m.Eyebrow</p></span></a>
+                                    }
+                                    <a href="/integrations" class="flex items-start gap-3 p-2 rounded-lg hover:bg-stone-50 transition"><span class="w-8 h-8 rounded-lg bg-stone-100 text-stone-500 inline-flex items-center justify-center shrink-0">@MailFlows.Models.Icons.Svg("plug","w-4 h-4")</span><span><p class="font-semibold text-stone-800 text-sm">Integrations</p><p class="text-xs text-stone-500">Connect any site</p></span></a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="relative group">
+                    <button class="flex items-center gap-1 text-stone-600 group-hover:text-stone-900 transition">Guides
+                        <svg class="w-3.5 h-3.5 text-stone-400 group-hover:rotate-180 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <div class="absolute left-1/2 -translate-x-1/2 top-full pt-4 hidden group-hover:block">
+                        <div class="card w-[680px] p-5 grid grid-cols-3 gap-5">
+                            <div>
+                                <div class="flex items-center justify-between px-2"><p class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Connect a platform</p><a href="/guides" class="text-[11px] font-semibold grad-text">View all →</a></div>
+                                <div class="mt-2 space-y-0.5">
+                                    @foreach (var m in new[] { ("WordPress","🟦","/guides/wordpress"), ("WooCommerce","🛒","/guides/woocommerce"), ("Shopify","🛍️","/guides/shopify"), ("Zapier / Make","⚡","/guides/zapier") })
+                                    {
+                                        <a href="@m.Item3" class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-stone-50 transition">@{ var _lp = MailFlows.Models.Brand.Logo(m.Item3.Split('/', '#').Last()); }<span class="w-7 h-7 rounded-lg bg-white border border-stone-200 inline-flex items-center justify-center overflow-hidden">@if (_lp != null){<img src="@_lp" alt="@m.Item1" class="w-4 h-4" />}else{<span class="text-sm">@m.Item2</span>}</span><span class="font-semibold text-stone-800 text-sm">@m.Item1</span></a>
+                                    }
+                                </div>
+                            </div>
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 px-2">Developers</p>
+                                <div class="mt-2 space-y-0.5">
+                                    @foreach (var m in new[] { (".NET / C#","🟪","/guides/dotnet"), ("PHP / Laravel","🐘","/guides/php"), ("Node.js","🟩","/guides/nodejs"), ("Python","🐍","/guides/python") })
+                                    {
+                                        <a href="@m.Item3" class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-stone-50 transition">@{ var _lp = MailFlows.Models.Brand.Logo(m.Item3.Split('/', '#').Last()); }<span class="w-7 h-7 rounded-lg bg-white border border-stone-200 inline-flex items-center justify-center overflow-hidden">@if (_lp != null){<img src="@_lp" alt="@m.Item1" class="w-4 h-4" />}else{<span class="text-sm">@m.Item2</span>}</span><span class="font-semibold text-stone-800 text-sm">@m.Item1</span></a>
+                                    }
+                                </div>
+                            </div>
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 px-2">Best practices</p>
+                                <div class="mt-2 space-y-0.5">
+                                    @foreach (var m in new[] { ("Getting your API key","🔑","/guides/api-key"), ("Sending a campaign","✉️","/guides/send-campaign"), ("Deliverability","📬","/guides/deliverability"), ("API reference","⚙️","/docs#api") })
+                                    {
+                                        <a href="@m.Item3" class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-stone-50 transition">@{ var _lp = MailFlows.Models.Brand.Logo(m.Item3.Split('/', '#').Last()); }<span class="w-7 h-7 rounded-lg bg-white border border-stone-200 inline-flex items-center justify-center overflow-hidden">@if (_lp != null){<img src="@_lp" alt="@m.Item1" class="w-4 h-4" />}else{<span class="text-sm">@m.Item2</span>}</span><span class="font-semibold text-stone-800 text-sm">@m.Item1</span></a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <a href="/customers" class="@NavCls("/customers") transition">Customers</a>
+                <a href="/pricing" class="@NavCls("/pricing") transition">Pricing</a>
+                <a href="/docs" class="@NavCls("/docs") transition">Docs</a>
+            </nav>
+            <div class="flex items-center gap-2.5">
+                @if (authed)
+                {
+                    <a href="/dashboard" class="text-sm font-semibold px-4 py-2 rounded-full btn-dark">Dashboard →</a>
+                }
+                else
+                {
+                    <a href="/account/login" class="hidden sm:inline text-sm font-semibold text-stone-600 hover:text-stone-900 px-2">Log in</a>
+                    <a href="/account/register" class="text-sm font-semibold px-4 py-2 rounded-full btn-dark">Start for free</a>
+                }
+                <button type="button" onclick="document.getElementById('mpanel').classList.toggle('hidden')" class="md:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg text-stone-600 hover:bg-stone-100" aria-label="Menu">☰</button>
+            </div>
+        </div>
+        <div id="mpanel" class="hidden md:hidden border-t border-stone-200 bg-[#faf6f0] px-5 py-2 text-sm font-semibold">
+            <a href="/features" class="block py-2.5 text-stone-700">Features</a>
+            <a href="/integrations" class="block py-2.5 text-stone-700">Integrations</a>
+            <a href="/guides" class="block py-2.5 text-stone-700">Guides</a>
+            <a href="/customers" class="block py-2.5 text-stone-700">Customers</a>
+            <a href="/pricing" class="block py-2.5 text-stone-700">Pricing</a>
+            <a href="/docs" class="block py-2.5 text-stone-700">Docs</a>
+        </div>
+    </header>
+
+    <main>@RenderBody()</main>
+
+    <!-- Dark maroon CTA + footer band (loops-style) -->
+    <section class="relative mt-24 overflow-hidden rounded-t-[36px]" style="background:#3d140a;color:#f6e6da;">
+        <div class="absolute bottom-0 left-0 w-56 h-56" aria-hidden="true">
+            <span class="ring" style="width:72px;height:72px;border-width:0 0 12px 12px;border-left-color:#fcd9a8;border-bottom-color:#fcd9a8"></span>
+            <span class="ring" style="width:116px;height:116px;border-width:0 0 12px 12px;border-left-color:#fb923c;border-bottom-color:#fb923c"></span>
+            <span class="ring" style="width:160px;height:160px;border-width:0 0 12px 12px;border-left-color:#ea580c;border-bottom-color:#ea580c"></span>
+            <span class="ring" style="width:204px;height:204px;border-width:0 0 12px 12px;border-left-color:#9a3412;border-bottom-color:#9a3412"></span>
+        </div>
+        @if (ViewData["HideCta"] == null)
+        {
+            <div class="relative max-w-6xl mx-auto px-5 pt-20 pb-16">
+                <h2 class="text-4xl sm:text-5xl font-semibold tracking-tight max-w-xl leading-[1.05]">Start sending better email today</h2>
+                <p class="mt-4 text-[#e8c9b4] max-w-md">Marketing, lifecycle and transactional email in one platform.</p>
+                <div class="mt-8 flex gap-3">
+                    <a href="/account/register" class="bg-[#faf6f0] text-[#3d140a] font-semibold px-6 py-3 rounded-full hover:bg-white transition">Start for free</a>
+                    <a href="/features" class="border border-[#f6e6da]/30 font-semibold px-6 py-3 rounded-full hover:bg-white/5 transition">See features</a>
+                </div>
+            </div>
+        }
+        <div class="relative max-w-6xl mx-auto px-5 @(ViewData["HideCta"] == null ? "" : "pt-16") pb-10 grid md:grid-cols-5 gap-8 text-sm">
+            <div class="md:col-span-2">
+                <div class="flex items-center gap-2 font-extrabold text-[#faf6f0]"><span class="grad w-7 h-7 rounded-lg inline-flex items-center justify-center text-white text-xs">✦</span> Postlys</div>
+                <p class="mt-3 text-[#cdae9b] leading-relaxed max-w-xs">The email platform for modern teams and stores.</p>
+            </div>
+            <div><p class="font-semibold text-[#faf6f0]">Product</p><ul class="mt-3 space-y-2 text-[#cdae9b]"><li><a href="/features" class="hover:text-white">Features</a></li><li><a href="/integrations" class="hover:text-white">Integrations</a></li><li><a href="/pricing" class="hover:text-white">Pricing</a></li></ul></div>
+            <div><p class="font-semibold text-[#faf6f0]">Developers</p><ul class="mt-3 space-y-2 text-[#cdae9b]"><li><a href="/docs" class="hover:text-white">Documentation</a></li><li><a href="/guides" class="hover:text-white">Guides</a></li><li><a href="/docs#api" class="hover:text-white">API reference</a></li></ul></div>
+            <div><p class="font-semibold text-[#faf6f0]">Get started</p><ul class="mt-3 space-y-2 text-[#cdae9b]"><li><a href="/account/register" class="hover:text-white">Sign up free</a></li><li><a href="/account/login" class="hover:text-white">Log in</a></li></ul></div>
+        </div>
+        <div class="relative border-t border-[#f6e6da]/15"><div class="max-w-6xl mx-auto px-5 py-5 text-xs text-[#cdae9b] flex flex-col sm:flex-row justify-between gap-2"><span>© @DateTime.UtcNow.Year Postlys. All rights reserved.</span><span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> All systems operational</span></div></div>
+    </section>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

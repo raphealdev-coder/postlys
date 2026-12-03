@@ -1,0 +1,43 @@
+@model MailFlows.Controllers.RegisterVm
+@{ ViewData["Title"] = "Create your workspace"; ViewData["HideCta"] = true; }
+
+<section class="max-w-5xl mx-auto px-5 py-12">
+    <div class="card overflow-hidden grid lg:grid-cols-2">
+        <!-- form -->
+        <div class="p-8 sm:p-10">
+            <h1 class="text-2xl font-extrabold tracking-tight">Start free</h1>
+            <p class="mt-1 text-sm text-stone-500">2,000 sends/mo · no card needed.</p>
+            <form method="post" class="mt-6 space-y-4">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="All" class="text-sm text-rose-600"></div>
+                <div><label class="text-sm font-medium">Your name</label>
+                    <input asp-for="FullName" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-orange-200 outline-none" placeholder="Jane Doe"></div>
+                <div><label class="text-sm font-medium">Company / workspace</label>
+                    <input asp-for="Company" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-orange-200 outline-none" placeholder="Acme Store"></div>
+                <div><label class="text-sm font-medium">Work email</label>
+                    <input asp-for="Email" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-orange-200 outline-none" placeholder="you@company.com"></div>
+                <div><label class="text-sm font-medium">Password</label>
+                    <input asp-for="Password" type="password" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-orange-200 outline-none" placeholder="At least 8 characters"></div>
+                <button class="w-full btn-grad font-semibold py-2.5 rounded-lg">Create workspace →</button>
+            </form>
+            <p class="mt-5 text-sm text-stone-500">Already have an account? <a href="/account/login" class="font-semibold grad-text">Log in</a></p>
+        </div>
+        <!-- brand panel -->
+        <div class="hidden lg:flex grad text-white p-10 flex-col justify-between relative overflow-hidden">
+            <div class="absolute inset-0 dotgrid opacity-10"></div>
+            <div class="relative">
+                <div class="flex items-center gap-2 font-extrabold"><span class="bg-white/20 w-7 h-7 rounded-lg inline-flex items-center justify-center">✦</span> Postlys</div>
+                <h2 class="mt-10 text-3xl font-extrabold tracking-tight text-balance">Everything you need to send great email.</h2>
+                <ul class="mt-6 space-y-3 text-orange-50 text-sm">
+                    <li class="flex gap-2"><span>✓</span> Unlimited contacts &amp; lists</li>
+                    <li class="flex gap-2"><span>✓</span> Connect any site with one API key</li>
+                    <li class="flex gap-2"><span>✓</span> Reliable delivery through your own relay</li>
+                </ul>
+            </div>
+            <div class="relative mt-10 rounded-xl bg-white/10 border border-white/15 p-4 text-sm">
+                <p class="text-orange-50">“Set up in an afternoon — every new customer just shows up.”</p>
+                <p class="mt-2 text-xs text-orange-200 font-semibold">Sofia M. · Brightline Goods</p>
+            </div>
+        </div>
+    </div>
+</section>

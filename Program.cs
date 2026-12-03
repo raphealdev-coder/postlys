@@ -1,0 +1,175 @@
+using MailFlows.Data;
+using MailFlows.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ── Database (SQLite — zero-setup, file lives next to the app) ───────────────────
+var conn = builder.Configuration.GetConnectionString("Default") ?? "Data Source=mailflows.db";
+builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(conn));
+
+// ── Identity (customers + platform admins share the user table; roles separate them) ──
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
+    {
+        o.Password.RequiredLength = 8;
+        o.Password.RequireNonAlphanumeric = false;
+        o.User.RequireUniqueEmail = true;
+        o.SignIn.RequireConfirmedAccount = false;
+    })
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(o =>
+{
+    o.LoginPath = "/account/login";
+    o.LogoutPath = "/account/logout";
+    o.AccessDeniedPath = "/account/login";
+    o.ExpireTimeSpan = TimeSpan.FromDays(14);
+});
+
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<IPlatformSettings, PlatformSettingsStore>();
+builder.Services.AddScoped<IEmailSender, EmailSender>();
+builder.Services.AddScoped<ICampaignSender, CampaignSender>();
+builder.Services.AddScoped<ISquadPayments, SquadPayments>();
+builder.Services.AddSingleton<ILinkTracker, LinkTracker>();
+builder.Services.AddScoped<IComplianceFooter, ComplianceFooter>();
+builder.Services.AddScoped<ISuppressions, Suppressions>();
+builder.Services.AddScoped<ISegmentService, SegmentService>();
+builder.Services.AddSingleton<IDnsVerifier, DohDnsVerifier>();
+builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
+builder.Services.AddScoped<IAiSubjects, AiSubjects>();
+builder.Services.AddHostedService<WebhookSender>();
+builder.Services.AddScoped<IAutomationEnroller, AutomationEnroller>();
+builder.Services.AddHostedService<AutomationRunner>();
+builder.Services.AddHostedService<CampaignScheduler>();
+builder.Services.AddHostedService<AutomationTriggerScanner>();
+builder.Services.AddControllersWithViews();
+
+var app = builder.Build();
+
+// ── DB create + seed (platform admin, roles, a demo tenant with an API key) ─────────
+using (var scope = app.Services.CreateScope())
+{
+    var sp = scope.ServiceProvider;
+    var db = sp.GetRequiredService<AppDbContext>();
+    db.Database.EnsureCreated();
+    // EnsureCreated() won't add new tables/columns to an existing DB, so patch them in idempotently.
+    db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"PlatformSettings\" (\"Key\" TEXT NOT NULL CONSTRAINT \"PK_PlatformSettings\" PRIMARY KEY, \"Value\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"TeamInvites\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_TeamInvites\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Email\" TEXT NOT NULL, \"Role\" INTEGER NOT NULL, " +
+        "\"Token\" TEXT NOT NULL, \"InvitedByEmail\" TEXT NOT NULL, \"Accepted\" INTEGER NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"AspNetUsers\" ADD COLUMN \"WorkspaceRole\" INTEGER NOT NULL DEFAULT 0;"); }
+    catch { /* column already exists */ }
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"Payments\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Payments\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Plan\" TEXT NOT NULL, \"Reference\" TEXT NOT NULL, " +
+        "\"AmountMinor\" INTEGER NOT NULL, \"Currency\" TEXT NOT NULL, \"Status\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"Automations\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Automations\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Name\" TEXT NOT NULL, \"TriggerType\" TEXT NOT NULL, " +
+        "\"Status\" INTEGER NOT NULL, \"StepsJson\" TEXT NOT NULL, \"Enrolled\" INTEGER NOT NULL, " +
+        "\"Sent\" INTEGER NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"AutomationEnrollments\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_AutomationEnrollments\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"AutomationId\" INTEGER NOT NULL, \"ContactId\" INTEGER NOT NULL, " +
+        "\"StepIndex\" INTEGER NOT NULL, \"NextRunAt\" TEXT NOT NULL, \"Status\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    foreach (var col in new[] { "\"AutomationId\" INTEGER NULL", "\"Token\" TEXT NULL", "\"OpenedAt\" TEXT NULL", "\"ClickedAt\" TEXT NULL" })
+    { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"SendLogs\" ADD COLUMN {col};"); } catch { /* exists */ } }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"AutomationEnrollments\" ADD COLUMN \"CursorJson\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }
+    foreach (var col in new[] { "\"DateField\" TEXT NULL", "\"DateOffsetDays\" INTEGER NOT NULL DEFAULT 0", "\"SegmentId\" INTEGER NULL" })
+    { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Automations\" ADD COLUMN {col};"); } catch { /* exists */ } }
+    // Compliance: suppression list + sender identity (footer) + contact opt-out timestamp.
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"Suppressions\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Suppressions\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Email\" TEXT NOT NULL, \"Reason\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_Suppressions_TenantId_Email\" ON \"Suppressions\" (\"TenantId\", \"Email\");"); } catch { }
+    foreach (var col in new[] { "\"OrgName\" TEXT NOT NULL DEFAULT ''", "\"PostalAddress\" TEXT NOT NULL DEFAULT ''",
+        "\"AiProvider\" TEXT NOT NULL DEFAULT ''", "\"AiKey\" TEXT NOT NULL DEFAULT ''", "\"AiModel\" TEXT NOT NULL DEFAULT ''" })
+    { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Tenants\" ADD COLUMN {col};"); } catch { /* exists */ } }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"UnsubscribedAt\" TEXT NULL;"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"ConfirmToken\" TEXT NULL;"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"SignupForms\" ADD COLUMN \"DoubleOptIn\" INTEGER NOT NULL DEFAULT 0;"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"DesignJson\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"SegmentId\" INTEGER NULL;"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"ScheduledAt\" TEXT NULL;"); } catch { /* exists */ }
+    foreach (var col in new[] {
+        "\"IsAbTest\" INTEGER NOT NULL DEFAULT 0", "\"AbSubjectB\" TEXT NOT NULL DEFAULT ''",
+        "\"AbTestPercent\" INTEGER NOT NULL DEFAULT 20", "\"AbWinnerMetric\" TEXT NOT NULL DEFAULT 'opens'",
+        "\"AbTestHours\" INTEGER NOT NULL DEFAULT 4", "\"AbTestStartedAt\" TEXT NULL", "\"AbWinner\" TEXT NULL" })
+    { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Campaigns\" ADD COLUMN {col};"); } catch { /* exists */ } }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"SendLogs\" ADD COLUMN \"Variant\" TEXT NULL;"); } catch { /* exists */ }
+    // Custom fields + dynamic segments (targeting).
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"AttributesJson\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"ContactFields\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_ContactFields\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Key\" TEXT NOT NULL, \"Label\" TEXT NOT NULL, \"Type\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_ContactFields_TenantId_Key\" ON \"ContactFields\" (\"TenantId\", \"Key\");"); } catch { }
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"Segments\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Segments\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Name\" TEXT NOT NULL, \"Match\" TEXT NOT NULL, \"RulesJson\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"SignupForms\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_SignupForms\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Name\" TEXT NOT NULL, \"Slug\" TEXT NOT NULL, \"Headline\" TEXT NOT NULL, " +
+        "\"SubText\" TEXT NOT NULL, \"ButtonText\" TEXT NOT NULL, \"SuccessMessage\" TEXT NOT NULL, \"ListId\" INTEGER NULL, " +
+        "\"CollectName\" INTEGER NOT NULL, \"FieldsJson\" TEXT NOT NULL, \"Submissions\" INTEGER NOT NULL, \"Active\" INTEGER NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_SignupForms_Slug\" ON \"SignupForms\" (\"Slug\");"); } catch { }
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"Purchases\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Purchases\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Email\" TEXT NOT NULL, \"AmountMinor\" INTEGER NOT NULL, \"Currency\" TEXT NOT NULL, " +
+        "\"OrderRef\" TEXT NULL, \"CampaignId\" INTEGER NULL, \"AutomationId\" INTEGER NULL, \"OccurredAt\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_Purchases_TenantId_Email\" ON \"Purchases\" (\"TenantId\", \"Email\");"); } catch { }
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"Webhooks\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Webhooks\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Url\" TEXT NOT NULL, \"Events\" TEXT NOT NULL, \"Secret\" TEXT NOT NULL, " +
+        "\"Active\" INTEGER NOT NULL, \"Failures\" INTEGER NOT NULL, \"LastDeliveryAt\" TEXT NULL, \"LastStatus\" INTEGER NULL, \"CreatedAt\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"WebhookDeliveries\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_WebhookDeliveries\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"WebhookId\" INTEGER NOT NULL, \"Event\" TEXT NOT NULL, \"PayloadJson\" TEXT NOT NULL, " +
+        "\"Status\" TEXT NOT NULL, \"Attempts\" INTEGER NOT NULL, \"NextAttemptAt\" TEXT NOT NULL, \"ResponseStatus\" INTEGER NULL, \"CreatedAt\" TEXT NOT NULL, \"DeliveredAt\" TEXT NULL);");
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"SendingDomains\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_SendingDomains\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Domain\" TEXT NOT NULL, \"SpfInclude\" TEXT NOT NULL, \"DkimSelector\" TEXT NOT NULL, " +
+        "\"DkimPublicKey\" TEXT NOT NULL, \"DkimPrivateKey\" TEXT NOT NULL, \"SpfVerified\" INTEGER NOT NULL, " +
+        "\"DkimVerified\" INTEGER NOT NULL, \"DmarcVerified\" INTEGER NOT NULL, \"LastCheckedAt\" TEXT NULL, \"CreatedAt\" TEXT NOT NULL);");
+
+    var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();
+    foreach (var r in new[] { "Admin", "Customer" })
+        if (!await roles.RoleExistsAsync(r)) await roles.CreateAsync(new IdentityRole(r));
+
+    var users = sp.GetRequiredService<UserManager<ApplicationUser>>();
+    const string adminEmail = "admin@postlys.com";
+    if (await users.FindByEmailAsync(adminEmail) == null)
+    {
+        var admin = new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true, FullName = "Platform Admin", IsPlatformAdmin = true };
+        await users.CreateAsync(admin, "Admin!2345");
+        await users.AddToRoleAsync(admin, "Admin");
+    }
+}
+
+if (!app.Environment.IsDevelopment())
+    app.UseExceptionHandler("/Home/Error");
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers(); // attribute-routed API (/api/v1/*)
+app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.Run();

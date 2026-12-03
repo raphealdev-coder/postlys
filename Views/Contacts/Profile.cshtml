@@ -1,0 +1,120 @@
+@using MailFlows.Data
+@using MailFlows.Services
+@{
+    Layout = "_AppLayout";
+    var c = (Contact)ViewBag.Contact;
+    var fields = (IEnumerable<ContactField>)ViewBag.Fields;
+    var attrs = ContactAttributes.Parse(c.AttributesJson);
+    string? listName = ViewBag.ListName;
+    var sends = (IEnumerable<dynamic>)ViewBag.Sends;
+    var purchases = (IEnumerable<dynamic>)ViewBag.Purchases;
+    var revByCur = (IEnumerable<dynamic>)ViewBag.RevenueByCur;
+    var enrollments = (IEnumerable<dynamic>)ViewBag.Enrollments;
+    var segments = (List<string>)ViewBag.Segments;
+    int sent = ViewBag.Sent, opened = ViewBag.Opened, clicked = ViewBag.Clicked;
+    var sym = new Dictionary<string, string> { ["USD"] = "$", ["EUR"] = "€", ["GBP"] = "£", ["NGN"] = "₦" };
+    Func<long, string, string> money = (m, cur) => (sym.TryGetValue(cur, out var s) ? s : "") + (m / 100m).ToString("N2") + (sym.ContainsKey(cur) ? "" : " " + cur);
+    string initial = (!string.IsNullOrWhiteSpace(c.Name) ? c.Name : c.Email).Trim() is { Length: > 0 } x ? x.Substring(0, 1).ToUpper() : "?";
+}
+
+<a href="/contacts@(c.ListId != null ? $"?listId={c.ListId}" : "")" class="text-xs text-stone-400 hover:text-stone-700">← Contacts</a>
+
+<div class="mt-3 flex items-start gap-4 flex-wrap">
+    <span class="w-14 h-14 rounded-full grad inline-flex items-center justify-center text-white text-xl font-bold shrink-0">@initial</span>
+    <div class="flex-1 min-w-0">
+        <h2 class="font-bold text-xl">@(string.IsNullOrWhiteSpace(c.Name) ? c.Email : c.Name)
+            @if (c.Subscribed) { <span class="ml-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 align-middle">subscribed</span> }
+            else { <span class="ml-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 align-middle">unsubscribed</span> }
+        </h2>
+        <p class="text-sm text-stone-500">@c.Email · joined @c.CreatedAt.ToString("d MMM yyyy") · via @c.Source</p>
+    </div>
+</div>
+
+<div class="mt-6 grid lg:grid-cols-3 gap-6">
+    <!-- Left: details -->
+    <div class="space-y-4">
+        <div class="rounded-xl bg-white border border-stone-100 p-5">
+            <h3 class="font-bold text-sm">Details</h3>
+            <dl class="mt-3 space-y-2 text-sm">
+                <div class="flex justify-between gap-3"><dt class="text-stone-400">List</dt><dd class="font-medium text-right">@(listName ?? "—")</dd></div>
+                @foreach (var f in fields)
+                {
+                    <div class="flex justify-between gap-3"><dt class="text-stone-400">@f.Label</dt><dd class="font-medium text-right">@(attrs.TryGetValue(f.Key, out var v) && !string.IsNullOrWhiteSpace(v) ? v : "—")</dd></div>
+                }
+            </dl>
+        </div>
+        <div class="rounded-xl bg-white border border-stone-100 p-5">
+            <h3 class="font-bold text-sm">In segments</h3>
+            @if (segments.Any())
+            {
+                <div class="mt-2 flex flex-wrap gap-1.5">@foreach (var s in segments) { <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-orange-50 text-orange-700">@s</span> }</div>
+            }
+            else { <p class="mt-2 text-sm text-stone-400">Not in any segment.</p> }
+        </div>
+        @if (enrollments.Any())
+        {
+            <div class="rounded-xl bg-white border border-stone-100 p-5">
+                <h3 class="font-bold text-sm">Automations</h3>
+                <div class="mt-2 space-y-1.5 text-sm">
+                    @foreach (var e in enrollments)
+                    {
+                        <div class="flex justify-between gap-2"><span class="font-medium truncate">@e.Name</span><span class="text-xs text-stone-400">@e.Status</span></div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Right: engagement + history -->
+    <div class="lg:col-span-2 space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-white border border-stone-100 p-4"><p class="text-xs text-stone-400">Emails</p><p class="text-xl font-extrabold">@sent</p></div>
+            <div class="rounded-xl bg-white border border-stone-100 p-4"><p class="text-xs text-stone-400">Opened</p><p class="text-xl font-extrabold">@opened</p></div>
+            <div class="rounded-xl bg-white border border-stone-100 p-4"><p class="text-xs text-stone-400">Clicked</p><p class="text-xl font-extrabold">@clicked</p></div>
+            <div class="rounded-xl bg-white border border-stone-100 p-4"><p class="text-xs text-stone-400">Revenue</p><p class="text-xl font-extrabold grad-text">@(revByCur.Any() ? string.Join(" ", revByCur.Select(r => money(r.Total, r.Cur))) : "—")</p></div>
+        </div>
+
+        @if (purchases.Any())
+        {
+            <div class="rounded-xl bg-white border border-stone-100 overflow-hidden">
+                <div class="px-4 py-2.5 border-b border-stone-50 text-sm font-semibold">Orders</div>
+                <table class="w-full text-sm">
+                    <tbody>
+                    @foreach (var p in purchases)
+                    {
+                        <tr class="border-t border-stone-50 first:border-t-0">
+                            <td class="px-4 py-2 font-semibold">@money(p.AmountMinor, p.Currency)</td>
+                            <td class="px-4 py-2 text-stone-500 text-xs">@(p.Campaign != null ? $"from {p.Campaign}" : "direct")</td>
+                            <td class="px-4 py-2 text-right text-stone-400 text-xs">@(((DateTime)p.OccurredAt).ToString("d MMM yyyy"))</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <div class="rounded-xl bg-white border border-stone-100 overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-stone-50 text-sm font-semibold">Email history</div>
+            @if (sends.Any())
+            {
+                <table class="w-full text-sm">
+                    <tbody>
+                    @foreach (var s in sends)
+                    {
+                        <tr class="border-t border-stone-50 first:border-t-0">
+                            <td class="px-4 py-2.5"><div class="font-medium truncate">@s.Source</div><div class="text-[11px] text-stone-400">@(((DateTime)s.SentAt).ToString("d MMM yyyy HH:mm"))</div></td>
+                            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                @if (s.ClickedAt != null) { <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700">clicked</span> }
+                                else if (s.OpenedAt != null) { <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">opened</span> }
+                                else if (s.Ok) { <span class="text-xs text-stone-400">delivered</span> }
+                                else { <span class="text-xs text-rose-500">failed</span> }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+            else { <p class="px-4 py-8 text-center text-sm text-stone-400">No emails sent to this contact yet.</p> }
+        </div>
+    </div>
+</div>

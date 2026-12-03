@@ -1,0 +1,73 @@
+@using MailFlows.Data
+@{
+    var active = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var role = ViewData["Role"] is WorkspaceRole r ? r : WorkspaceRole.Owner;
+    string Nav(string ctrl, string label, string icon)
+    {
+        var on = string.Equals(active, ctrl, StringComparison.OrdinalIgnoreCase);
+        var cls = on ? "bg-orange-50 text-orange-700 font-semibold" : "text-stone-600 hover:bg-stone-50";
+        var svg = MailFlows.Models.Icons.Svg(icon, "w-5 h-5").ToString();
+        return $"<a href=\"/{ctrl.ToLower()}\" class=\"flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm {cls}\">{svg}{label}</a>";
+    }
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"]) · Postlys</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ea580c'/><text x='50' y='72' font-size='62' text-anchor='middle' fill='white'>%E2%9C%A6</text></svg>">
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body{font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif;}
+        .grad{background:linear-gradient(135deg,#fb923c,#ea580c 45%,#c2410c);}
+        .grad-text{background:linear-gradient(135deg,#ea580c,#ea580c 55%,#c2410c);-webkit-background-clip:text;background-clip:text;color:transparent;}
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-900 antialiased">
+<div class="flex min-h-screen">
+    <aside class="w-64 bg-white border-r border-stone-100 flex flex-col fixed inset-y-0">
+        <div class="h-16 flex items-center px-5 border-b border-stone-100">
+            <a href="/dashboard" class="flex items-center gap-2 font-extrabold">
+                <span class="grad w-7 h-7 rounded-lg inline-flex items-center justify-center text-white text-sm">✦</span>
+                Post<span class="grad-text">lys</span>
+            </a>
+        </div>
+        <nav class="flex-1 p-3 space-y-1">
+            @Html.Raw(Nav("Dashboard","Overview","chart"))
+            @Html.Raw(Nav("Contacts","Contacts","users"))
+            @Html.Raw(Nav("Segments","Segments","filter"))
+            @Html.Raw(Nav("Forms","Forms","inbox"))
+            @Html.Raw(Nav("Campaigns","Campaigns","mail"))
+            @Html.Raw(Nav("Automations","Automations","shuffle"))
+            @Html.Raw(Nav("Revenue","Revenue","dollar"))
+            @if (Perm.CanManageKeys(role)) { @Html.Raw(Nav("Connect","Integrations","plug")) }
+            @if (Perm.CanManageKeys(role)) { @Html.Raw(Nav("Domains","Domains","globe")) }
+            @if (Perm.CanManageKeys(role)) { @Html.Raw(Nav("Webhooks","Webhooks","webhook")) }
+            @if (Perm.CanManageTeam(role)) { @Html.Raw(Nav("Team","Team","shield")) }
+            @if (Perm.CanManageKeys(role)) { @Html.Raw(Nav("Settings","Settings","settings")) }
+        </nav>
+        <div class="p-3 border-t border-stone-100">
+            <div class="px-3 py-2 text-xs text-stone-400">Workspace</div>
+            <div class="px-3 text-sm font-semibold truncate">@ViewData["TenantName"]</div>
+            <form method="post" action="/account/logout">@Html.AntiForgeryToken()
+                <button class="mt-3 w-full text-left px-3 py-2 rounded-lg text-sm text-stone-500 hover:bg-stone-50">↩ Log out</button>
+            </form>
+        </div>
+    </aside>
+    <div class="flex-1 ml-64">
+        <header class="h-16 bg-white border-b border-stone-100 flex items-center justify-between px-8">
+            <h1 class="font-bold text-lg">@ViewData["Title"]</h1>
+            <div class="text-sm text-stone-500">@ViewData["UserName"]</div>
+        </header>
+        <main class="p-8 max-w-5xl">
+            @if (TempData["Ok"] != null) { <div class="mb-5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100 px-4 py-3 text-sm">@TempData["Ok"]</div> }
+            @if (TempData["Err"] != null) { <div class="mb-5 rounded-lg bg-rose-50 text-rose-800 border border-rose-100 px-4 py-3 text-sm">@TempData["Err"]</div> }
+            @RenderBody()
+        </main>
+    </div>
+</div>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

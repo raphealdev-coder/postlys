@@ -1,0 +1,142 @@
+using MailFlows.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace MailFlows.Services;
+
+public interface ICampaignSender
+{
+    /// <summary>Send a whole campaign now (variant A subject). Used for normal, non-A/B sends.</summary>
+    Task<(int sent, int failed)> SendAsync(int campaignId, CancellationToken ct = default);
+    /// <summary>Send the A/B test portion (split 50/50 across subject A and B) and move the campaign to Testing.</summary>
+    Task SendAbTestAsync(int campaignId, CancellationToken ct = default);
+    /// <summary>Decide the A/B winner and send the winning subject to everyone not in the test group.</summary>
+    Task FinalizeAbAsync(int campaignId, CancellationToken ct = default);
+}
+
+public class CampaignSender : ICampaignSender
+{
+    private readonly AppDbContext _db;
+    private readonly IEmailSender _email;
+    private readonly ILinkTracker _tracker;
+    private readonly IComplianceFooter _footer;
+    private readonly ISuppressions _suppress;
+    private readonly ISegmentService _segments;
+    private readonly ILogger<CampaignSender> _log;
+
+    public CampaignSender(AppDbContext db, IEmailSender email, ILinkTracker tracker,
+        IComplianceFooter footer, ISuppressions suppress, ISegmentService segments, ILogger<CampaignSender> log)
+    { _db = db; _email = email; _tracker = tracker; _footer = footer; _suppress = suppress; _segments = segments; _log = log; }
+
+    // ── Recipient resolution (segment or list, minus suppressed/unsubscribed) ────────
+    private async Task<List<Contact>> RecipientsAsync(Campaign c, CancellationToken ct)
+    {
+        List<Contact> candidates;
+        if (c.SegmentId is int sid)
+        {
+            var seg = await _db.Segments.FirstOrDefaultAsync(s => s.Id == sid && s.TenantId == c.TenantId, ct);
+            candidates = seg == null ? new() : await _segments.MatchAsync(c.TenantId, seg, ct);
+        }
+        else
+        {
+            candidates = await _db.Contacts
+                .Where(x => x.TenantId == c.TenantId && (c.ListId == null || x.ListId == c.ListId))
+                .ToListAsync(ct);
+        }
+        var blocked = await _suppress.BlockedSetAsync(c.TenantId, marketing: true, ct);
+        return candidates.Where(x => x.Subscribed && !blocked.Contains(x.Email)).ToList();
+    }
+
+    /// <summary>The actual send loop for a set of recipients with a given subject + optional A/B variant tag.</summary>
+    private async Task<(int sent, int failed)> SendToAsync(Campaign c, IEnumerable<Contact> recipients, string subject, string? variant, CancellationToken ct)
+    {
+        int sent = 0, failed = 0;
+        foreach (var r in recipients)
+        {
+            var html = Personalization.Apply(c.BodyHtml, r);
+            var (token, tracked) = _tracker.Prepare(html);
+            var body = await _footer.AppendAsync(tracked, c.TenantId, token, ct);   // compliance footer + unsubscribe link
+            var (ok, err) = await _email.SendAsync(r.Email, subject, body, c.FromEmail, c.FromName, _footer.UnsubHeaders(token), ct);
+            _db.SendLogs.Add(new SendLog { TenantId = c.TenantId, CampaignId = c.Id, ToEmail = r.Email, Ok = ok, Error = err, Token = token, Variant = variant });
+            if (ok) sent++; else failed++;
+            await Task.Delay(60, ct);   // gentle pacing on a shared relay
+        }
+        return (sent, failed);
+    }
+
+    public async Task<(int sent, int failed)> SendAsync(int campaignId, CancellationToken ct = default)
+    {
+        var c = await _db.Campaigns.FirstOrDefaultAsync(x => x.Id == campaignId, ct);
+        if (c == null) return (0, 0);
+
+        var recipients = await RecipientsAsync(c, ct);
+        c.Status = CampaignStatus.Sending;
+        c.Recipients = recipients.Count;
+        await _db.SaveChangesAsync(ct);
+
+        var (sent, failed) = await SendToAsync(c, recipients, c.Subject, null, ct);
+
+        c.Sent = sent; c.Failed = failed; c.SentAt = DateTime.UtcNow;
+        c.Status = failed > 0 && sent == 0 ? CampaignStatus.Failed : CampaignStatus.Sent;
+        await _db.SaveChangesAsync(ct);
+        _log.LogInformation("Campaign {Id} sent={Sent} failed={Failed}", c.Id, sent, failed);
+        return (sent, failed);
+    }
+
+    public async Task SendAbTestAsync(int campaignId, CancellationToken ct = default)
+    {
+        var c = await _db.Campaigns.FirstOrDefaultAsync(x => x.Id == campaignId, ct);
+        if (c == null) return;
+        var recipients = await RecipientsAsync(c, ct);
+
+        // Need at least one recipient per variant to run a test; otherwise just send variant A to all.
+        var pct = Math.Clamp(c.AbTestPercent, 1, 100);
+        var testCount = Math.Max(2, recipients.Count * pct / 100);
+        if (recipients.Count < 4 || testCount < 2 || !c.IsAbTest)
+        {
+            await SendAsync(campaignId, ct);
+            return;
+        }
+        testCount = Math.Min(testCount, recipients.Count);
+        var testGroup = recipients.Take(testCount).ToList();
+        var half = testGroup.Count / 2;
+        var groupA = testGroup.Take(half).ToList();
+        var groupB = testGroup.Skip(half).ToList();
+
+        c.Status = CampaignStatus.Testing;
+        c.Recipients = recipients.Count;
+        c.AbTestStartedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+
+        var (sa, fa) = await SendToAsync(c, groupA, c.Subject, "A", ct);
+        var (sb, fb) = await SendToAsync(c, groupB, c.AbSubjectB, "B", ct);
+        c.Sent = sa + sb; c.Failed = fa + fb;
+        await _db.SaveChangesAsync(ct);
+        _log.LogInformation("Campaign {Id} A/B test sent A={A} B={B}", c.Id, sa, sb);
+    }
+
+    public async Task FinalizeAbAsync(int campaignId, CancellationToken ct = default)
+    {
+        var c = await _db.Campaigns.FirstOrDefaultAsync(x => x.Id == campaignId, ct);
+        if (c == null || c.Status != CampaignStatus.Testing) return;
+
+        bool byClicks = string.Equals(c.AbWinnerMetric, "clicks", StringComparison.OrdinalIgnoreCase);
+        var logs = await _db.SendLogs.Where(s => s.CampaignId == c.Id && s.Variant != null).ToListAsync(ct);
+        int Metric(string v) => byClicks
+            ? logs.Count(s => s.Variant == v && s.ClickedAt != null)
+            : logs.Count(s => s.Variant == v && s.OpenedAt != null);
+        var aM = Metric("A"); var bM = Metric("B");
+        var winner = bM > aM ? "B" : "A";   // ties → A
+        c.AbWinner = winner;
+        var winningSubject = winner == "B" ? c.AbSubjectB : c.Subject;
+
+        var all = await RecipientsAsync(c, ct);
+        var alreadySent = logs.Select(s => s.ToEmail).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var remainder = all.Where(r => !alreadySent.Contains(r.Email)).ToList();
+
+        var (sent, failed) = await SendToAsync(c, remainder, winningSubject, winner, ct);
+        c.Sent += sent; c.Failed += failed; c.SentAt = DateTime.UtcNow;
+        c.Status = CampaignStatus.Sent;
+        await _db.SaveChangesAsync(ct);
+        _log.LogInformation("Campaign {Id} A/B winner={Winner} (A={A} B={B}); remainder sent={Sent}", c.Id, winner, aM, bM, sent);
+    }
+}

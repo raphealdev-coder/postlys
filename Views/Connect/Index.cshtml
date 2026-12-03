@@ -1,0 +1,88 @@
+@{ Layout = "_AppLayout";
+   var keys = (IEnumerable<MailFlows.Data.ApiKey>)ViewBag.Keys;
+   var baseUrl = (string)ViewBag.BaseUrl;
+   var liveKey = keys.FirstOrDefault(k => !k.Revoked)?.Key ?? "pl_live_xxx"; }
+
+<!-- API keys -->
+<div class="rounded-xl bg-white border border-stone-100 p-6">
+    <div class="flex items-center justify-between">
+        <div><h2 class="font-bold">API keys</h2><p class="text-sm text-stone-500">One key connects one site. Keep them secret.</p></div>
+        <form method="post" action="/connect/createkey" class="flex gap-2">
+            @Html.AntiForgeryToken()
+            <input name="label" placeholder="e.g. WordPress site" class="border border-stone-200 rounded-lg px-3 py-2 text-sm">
+            <button class="grad text-white text-sm font-semibold px-3 py-2 rounded-lg">+ New key</button>
+        </form>
+    </div>
+    <table class="mt-4 w-full text-sm">
+        <tbody>
+        @foreach (var k in keys)
+        {
+            <tr class="border-t border-stone-50 @(k.Revoked ? "opacity-40" : "")">
+                <td class="py-2.5 font-medium">@k.Label</td>
+                <td class="py-2.5 font-mono text-xs break-all">@k.Key</td>
+                <td class="py-2.5 text-xs text-stone-400">@(k.LastUsedAt?.ToString("dd MMM HH:mm") ?? "never used")</td>
+                <td class="py-2.5 text-right">
+                    @if (!k.Revoked) { <form method="post" action="/connect/revokekey" onsubmit="return confirm('Revoke this key? Any site using it will stop working.')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@k.Id"><button class="text-rose-500 text-xs">Revoke</button></form> }
+                    else { <span class="text-xs text-stone-400">revoked</span> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<!-- Recipes -->
+<div class="mt-6">
+    <h2 class="font-bold">Connect your platform</h2>
+    <p class="text-sm text-stone-500">Every integration does the same thing: POST a subscriber to <code class="text-orange-600">@baseUrl/api/v1/contacts</code> with your <code>X-Api-Key</code>.</p>
+
+    <div class="mt-4 grid gap-4">
+        <!-- WordPress -->
+        <details open class="rounded-xl bg-white border border-stone-100 p-5">
+            <summary class="font-semibold cursor-pointer">🟦 WordPress / WooCommerce</summary>
+            <p class="mt-2 text-sm text-stone-500">Paste into your theme's <code>functions.php</code> (or a small plugin). Adds every new WooCommerce customer to Postlys.</p>
+            <pre class="mt-3 bg-stone-900 text-stone-100 rounded-lg p-4 text-xs overflow-x-auto"><code>add_action('woocommerce_created_customer', function($customer_id){
+    $u = get_userdata($customer_id);
+    wp_remote_post('@baseUrl/api/v1/contacts', [
+        'headers' => ['X-Api-Key' => '@liveKey'],
+        'body'    => [
+            'email' => $u->user_email,
+            'name'  => $u->display_name,
+            'list'  => 'Customers',
+        ],
+    ]);
+});</code></pre>
+            <p class="mt-2 text-xs text-stone-400">No WooCommerce? Use <code>user_register</code> instead of <code>woocommerce_created_customer</code>.</p>
+        </details>
+
+        <!-- cURL -->
+        <details class="rounded-xl bg-white border border-stone-100 p-5">
+            <summary class="font-semibold cursor-pointer">⌨️ cURL / any REST client</summary>
+            <pre class="mt-3 bg-stone-900 text-stone-100 rounded-lg p-4 text-xs overflow-x-auto"><code>curl @baseUrl/api/v1/contacts \
+  -H "X-Api-Key: @liveKey" \
+  -d email=jane@@example.com -d name="Jane" -d list="Customers"</code></pre>
+        </details>
+
+        <!-- PHP / Laravel -->
+        <details class="rounded-xl bg-white border border-stone-100 p-5">
+            <summary class="font-semibold cursor-pointer">🐘 PHP / Laravel</summary>
+            <pre class="mt-3 bg-stone-900 text-stone-100 rounded-lg p-4 text-xs overflow-x-auto"><code>$ch = curl_init('@baseUrl/api/v1/contacts');
+curl_setopt_array($ch, [
+  CURLOPT_HTTPHEADER => ['X-Api-Key: @liveKey'],
+  CURLOPT_POSTFIELDS => ['email'=>$email, 'name'=>$name, 'list'=>'Customers'],
+  CURLOPT_RETURNTRANSFER => true,
+]);
+curl_exec($ch);</code></pre>
+        </details>
+
+        <!-- .NET / C# -->
+        <details class="rounded-xl bg-white border border-stone-100 p-5">
+            <summary class="font-semibold cursor-pointer">🟪 .NET / C#</summary>
+            <pre class="mt-3 bg-stone-900 text-stone-100 rounded-lg p-4 text-xs overflow-x-auto"><code>using var http = new HttpClient();
+http.DefaultRequestHeaders.Add("X-Api-Key", "@liveKey");
+await http.PostAsJsonAsync("@baseUrl/api/v1/contacts",
+    new { email = customer.Email, name = customer.FullName, list = "Customers" });</code></pre>
+            <p class="mt-2 text-xs text-stone-400">Bulk: POST <code>/api/v1/contacts/bulk</code> with <code>{ "list": "...", "contacts": [...] }</code>. Trigger a send: POST <code>/api/v1/campaigns/{id}/send</code>.</p>
+        </details>
+    </div>
+</div>

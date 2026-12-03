@@ -1,0 +1,83 @@
+@model MailFlows.Data.SignupForm
+@using MailFlows.Data
+@{
+    Layout = "_AppLayout";
+    var lists = (IEnumerable<ContactList>)ViewBag.Lists;
+    var fields = (IEnumerable<ContactField>)ViewBag.Fields;
+    bool isEdit = Model.Id > 0;
+    var selected = new HashSet<string>(System.Text.Json.JsonSerializer.Deserialize<List<string>>(string.IsNullOrWhiteSpace(Model.FieldsJson) ? "[]" : Model.FieldsJson) ?? new());
+}
+
+<form method="post" action="/forms/save" class="grid lg:grid-cols-2 gap-6">
+    @Html.AntiForgeryToken()
+    @if (isEdit) { <input type="hidden" asp-for="Id" /> }
+
+    <div class="space-y-4">
+        <div class="rounded-xl bg-white border border-stone-100 p-5 space-y-3">
+            <div><label class="text-sm font-medium">Form name <span class="text-xs text-stone-400">(internal)</span></label>
+                <input asp-for="Name" required placeholder="Newsletter signup" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></div>
+            <div><label class="text-sm font-medium">Headline</label>
+                <input asp-for="Headline" id="f-headline" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></div>
+            <div><label class="text-sm font-medium">Sub-text</label>
+                <textarea asp-for="SubText" id="f-sub" rows="2" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></textarea></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-sm font-medium">Button text</label><input asp-for="ButtonText" id="f-btn" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="text-sm font-medium">Add to list</label>
+                    <select asp-for="ListId" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white">
+                        <option value="">No list</option>
+                        @foreach (var l in lists) { <option value="@l.Id">@l.Name</option> }
+                    </select></div>
+            </div>
+            <div><label class="text-sm font-medium">Success message</label>
+                <input asp-for="SuccessMessage" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></div>
+        </div>
+
+        <div class="rounded-xl bg-white border border-stone-100 p-5">
+            <h3 class="font-semibold text-sm">Fields to collect</h3>
+            <label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" asp-for="CollectName" id="f-name" class="rounded"> Collect name</label>
+            @if (fields.Any())
+            {
+                <p class="mt-3 text-xs font-semibold text-stone-400 uppercase tracking-wider">Custom fields</p>
+                <div class="mt-1 space-y-1">
+                    @foreach (var fld in fields)
+                    {
+                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="fields" value="@fld.Key" class="rounded" @(selected.Contains(fld.Key) ? "checked" : "")> @fld.Label <span class="text-xs text-stone-400">@fld.Type</span></label>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="mt-2 text-xs text-stone-400">Add custom fields on the Contacts page to collect more than name + email.</p>
+            }
+            <label class="mt-4 flex items-start gap-2 text-sm border-t border-stone-50 pt-3"><input type="checkbox" asp-for="DoubleOptIn" class="rounded mt-0.5"> <span>Require email confirmation <span class="text-xs text-stone-400">(double opt-in — subscribers click a link in a confirmation email before they're added; better deliverability)</span></span></label>
+            <label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" asp-for="Active" class="rounded"> Form is live</label>
+        </div>
+
+        <div class="flex gap-3">
+            <button class="grad text-white font-semibold px-5 py-2.5 rounded-lg">@(isEdit ? "Save form" : "Create form")</button>
+            <a href="/forms" class="px-5 py-2.5 rounded-lg border border-stone-200 text-sm font-semibold">Cancel</a>
+        </div>
+    </div>
+
+    <!-- Live preview -->
+    <div class="lg:sticky lg:top-6 h-fit">
+        <p class="text-xs font-semibold text-stone-400 uppercase tracking-wider mb-2">Preview</p>
+        <div class="rounded-2xl bg-gradient-to-b from-[#faf6f0] to-[#f3e9df] p-8 flex items-center justify-center">
+            <div class="w-full max-w-sm bg-white shadow-xl border border-stone-100 rounded-2xl p-7">
+                <h1 id="p-headline" class="text-2xl leading-tight" style="font-family:Georgia,serif">@Model.Headline</h1>
+                <p id="p-sub" class="mt-2 text-stone-500 text-sm">@Model.SubText</p>
+                <div class="mt-5 space-y-3">
+                    <input id="p-name" placeholder="Your name" class="w-full border border-stone-200 rounded-lg px-3.5 py-2.5 text-sm @(Model.CollectName ? "" : "hidden")" disabled>
+                    <input placeholder="you@example.com" class="w-full border border-stone-200 rounded-lg px-3.5 py-2.5 text-sm" disabled>
+                    <button id="p-btn" type="button" class="w-full grad text-white font-semibold px-4 py-2.5 rounded-lg">@Model.ButtonText</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+    const bind = (src, dst, prop = 'textContent') => { const s = document.getElementById(src), d = document.getElementById(dst); if (s && d) s.addEventListener('input', () => d[prop] = s.value); };
+    bind('f-headline', 'p-headline'); bind('f-sub', 'p-sub'); bind('f-btn', 'p-btn');
+    document.getElementById('f-name').addEventListener('change', e => document.getElementById('p-name').classList.toggle('hidden', !e.target.checked));
+</script>

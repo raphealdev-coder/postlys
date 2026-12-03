@@ -1,0 +1,115 @@
+@using MailFlows.Data
+@{ Layout = "_AppLayout";
+   var camps = (IEnumerable<Campaign>)ViewBag.Campaigns;
+   string Badge(CampaignStatus s) => s switch {
+       CampaignStatus.Sent => "bg-emerald-50 text-emerald-700",
+       CampaignStatus.Failed => "bg-rose-50 text-rose-700",
+       CampaignStatus.Scheduled => "bg-indigo-50 text-indigo-700",
+       CampaignStatus.Sending => "bg-amber-50 text-amber-700",
+       _ => "bg-stone-100 text-stone-600" }; }
+
+<div class="flex items-center justify-between">
+    <p class="text-sm text-stone-500">Create a campaign, pick a list or segment, and send now or schedule it.</p>
+    <a href="/campaigns/create" class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">+ New campaign</a>
+</div>
+
+<div class="mt-5 rounded-xl bg-white border border-stone-100 overflow-hidden">
+    <table class="w-full text-sm">
+        <thead class="bg-stone-50 text-stone-500 text-xs uppercase">
+            <tr><th class="text-left px-4 py-3">Campaign</th><th class="text-left px-4 py-3">Status</th><th class="text-right px-4 py-3">Sent / Failed</th><th class="px-4 py-3"></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var c in camps)
+        {
+            <tr class="border-t border-stone-50">
+                <td class="px-4 py-3">
+                    <div class="font-semibold">@c.Name
+                        @if (c.IsAbTest) { <span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">A/B</span> }
+                    </div>
+                    <div class="text-stone-400 text-xs">@c.Subject</div>
+                    @if (c.IsAbTest && !string.IsNullOrEmpty(c.AbWinner)) { <div class="text-[11px] text-emerald-600 mt-0.5">Winner: variant @c.AbWinner</div> }
+                </td>
+                <td class="px-4 py-3">
+                    <span class="text-xs px-2 py-1 rounded-full @Badge(c.Status)">@c.Status</span>
+                    @if (c.Status == CampaignStatus.Scheduled && c.ScheduledAt != null)
+                    {
+                        <div class="text-[11px] text-stone-400 mt-1 sched-time" data-utc="@c.ScheduledAt.Value.ToString("o")">@c.ScheduledAt.Value.ToString("o")</div>
+                    }
+                </td>
+                <td class="px-4 py-3 text-right text-stone-600">@c.Sent / @c.Failed</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                    @if (c.Status == CampaignStatus.Testing)
+                    {
+                        <form method="post" action="/campaigns/finishab" class="inline" onsubmit="return confirm('Pick the winning subject now and send to the rest of your audience?')">
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id"><button class="grad text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Pick winner now</button>
+                        </form>
+                    }
+                    else if (c.Status != CampaignStatus.Sent && c.Status != CampaignStatus.Sending)
+                    {
+                        <a href="/campaigns/edit/@c.Id" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 mr-1">Edit</a>
+                        @if (c.Status == CampaignStatus.Scheduled)
+                        {
+                            <form method="post" action="/campaigns/unschedule" class="inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id"><button class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 mr-1">Cancel</button></form>
+                        }
+                        else
+                        {
+                            <button type="button" onclick="openSchedule(@c.Id, '@c.Name')" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 mr-1">Schedule</button>
+                        }
+                        <form method="post" action="/campaigns/send" class="inline" onsubmit="return confirm('@(c.IsAbTest ? "Start the A/B test now?" : "Send this campaign now?")')">
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id"><button class="grad text-white text-xs font-semibold px-3 py-1.5 rounded-lg">@(c.IsAbTest ? "Start test" : "Send now")</button>
+                        </form>
+                    }
+                    <form method="post" action="/campaigns/delete" class="inline" onsubmit="return confirm('Delete this campaign?')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id"><button class="text-rose-500 text-xs px-2">Delete</button></form>
+                </td>
+            </tr>
+        }
+        @if (!camps.Any()) { <tr><td class="px-4 py-10 text-center text-stone-400" colspan="4">No campaigns yet. <a href="/campaigns/create" class="text-orange-600 font-semibold">Create one →</a></td></tr> }
+        </tbody>
+    </table>
+</div>
+
+<!-- Schedule modal -->
+<div id="sched-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 flex items-center justify-center p-5" onclick="if(event.target===this)closeSchedule()">
+    <form method="post" action="/campaigns/schedule" class="bg-white rounded-2xl shadow-2xl w-full max-w-sm" onsubmit="return prepSchedule()">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" id="sc-id" />
+        <input type="hidden" name="whenUtc" id="sc-utc" />
+        <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+            <h2 class="font-bold text-sm">Schedule campaign</h2>
+            <button type="button" onclick="closeSchedule()" class="text-stone-400 hover:text-stone-700 text-xl leading-none">✕</button>
+        </div>
+        <div class="p-5 space-y-3">
+            <p class="text-sm text-stone-500" id="sc-name"></p>
+            <label class="text-xs font-semibold text-stone-500">Send at (your local time)</label>
+            <input type="datetime-local" id="sc-local" required class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+            <p class="text-xs text-stone-400">We'll send it automatically at this time. You can cancel before it goes out.</p>
+        </div>
+        <div class="px-5 py-4 border-t border-stone-100 flex justify-end gap-2">
+            <button type="button" onclick="closeSchedule()" class="px-4 py-2 rounded-lg border border-stone-200 text-sm font-semibold">Cancel</button>
+            <button class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">Schedule</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Scheduled times are stored UTC — show them in the viewer's local time.
+    document.querySelectorAll('.sched-time').forEach(el => {
+        const d = new Date(el.dataset.utc);
+        if (!isNaN(d)) el.textContent = '🕑 ' + d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    });
+    function openSchedule(id, name) {
+        document.getElementById('sc-id').value = id;
+        document.getElementById('sc-name').textContent = name;
+        const d = new Date(Date.now() + 60 * 60 * 1000); // default: 1 hour out
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        document.getElementById('sc-local').value = d.toISOString().slice(0, 16);
+        document.getElementById('sched-modal').classList.remove('hidden');
+    }
+    function closeSchedule() { document.getElementById('sched-modal').classList.add('hidden'); }
+    function prepSchedule() {
+        const v = document.getElementById('sc-local').value;
+        if (!v) return false;
+        document.getElementById('sc-utc').value = new Date(v).toISOString(); // local → UTC ISO
+        return true;
+    }
+</script>

@@ -1,0 +1,152 @@
+@using MailFlows.Data
+@using MailFlows.Services
+@{
+    Layout = "_AppLayout";
+    var lists = (IEnumerable<ContactList>)ViewBag.Lists;
+    var fields = (IEnumerable<ContactField>)ViewBag.Fields;
+    var contacts = (IEnumerable<Contact>)ViewBag.Contacts;
+    int? activeList = ViewBag.ActiveList;
+}
+
+<div class="flex gap-6">
+    <!-- Lists + custom fields sidebar -->
+    <div class="w-56 shrink-0 space-y-3">
+        <div class="rounded-xl bg-white border border-stone-100 p-3">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 px-2 mb-1">Lists</p>
+            <a href="/contacts" class="block px-3 py-2 rounded-lg text-sm @(activeList == null ? "bg-orange-50 text-orange-700 font-semibold" : "hover:bg-stone-50")">All contacts</a>
+            @foreach (var l in lists)
+            {
+                <a href="/contacts?listId=@l.Id" class="block px-3 py-2 rounded-lg text-sm @(activeList == l.Id ? "bg-orange-50 text-orange-700 font-semibold" : "hover:bg-stone-50")">@l.Name</a>
+            }
+            <form method="post" action="/contacts/createlist" class="mt-2 flex gap-1 px-1">
+                @Html.AntiForgeryToken()
+                <input name="name" placeholder="New list" class="flex-1 border border-stone-200 rounded-lg px-2 py-1.5 text-sm">
+                <button class="px-2 rounded-lg bg-stone-900 text-white text-sm">+</button>
+            </form>
+        </div>
+
+        <div class="rounded-xl bg-white border border-stone-100 p-3">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 px-2 mb-1">Custom fields</p>
+            @if (!fields.Any()) { <p class="px-2 text-xs text-stone-400 mb-2">None yet. Add fields like “city” or “plan” to personalise and segment.</p> }
+            @foreach (var f in fields)
+            {
+                <div class="flex items-center justify-between px-2 py-1 text-sm">
+                    <span><span class="font-medium">@f.Label</span> <span class="text-xs text-stone-400">@f.Type</span></span>
+                    <form method="post" action="/contacts/deletefield" onsubmit="return confirm('Delete field “@f.Label”? (contact values stay but become hidden)')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@f.Id"><button class="text-stone-300 hover:text-rose-500 text-xs">✕</button></form>
+                </div>
+            }
+            <form method="post" action="/contacts/addfield" class="mt-2 space-y-1 px-1">
+                @Html.AntiForgeryToken()
+                <input name="label" placeholder="Field name" class="w-full border border-stone-200 rounded-lg px-2 py-1.5 text-sm">
+                <div class="flex gap-1">
+                    <select name="type" class="flex-1 border border-stone-200 rounded-lg px-2 py-1.5 text-sm bg-white"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option></select>
+                    <button class="px-2 rounded-lg bg-stone-900 text-white text-sm">+</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="flex-1 min-w-0">
+        <div class="grid md:grid-cols-2 gap-4">
+            <form method="post" action="/contacts/add" class="rounded-xl bg-white border border-stone-100 p-4">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="listId" value="@activeList" />
+                <h3 class="font-semibold text-sm">Add a contact</h3>
+                <input name="email" placeholder="email@example.com" class="mt-2 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm">
+                <input name="name" placeholder="Name (optional)" class="mt-2 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm">
+                <button class="mt-2 grad text-white text-sm font-semibold px-3 py-2 rounded-lg">Add</button>
+            </form>
+            <div class="rounded-xl bg-white border border-stone-100 p-4">
+                <h3 class="font-semibold text-sm">Import contacts</h3>
+                <form method="post" action="/contacts/importcsv" enctype="multipart/form-data" class="mt-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="listId" value="@activeList" />
+                    <input type="file" name="file" accept=".csv,text/csv" required class="block w-full text-xs text-stone-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-stone-200 file:bg-stone-50 file:text-xs file:font-semibold" />
+                    <button class="mt-2 grad text-white text-sm font-semibold px-3 py-1.5 rounded-lg">Upload CSV</button>
+                    <span class="text-[11px] text-stone-400 ml-1">Columns: email, name, + any custom field.</span>
+                </form>
+                <details class="mt-3">
+                    <summary class="text-xs text-stone-500 cursor-pointer">or paste a list</summary>
+                    <form method="post" action="/contacts/import" class="mt-2">
+                        @Html.AntiForgeryToken()<input type="hidden" name="listId" value="@activeList" />
+                        <textarea name="bulk" rows="2" placeholder="one email per line — email,name" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></textarea>
+                        <button class="mt-2 border border-stone-200 text-sm font-semibold px-3 py-2 rounded-lg hover:border-stone-300">Import pasted</button>
+                    </form>
+                </details>
+            </div>
+        </div>
+
+        <div class="mt-4 rounded-xl bg-white border border-stone-100 overflow-hidden">
+            <div class="px-4 py-3 border-b border-stone-50 text-sm font-semibold flex items-center justify-between">
+                <span>@contacts.Count() contact(s)</span>
+                <span class="flex items-center gap-3">
+                    <a href="/contacts/export@(activeList != null ? $"?listId={activeList}" : "")" class="text-xs font-semibold text-stone-500 hover:text-stone-800">Export CSV ↓</a>
+                    <a href="/segments" class="text-xs font-semibold text-orange-600 hover:text-orange-800">Segments →</a>
+                </span>
+            </div>
+            <table class="w-full text-sm">
+                <tbody>
+                @foreach (var c in contacts)
+                {
+                    var attrs = ContactAttributes.Parse(c.AttributesJson);
+                    <tr class="border-t border-stone-50">
+                        <td class="px-4 py-2.5">
+                            <div class="font-medium"><a href="/contacts/profile/@c.Id" class="hover:text-orange-600">@c.Email</a> @if (!c.Subscribed) { <span class="ml-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-600 align-middle">unsubscribed</span> }</div>
+                            <div class="text-xs text-stone-400">@c.Name @foreach (var kv in attrs.Take(3)) { <span class="ml-1 px-1.5 py-0.5 rounded bg-stone-100 text-stone-500">@kv.Key: @kv.Value</span> }</div>
+                        </td>
+                        <td class="px-4 py-2.5 text-xs text-stone-400">@c.Source</td>
+                        <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                            <button type="button" onclick='openEdit(@c.Id)' class="text-xs font-semibold text-stone-500 hover:text-stone-800 mr-2">Edit</button>
+                            <form method="post" action="/contacts/delete" class="inline" onsubmit="return confirm('Remove this contact?')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id"><button class="text-rose-500 hover:text-rose-700 text-xs">Remove</button></form>
+                        </td>
+                    </tr>
+                }
+                @if (!contacts.Any()) { <tr><td class="px-4 py-8 text-center text-stone-400" colspan="3">No contacts yet — add one above or push via the API.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Edit contact modal -->
+<div id="edit-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 flex items-center justify-center p-5" onclick="if(event.target===this)closeEdit()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+        <form method="post" action="/contacts/edit">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="em-id" />
+            <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+                <h2 class="font-bold text-sm">Edit contact</h2>
+                <button type="button" onclick="closeEdit()" class="text-stone-400 hover:text-stone-700 text-xl leading-none">✕</button>
+            </div>
+            <div class="p-5 space-y-3 max-h-[70vh] overflow-y-auto">
+                <div><label class="text-xs font-semibold text-stone-500" id="em-email-label">Email</label><div id="em-email" class="mt-1 text-sm text-stone-700 font-medium"></div></div>
+                <div><label class="text-xs font-semibold text-stone-500">Name</label><input name="name" id="em-name" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></div>
+                <div id="em-fields" class="space-y-3"></div>
+                @if (!fields.Any()) { <p class="text-xs text-stone-400">Add custom fields on the left to capture more about each contact.</p> }
+            </div>
+            <div class="px-5 py-4 border-t border-stone-100 flex justify-end gap-2">
+                <button type="button" onclick="closeEdit()" class="px-4 py-2 rounded-lg border border-stone-200 text-sm font-semibold">Cancel</button>
+                <button class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    window.__fields = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(fields.Select(f => new { f.Key, f.Label, f.Type })));
+    window.__contacts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(contacts.ToDictionary(c => c.Id, c => new { email = c.Email, name = c.Name ?? "", attrs = ContactAttributes.Parse(c.AttributesJson) })));
+    function esc(s){const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML;}
+    function openEdit(id){
+        const c = window.__contacts[id]; if(!c) return;
+        document.getElementById('em-id').value = id;
+        document.getElementById('em-email').textContent = c.email;
+        document.getElementById('em-name').value = c.name || '';
+        document.getElementById('em-fields').innerHTML = window.__fields.map(f=>{
+            const v = (c.attrs && c.attrs[f.Key]) || '';
+            const t = f.Type==='number'?'number':f.Type==='date'?'date':'text';
+            return `<div><label class="text-xs font-semibold text-stone-500">${esc(f.Label)}</label><input name="attr_${esc(f.Key)}" type="${t}" value="${esc(v)}" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm"></div>`;
+        }).join('');
+        document.getElementById('edit-modal').classList.remove('hidden');
+    }
+    function closeEdit(){ document.getElementById('edit-modal').classList.add('hidden'); }
+</script>

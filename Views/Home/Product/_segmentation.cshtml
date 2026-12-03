@@ -1,0 +1,60 @@
+@using MailFlows.Models
+@model ProductPage
+
+<!-- Segment builder mock -->
+<section class="max-w-5xl mx-auto px-5 py-10">
+    <div class="card overflow-hidden">
+        <div class="h-10 bg-stone-50 border-b border-stone-100 flex items-center gap-1.5 px-4"><span class="w-3 h-3 rounded-full bg-rose-300"></span><span class="w-3 h-3 rounded-full bg-amber-300"></span><span class="w-3 h-3 rounded-full bg-emerald-300"></span><span class="ml-3 text-xs text-stone-400">Segment · Engaged Lagos customers</span></div>
+        <div class="p-6">
+            <div class="flex items-center gap-2 text-sm mb-4"><span class="text-stone-500">Contacts matching</span><span class="font-semibold px-2 py-0.5 rounded-lg bg-stone-100">all</span><span class="text-stone-500">of these rules</span></div>
+            <div class="space-y-2">
+                @foreach (var r in new[]{ ("City","is","Lagos"), ("Has opened an email","in the last","30 days"), ("Last order","greater than","₦20,000") })
+                {
+                    <div class="flex flex-wrap items-center gap-2 bg-stone-50 rounded-lg p-2.5 text-sm">
+                        <span class="font-medium px-2.5 py-1 rounded-lg bg-white border border-stone-200">@r.Item1</span>
+                        <span class="text-stone-400">@r.Item2</span>
+                        <span class="font-medium px-2.5 py-1 rounded-lg bg-white border border-stone-200">@r.Item3</span>
+                    </div>
+                }
+            </div>
+            <div class="mt-5 flex items-center gap-2 text-sm"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span class="font-bold text-lg">1,204</span><span class="text-stone-400">contacts match right now</span></div>
+        </div>
+    </div>
+    <p class="mt-4 text-center text-sm text-stone-500">Build the rules, watch the count, send to exactly those people.</p>
+</section>
+
+<!-- Feature grid -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <h2 class="text-2xl font-semibold tracking-tight">Everything you track, ready to target</h2>
+    <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        @foreach (var f in Model.Features)
+        { <div class="card p-5"><div class="w-10 h-10 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(f.Icon)</div><p class="mt-3 font-bold text-sm">@f.Title</p><p class="mt-1 text-xs text-stone-500 leading-relaxed">@f.Desc</p></div> }
+    </div>
+</section>
+
+<!-- Hi section -->
+<section class="max-w-6xl mx-auto px-5 py-12">
+    <div class="grid lg:grid-cols-2 gap-10 items-center">
+        <div>
+            <p class="eyebrow grad-text">@Model.HiEyebrow</p>
+            <h2 class="mt-3 text-3xl font-semibold tracking-tight">@Model.HiTitle</h2>
+            <p class="mt-3 text-stone-600 leading-relaxed">@Model.HiBody</p>
+            @if (Model.HiPoints != null)
+            {
+                <ul class="mt-5 space-y-2 text-sm text-stone-700">
+                    @foreach (var pt in Model.HiPoints) { <li class="flex gap-2"><span class="text-emerald-500">✓</span> @pt</li> }
+                </ul>
+            }
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+            @foreach (var s in Model.Stats ?? Array.Empty<(string, string)>())
+            { <div class="card p-5 text-center"><p class="text-2xl font-extrabold grad-text">@s.Item1</p><p class="mt-1 text-xs text-stone-500">@s.Item2</p></div> }
+        </div>
+    </div>
+</section>
+
+@await Html.PartialAsync("Product/_Faq", new[] {
+    ("What can I segment on?", "Built-in fields like signup date, source and email activity (opens, clicks), plus any custom field you create — combined with AND/OR rules."),
+    ("Do segments update automatically?", "Yes. A segment is a saved filter, re-evaluated every time you use it, so it always reflects who matches right now."),
+    ("Can an automation use a segment?", "Absolutely — trigger a flow when a contact enters a segment, or enrol a whole segment by hand."),
+})

@@ -1,0 +1,51 @@
+@{ ViewData["Title"] = "Customers"; }
+
+<section class="relative glow">
+    <div class="max-w-4xl mx-auto px-5 pt-20 pb-10 text-center">
+        <p class="eyebrow fade-up">Customers</p>
+        <h1 class="fade-up mt-3 text-5xl sm:text-6xl font-semibold tracking-tight" style="animation-delay:.05s">Powered by Postlys.</h1>
+        <p class="fade-up mt-4 text-stone-500" style="animation-delay:.1s">Meet the teams sending with Postlys.</p>
+    </div>
+</section>
+
+<!-- big stats -->
+<section class="max-w-4xl mx-auto px-5 pb-8">
+    <div class="grid grid-cols-3 gap-6 text-center">
+        @foreach (var s in new[]{("2M+","emails sent in the last year"),("41%","average open rate on campaigns"),("99.8%","average deliverability")})
+        {
+            <div><p class="serif text-4xl sm:text-5xl font-semibold grad-text">@s.Item1</p><p class="mt-2 text-sm text-stone-500 max-w-[180px] mx-auto">@s.Item2</p></div>
+        }
+    </div>
+</section>
+
+<!-- customer stories -->
+<section class="max-w-6xl mx-auto px-5 py-14">
+    <p class="text-center text-[11px] font-bold uppercase tracking-wider text-stone-400">Customer stories</p>
+    <div class="mt-8 grid md:grid-cols-3 gap-5">
+        @foreach (var c in new[] {
+            ("Brightline Goods","How Brightline turns every signup into a returning buyer","B"),
+            ("Lagos Candle Co.","Keeping campaigns simple for a solo founder","L"),
+            ("Northside Apparel","Growing a list on autopilot from WordPress","N"),
+            ("Flowstate","Combining two tools into one clean flow","F"),
+            ("Verano","Powering every product announcement","V"),
+            ("Harbor","Turning a waitlist into paying customers","H"),
+        })
+        {
+            <a href="/account/register" class="card p-6 hover:-translate-y-0.5 transition block">
+                <div class="flex items-center gap-2 font-bold text-stone-800"><span class="grad w-7 h-7 rounded-lg inline-flex items-center justify-center text-white text-xs">@c.Item3</span>@c.Item1</div>
+                <p class="mt-4 text-[15px] text-stone-700 leading-snug">@c.Item2</p>
+                <p class="mt-5 text-sm font-semibold grad-text">Read the story →</p>
+            </a>
+        }
+    </div>
+</section>
+
+<!-- logo grid -->
+<section class="max-w-5xl mx-auto px-5 pb-16">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        @foreach (var b in new[]{"Brightline","Northside","Lagos Candle","Flowstate","Verano","Harbor","Studio M","Rivet","Mantle","Pine & Co.","Aster","Nordic"})
+        {
+            <div class="rounded-xl border border-stone-200 bg-white/60 px-4 py-5 text-center text-base font-extrabold text-stone-400">@b</div>
+        }
+    </div>
+</section>

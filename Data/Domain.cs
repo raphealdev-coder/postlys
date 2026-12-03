@@ -1,0 +1,393 @@
+using Microsoft.AspNetCore.Identity;
+
+namespace MailFlows.Data;
+
+/// <summary>A customer workspace (one company/account). Every piece of data below belongs to a Tenant.</summary>
+public class Tenant
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Plan { get; set; } = "Free";      // Free / Starter / Growth
+    public int MonthlySendLimit { get; set; } = 2000;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public bool IsActive { get; set; } = true;
+    // Sender identity for the legally-required email footer (CAN-SPAM / GDPR).
+    public string OrgName { get; set; } = "";        // the name recipients know you by (falls back to Name)
+    public string PostalAddress { get; set; } = "";  // a real physical mailing address, required on every send
+    // AI assistant — the workspace brings its own key (Anthropic or OpenAI). Used for subject-line suggestions.
+    public string AiProvider { get; set; } = "";     // "anthropic" | "openai" | ""
+    public string AiKey { get; set; } = "";
+    public string AiModel { get; set; } = "";        // optional override; sensible default per provider
+    public bool AiEnabled => !string.IsNullOrWhiteSpace(AiProvider) && !string.IsNullOrWhiteSpace(AiKey);
+}
+
+/// <summary>A member's role inside a workspace. Owner = the signup account (only one, controls the team).</summary>
+public enum WorkspaceRole { Owner = 0, Admin = 1, Editor = 2, Viewer = 3 }
+
+/// <summary>Per-plan limits, prices and send caps. One source of truth for Pricing, Team seats and billing.</summary>
+public static class PlanLimits
+{
+    public static readonly string[] All = { "Free", "Starter", "Growth", "Scale", "Business" };
+
+    // Free can't build a team; paid plans add seats.
+    public static int TeamSeats(string? plan) => (plan ?? "Free").Trim().ToLowerInvariant() switch
+    {
+        "starter" => 2,
+        "growth"  => 3,
+        "scale"   => 10,
+        "business"=> 25,
+        _          => 0,   // Free
+    };
+    public static bool CanHaveTeam(string? plan) => TeamSeats(plan) > 0;
+
+    /// <summary>Monthly price in whole US dollars. 0 = free or custom (Business).</summary>
+    public static int PriceUsd(string? plan) => (plan ?? "").Trim().ToLowerInvariant() switch
+    {
+        "starter" => 19,
+        "growth"  => 49,
+        "scale"   => 149,
+        _          => 0,
+    };
+
+    public static int SendLimit(string? plan) => (plan ?? "").Trim().ToLowerInvariant() switch
+    {
+        "starter" => 25000,
+        "growth"  => 100000,
+        "scale"   => 500000,
+        "business"=> 2000000,
+        _          => 2000,
+    };
+
+    /// <summary>A plan a customer can pay for online (Business is contact-sales).</summary>
+    public static bool IsPayable(string? plan) => PriceUsd(plan) > 0;
+
+    /// <summary>Normalise a plan name to its canonical casing, or null if unknown.</summary>
+    public static string? Canonical(string? plan) =>
+        All.FirstOrDefault(p => string.Equals(p, plan, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Apply a plan to a tenant (sets name + send cap). Returns false for an unknown plan.</summary>
+    public static bool Apply(Tenant t, string? plan)
+    {
+        var c = Canonical(plan);
+        if (c == null) return false;
+        t.Plan = c;
+        t.MonthlySendLimit = SendLimit(c);
+        return true;
+    }
+}
+
+/// <summary>A billing transaction against the Squad gateway. Status: pending → success / failed.</summary>
+public class Payment
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Plan { get; set; } = "";
+    public string Reference { get; set; } = "";     // our transaction_ref sent to Squad
+    public long AmountMinor { get; set; }            // kobo (NGN) or cents (USD)
+    public string Currency { get; set; } = "NGN";
+    public string Status { get; set; } = "pending";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public enum AutomationStatus { Draft = 0, Active = 1 }
+
+/// <summary>A lifecycle automation / workflow. A trigger enrols contacts, who then flow through an ordered
+/// list of steps (stored as JSON): send email, wait, add/remove from a list, exit.</summary>
+public class Automation
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "Untitled automation";
+    /// <summary>What enrols a contact: "contact.created", "purchase", "manual", "date" (a date custom field),
+    /// or "segment" (entering a segment).</summary>
+    public string TriggerType { get; set; } = "contact.created";
+    public string? DateField { get; set; }       // for "date": the date custom-field key (e.g. "birthday")
+    public int DateOffsetDays { get; set; }       // for "date": fire this many days BEFORE the date (0 = on the day)
+    public int? SegmentId { get; set; }           // for "segment": the segment whose new members get enrolled
+    public AutomationStatus Status { get; set; } = AutomationStatus.Draft;
+    /// <summary>Ordered steps as JSON: [{"type":"email","subject":..,"html":..},{"type":"wait","value":2,"unit":"hours"},
+    /// {"type":"listadd"|"listremove","listId":1},{"type":"exit"}].</summary>
+    public string StepsJson { get; set; } = "[]";
+    public int Enrolled { get; set; }   // running total of contacts enrolled
+    public int Sent { get; set; }       // emails this automation has sent
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>One contact's progress through an automation. The runner advances StepIndex and reschedules NextRunAt.</summary>
+public class AutomationEnrollment
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public int AutomationId { get; set; }
+    public int ContactId { get; set; }
+    public int StepIndex { get; set; }   // legacy top-level index; seeds CursorJson for old rows
+    /// <summary>Tree cursor as a JSON path, e.g. [0] or [2,"yes",1]. Lets a contact sit inside a branch's
+    /// sub-flow (so waits work on either path). Empty → seed from StepIndex.</summary>
+    public string CursorJson { get; set; } = "";
+    public DateTime NextRunAt { get; set; } = DateTime.UtcNow;
+    public string Status { get; set; } = "active"; // active | done | exited
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Who can do what inside a workspace, derived from role.</summary>
+public static class Perm
+{
+    public static bool CanManageTeam(WorkspaceRole r) => r == WorkspaceRole.Owner;                 // owner only
+    public static bool CanManageKeys(WorkspaceRole r) => r is WorkspaceRole.Owner or WorkspaceRole.Admin;
+    public static bool CanEdit(WorkspaceRole r) => r != WorkspaceRole.Viewer;                       // contacts + campaigns writes
+    public static bool CanSend(WorkspaceRole r) => r is WorkspaceRole.Owner or WorkspaceRole.Admin or WorkspaceRole.Editor;
+    public static string Label(WorkspaceRole r) => r.ToString();
+    public static string Blurb(WorkspaceRole r) => r switch
+    {
+        WorkspaceRole.Owner => "Full control, including the team and billing.",
+        WorkspaceRole.Admin => "Everything except team management — includes API keys.",
+        WorkspaceRole.Editor => "Create and send campaigns, manage contacts.",
+        _ => "Read-only — can view but not change anything.",
+    };
+}
+
+/// <summary>A login. A customer user belongs to a Tenant; a platform admin has IsPlatformAdmin=true.</summary>
+public class ApplicationUser : IdentityUser
+{
+    public string FullName { get; set; } = "";
+    public int? TenantId { get; set; }
+    public Tenant? Tenant { get; set; }
+    public WorkspaceRole WorkspaceRole { get; set; } = WorkspaceRole.Owner;   // existing single users become owners
+    public bool IsPlatformAdmin { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>A pending invitation to join a workspace. The invitee sets their password via the token link.</summary>
+public class TeamInvite
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Email { get; set; } = "";
+    public WorkspaceRole Role { get; set; } = WorkspaceRole.Viewer;
+    public string Token { get; set; } = "";
+    public string InvitedByEmail { get; set; } = "";
+    public bool Accepted { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class ContactList
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public List<Contact> Contacts { get; set; } = new();
+}
+
+public class Contact
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public int? ListId { get; set; }
+    public ContactList? List { get; set; }
+    public string Email { get; set; } = "";
+    public string? Name { get; set; }
+    public bool Subscribed { get; set; } = true;
+    public string? ConfirmToken { get; set; }        // set while awaiting double-opt-in confirmation
+    public DateTime? UnsubscribedAt { get; set; }    // set when they opted out (via footer link or by hand)
+    public string Source { get; set; } = "manual";  // manual / import / api
+    public string AttributesJson { get; set; } = "";  // custom field values: {"city":"Lagos","plan":"gold"}
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>A customer's sending domain + its auth status. Postlys generates a DKIM key; the customer publishes
+/// SPF / DKIM / DMARC DNS records, and a Verify check (live DNS lookup) confirms each is in place.</summary>
+public class SendingDomain
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Domain { get; set; } = "";
+    public string SpfInclude { get; set; } = "amazonses.com";   // the provider's SPF include
+    public string DkimSelector { get; set; } = "postlys";
+    public string DkimPublicKey { get; set; } = "";             // base64 SubjectPublicKeyInfo (shown in the TXT record)
+    public string DkimPrivateKey { get; set; } = "";            // base64 PKCS#8 — for signing once a relay is wired
+    public bool SpfVerified { get; set; }
+    public bool DkimVerified { get; set; }
+    public bool DmarcVerified { get; set; }
+    public DateTime? LastCheckedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public bool FullyVerified => SpfVerified && DkimVerified;    // DMARC is recommended, not required
+}
+
+/// <summary>A hosted/embeddable signup form. Collects subscribers into a workspace (optional list + custom
+/// fields), fires the "contact.created" automation, and lives at a public URL /f/{slug}.</summary>
+public class SignupForm
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "";
+    public string Slug { get; set; } = "";              // public URL key (globally unique)
+    public string Headline { get; set; } = "Join our list";
+    public string SubText { get; set; } = "Subscribe for updates, news and the occasional treat.";
+    public string ButtonText { get; set; } = "Subscribe";
+    public string SuccessMessage { get; set; } = "You're in! Thanks for subscribing. 🎉";
+    public int? ListId { get; set; }                     // add subscribers to this list
+    public bool CollectName { get; set; } = true;
+    public string FieldsJson { get; set; } = "[]";       // custom field keys to collect, e.g. ["city"]
+    public int Submissions { get; set; }
+    public bool Active { get; set; } = true;
+    public bool DoubleOptIn { get; set; }   // require the subscriber to confirm via an emailed link
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>A tenant-defined custom field on contacts (e.g. "city", "plan"). Drives the contact form,
+/// the segment builder and {{merge}} tags. Values live per-contact in <see cref="Contact.AttributesJson"/>.</summary>
+public class ContactField
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Key { get; set; } = "";     // slug: lower-case [a-z0-9_]
+    public string Label { get; set; } = "";
+    public string Type { get; set; } = "text"; // text | number | date
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>A saved, dynamic filter over contacts (re-evaluated every time it's used). Rules are AND/OR'd.
+/// Campaigns and automations can target a segment instead of a static list.</summary>
+public class Segment
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "";
+    public string Match { get; set; } = "all";  // all = AND, any = OR
+    /// <summary>Rules as JSON: [{"field":"attr:city","op":"equals","value":"Lagos"}, ...].</summary>
+    public string RulesJson { get; set; } = "[]";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>An address that must not be emailed. "unsubscribe" blocks marketing only; "complaint"/"bounce"
+/// block everything (including transactional). One source of truth so an API-pushed contact can't be re-mailed
+/// after opting out, even on a different list.</summary>
+public class Suppression
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Email { get; set; } = "";
+    public string Reason { get; set; } = "unsubscribe";  // unsubscribe | complaint | bounce | manual
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public enum CampaignStatus { Draft = 0, Sending = 1, Sent = 2, Failed = 3, Scheduled = 4, Testing = 5 }
+
+public class Campaign
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public string FromName { get; set; } = "";
+    public string FromEmail { get; set; } = "";
+    public string BodyHtml { get; set; } = "";       // rendered, email-safe HTML (what we send)
+    public string DesignJson { get; set; } = "";     // the block model the drag-drop editor round-trips
+    public int? ListId { get; set; }
+    public int? SegmentId { get; set; }              // target a dynamic segment instead of a list (takes priority)
+    public ContactList? List { get; set; }
+    public CampaignStatus Status { get; set; } = CampaignStatus.Draft;
+    public int Recipients { get; set; }
+    public int Sent { get; set; }
+    public int Failed { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? SentAt { get; set; }
+    public DateTime? ScheduledAt { get; set; }        // UTC send time while Status = Scheduled
+    // A/B subject-line test: variant A = Subject, variant B = AbSubjectB. A % is split 50/50 for the test;
+    // after the window (or a manual pick) the winning subject goes to everyone else.
+    public bool IsAbTest { get; set; }
+    public string AbSubjectB { get; set; } = "";
+    public int AbTestPercent { get; set; } = 20;      // share of the audience used for the test
+    public string AbWinnerMetric { get; set; } = "opens"; // opens | clicks
+    public int AbTestHours { get; set; } = 4;         // how long to run the test before picking a winner
+    public DateTime? AbTestStartedAt { get; set; }
+    public string? AbWinner { get; set; }             // "A" | "B" once decided
+}
+
+/// <summary>A purchase reported by the customer's store (via the API), attributed to the campaign or automation
+/// the contact most recently engaged with (clicked &gt; opened) within the attribution window. Powers revenue analytics.</summary>
+public class Purchase
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Email { get; set; } = "";
+    public long AmountMinor { get; set; }           // money in minor units (cents/kobo) — avoids decimal-in-SQLite
+    public string Currency { get; set; } = "USD";
+    public string? OrderRef { get; set; }            // store's order id (idempotency key)
+    public int? CampaignId { get; set; }             // attributed campaign (null = direct/unattributed)
+    public int? AutomationId { get; set; }           // attributed automation
+    public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class SendLog
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public int CampaignId { get; set; }
+    public int? AutomationId { get; set; }          // set when the send came from an automation step
+    public string ToEmail { get; set; } = "";
+    public bool Ok { get; set; }
+    public string? Error { get; set; }
+    public DateTime SentAt { get; set; } = DateTime.UtcNow;
+    // Open / click tracking: a per-send token embedded as a pixel + wrapped links.
+    public string? Token { get; set; }
+    public DateTime? OpenedAt { get; set; }
+    public DateTime? ClickedAt { get; set; }
+    public string? Variant { get; set; }   // "A" / "B" for A/B-test sends, else null
+}
+
+/// <summary>Platform-wide key/value settings (e.g. the SMTP relay all workspaces send through). Admin-only.</summary>
+public class PlatformSetting
+{
+    public string Key { get; set; } = "";
+    public string Value { get; set; } = "";
+}
+
+/// <summary>A customer webhook endpoint — Postlys POSTs a signed JSON event to Url when a subscribed event fires.</summary>
+public class Webhook
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Url { get; set; } = "";
+    public string Events { get; set; } = "*";        // CSV of event types, or "*" for all
+    public string Secret { get; set; } = "";          // HMAC-SHA256 signing secret (whsec_…)
+    public bool Active { get; set; } = true;
+    public int Failures { get; set; }                  // consecutive delivery failures (auto-disables at a threshold)
+    public DateTime? LastDeliveryAt { get; set; }
+    public int? LastStatus { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public bool Handles(string ev) => Events.Trim() == "*"
+        || Events.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(ev, StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>A queued webhook delivery. A background worker POSTs it, retries with backoff, and gives up after a few tries.</summary>
+public class WebhookDelivery
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public int WebhookId { get; set; }
+    public string Event { get; set; } = "";
+    public string PayloadJson { get; set; } = "";
+    public string Status { get; set; } = "pending";   // pending | delivered | failed
+    public int Attempts { get; set; }
+    public DateTime NextAttemptAt { get; set; } = DateTime.UtcNow;
+    public int? ResponseStatus { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? DeliveredAt { get; set; }
+}
+
+/// <summary>A per-tenant API key — how any client pushes contacts / triggers sends.</summary>
+public class ApiKey
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public Tenant? Tenant { get; set; }
+    public string Key { get; set; } = "";          // pl_live_xxx
+    public string Label { get; set; } = "";
+    public bool Revoked { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? LastUsedAt { get; set; }
+}

@@ -1,0 +1,253 @@
+@using MailFlows.Data
+@{
+    Layout = null;
+    var a = (Automation)ViewBag.Automation;
+    var lists = (IEnumerable<dynamic>)ViewBag.Lists;
+    bool canEdit = ViewBag.CanEdit ?? true;
+    bool active = a.Status == AutomationStatus.Active;
+}
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@a.Name · Postlys</title>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+    body{font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+    .grad{background:linear-gradient(135deg,#fb923c,#ea580c 45%,#c2410c)}
+    .dotgrid{background-image:radial-gradient(#e5ded3 1px,transparent 1px);background-size:22px 22px}
+    .conn{width:2px;height:22px;background:#d6ccbe;margin:0 auto}
+</style>
+</head><body class="bg-stone-50 text-stone-900">
+@Html.AntiForgeryToken()
+
+<header class="h-14 bg-white border-b border-stone-200 flex items-center justify-between px-4 sticky top-0 z-30">
+    <div class="flex items-center gap-3 min-w-0">
+        <a href="/automations" class="text-sm text-stone-500 hover:text-stone-900 font-medium whitespace-nowrap">← Back</a>
+        <input id="a-name" value="@a.Name" @(canEdit ? "" : "disabled") class="font-bold text-stone-800 border border-transparent hover:border-stone-200 focus:border-orange-300 rounded px-2 py-1 text-[15px] min-w-0 focus:outline-none" />
+        <span id="a-status" class="text-xs font-semibold px-2.5 py-1 rounded-full @(active ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")">@(active ? "Active" : "Draft")</span>
+    </div>
+    @if (canEdit)
+    {
+        <div class="flex items-center gap-2">
+            <span id="save-hint" class="text-xs text-stone-400"></span>
+            <button id="save-btn" class="text-sm font-semibold px-4 py-1.5 rounded-lg border border-stone-200 hover:border-stone-300">Save</button>
+            <form id="publish-form" method="post" action="/automations/publish" class="inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@a.Id" />
+                <button type="button" id="publish-btn" class="grad text-white text-sm font-semibold px-4 py-1.5 rounded-lg">▶ Publish</button>
+            </form>
+        </div>
+    }
+</header>
+
+<div class="flex" style="height:calc(100vh - 3.5rem)">
+    @if (canEdit)
+    {
+        <aside class="w-60 bg-white border-r border-stone-200 p-3 overflow-y-auto shrink-0">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 px-1">Add to the main flow</p>
+            <div class="mt-2 space-y-1.5">
+                @foreach (var tool in new[] { ("email","mail","Send Email"), ("wait","clock","Wait"), ("branch","shuffle","Yes/No branch"), ("listadd","folder","Add to list"), ("listremove","folder","Remove from list"), ("exit","flag","Exit workflow") })
+                {
+                    <button class="add-root w-full text-left flex items-center gap-2.5 p-2.5 rounded-lg border border-stone-200 hover:border-orange-300 hover:bg-orange-50/40 transition" data-type="@tool.Item1">
+                        <span class="w-7 h-7 rounded-lg bg-stone-100 text-stone-500 inline-flex items-center justify-center shrink-0">@MailFlows.Models.Icons.Svg(tool.Item2,"w-4 h-4")</span>
+                        <span class="text-sm font-semibold text-stone-800">@tool.Item3</span>
+                    </button>
+                }
+            </div>
+            <p class="mt-5 text-[11px] text-stone-400 px-1 leading-relaxed">Inside a <b>Yes/No branch</b>, each path has its own <b>+ Add step</b> — build a full sequence on either side.</p>
+        </aside>
+    }
+
+    <main class="flex-1 overflow-y-auto dotgrid py-10">
+        <div class="max-w-2xl mx-auto px-5">
+            <div class="bg-white border-2 border-orange-300 rounded-xl shadow-sm p-4 w-72 mx-auto">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg grad text-white inline-flex items-center justify-center">@MailFlows.Models.Icons.Svg("zap","w-4 h-4")</span>
+                    <div class="flex-1">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Trigger</p>
+                        <select id="a-trigger" @(canEdit ? "" : "disabled") onchange="triggerChanged()" class="mt-0.5 w-full font-semibold text-sm bg-transparent focus:outline-none">
+                            <option value="contact.created" selected="@(a.TriggerType == "contact.created")">A new contact is added</option>
+                            <option value="purchase" selected="@(a.TriggerType == "purchase")">After a purchase</option>
+                            <option value="date" selected="@(a.TriggerType == "date")">On a date (birthday, renewal…)</option>
+                            <option value="segment" selected="@(a.TriggerType == "segment")">Enters a segment</option>
+                            <option value="manual" selected="@(a.TriggerType == "manual")">Manual enrolment</option>
+                        </select>
+                    </div>
+                </div>
+                @{ var dateFields = (IEnumerable<dynamic>)ViewBag.DateFields; var segs = (IEnumerable<dynamic>)ViewBag.Segments; }
+                <!-- date config -->
+                <div id="cfg-date" class="@(a.TriggerType == "date" ? "" : "hidden") mt-3 pt-3 border-t border-stone-100 space-y-2">
+                    <div><label class="text-[11px] font-semibold text-stone-500">Date field</label>
+                        <select id="a-datefield" @(canEdit ? "" : "disabled") class="mt-0.5 w-full border border-stone-200 rounded-lg px-2 py-1.5 text-sm bg-white">
+                            @foreach (var f in dateFields) { <option value="@f.Key" selected="@(a.DateField == f.Key)">@f.Label</option> }
+                        </select>
+                        @if (!dateFields.Any()) { <p class="text-[11px] text-rose-500 mt-1">Add a <b>date</b> custom field on the Contacts page first.</p> }
+                    </div>
+                    <div><label class="text-[11px] font-semibold text-stone-500">Fire this many days before</label>
+                        <input id="a-dateoffset" type="number" min="0" max="365" value="@a.DateOffsetDays" @(canEdit ? "" : "disabled") class="mt-0.5 w-full border border-stone-200 rounded-lg px-2 py-1.5 text-sm" />
+                        <p class="text-[11px] text-stone-400 mt-0.5">0 = on the day. Repeats every year.</p></div>
+                </div>
+                <!-- segment config -->
+                <div id="cfg-segment" class="@(a.TriggerType == "segment" ? "" : "hidden") mt-3 pt-3 border-t border-stone-100">
+                    <label class="text-[11px] font-semibold text-stone-500">Segment</label>
+                    <select id="a-segment" @(canEdit ? "" : "disabled") class="mt-0.5 w-full border border-stone-200 rounded-lg px-2 py-1.5 text-sm bg-white">
+                        @foreach (var s in segs) { <option value="@s.Id" selected="@(a.SegmentId == s.Id)">@s.Name</option> }
+                    </select>
+                    @if (!segs.Any()) { <p class="text-[11px] text-rose-500 mt-1">Create a segment first (Segments page).</p> }
+                    <p class="text-[11px] text-stone-400 mt-0.5">Each contact is enrolled once, when they first match.</p>
+                </div>
+            </div>
+            <div class="conn"></div>
+            <div id="steps"></div>
+            @if (canEdit) { <div id="empty-hint" class="text-center text-sm text-stone-400 py-4 hidden">Add a step from the left to build your flow.</div> }
+        </div>
+    </main>
+</div>
+
+<script>
+(function () {
+    var A_ID = @a.Id;
+    var LISTS = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(lists.Select(l => new { id = (int)l.Id, name = (string)l.Name })));
+    var CAN_EDIT = @(canEdit ? "true" : "false");
+    var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+    var steps = [];
+    try { steps = @Html.Raw(string.IsNullOrWhiteSpace(a.StepsJson) ? "[]" : a.StepsJson); } catch (e) { steps = []; }
+    if (!Array.isArray(steps)) steps = [];
+
+    var META = {
+        email:{label:'Send Email',icon:'✉️',badge:'Action'}, wait:{label:'Wait',icon:'⏱️',badge:'Timing'},
+        listadd:{label:'Add to list',icon:'🗂️',badge:'Action'}, listremove:{label:'Remove from list',icon:'🗂️',badge:'Action'},
+        branch:{label:'Yes/No branch',icon:'🔀',badge:'Logic'}, exit:{label:'Exit workflow',icon:'⏹️',badge:'Flow'}
+    };
+    function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+    function makeStep(t){ var s={type:t}; if(t==='email'){s.subject='Subject line';s.html='<p>Hi {{name}},</p>';} if(t==='wait'){s.value=1;s.unit='days';} if(t==='branch'){s.condition='opened';s.yes=[];s.no=[];} return s; }
+
+    // Path helpers. A list path is "" (root) or "2.yes" etc. A step path ends with an int, e.g. "2.yes.1".
+    function resolveList(p){ var toks = p ? p.split('.') : []; var arr = steps; for (var i=0;i<toks.length;i+=2){ var idx=+toks[i], side=toks[i+1]; if(!arr[idx][side]) arr[idx][side]=[]; arr=arr[idx][side]; } return arr; }
+    function resolveStep(p){ var toks=p.split('.'); var arr=steps, node=null, i=0; while(i<toks.length){ var idx=+toks[i]; node=arr[idx]; if(i+1>=toks.length) return node; arr=node[toks[i+1]]; i+=2; } return node; }
+
+    function fieldBody(st, sp) {
+        var d = CAN_EDIT?'':'disabled';
+        if (st.type==='email') return '<div class="mt-3 space-y-2">' +
+            '<input data-path="'+sp+'" data-f="subject" value="'+esc(st.subject)+'" placeholder="Subject line" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" '+d+'>' +
+            '<textarea data-path="'+sp+'" data-f="html" rows="3" placeholder="Email HTML — {{name}} personalises" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-xs font-mono" '+d+'>'+esc(st.html)+'</textarea></div>';
+        if (st.type==='wait') return '<div class="mt-3 flex items-center gap-2">' +
+            '<input data-path="'+sp+'" data-f="value" type="number" min="1" value="'+(st.value||1)+'" class="w-20 border border-stone-200 rounded-lg px-3 py-2 text-sm" '+d+'>' +
+            '<select data-path="'+sp+'" data-f="unit" class="border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white" '+d+'>'+['minutes','hours','days'].map(function(u){return '<option value="'+u+'"'+((st.unit||'hours')===u?' selected':'')+'>'+u+'</option>';}).join('')+'</select><span class="text-sm text-stone-400">before the next step</span></div>';
+        if (st.type==='listadd'){ var o=LISTS.map(function(l){return '<option value="'+l.id+'"'+(st.listId==l.id?' selected':'')+'>'+esc(l.name)+'</option>';}).join('');
+            return '<div class="mt-3"><select data-path="'+sp+'" data-f="listId" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white" '+d+'><option value="">Choose a list…</option>'+o+'</select></div>'; }
+        if (st.type==='listremove') return '<p class="mt-2 text-xs text-stone-400">The contact is removed from their current list.</p>';
+        if (st.type==='exit') return '<p class="mt-2 text-xs text-stone-400">The workflow ends here.</p>';
+        if (st.type==='branch') return '<div class="mt-3 flex items-center gap-2 flex-wrap text-sm text-stone-600">If the contact ' +
+            '<select data-path="'+sp+'" data-f="condition" class="border border-stone-200 rounded-lg px-2 py-1.5 text-sm bg-white" '+d+'>'+
+            [['opened','opened a previous email'],['clicked','clicked a link'],['subscribed','is still subscribed']].map(function(c){return '<option value="'+c[0]+'"'+((st.condition||'opened')===c[0]?' selected':'')+'>'+c[1]+'</option>';}).join('')+'</select></div>';
+        return '';
+    }
+
+    function addMenu(listPath) {
+        var bar = document.createElement('div'); bar.className = 'flex flex-wrap gap-1.5 pt-1';
+        [['email','+ Email'],['wait','+ Wait'],['branch','+ Branch'],['listadd','+ List'],['exit','+ Exit']].forEach(function(t){
+            var b=document.createElement('button'); b.className='text-[11px] font-semibold text-stone-500 border border-dashed border-stone-300 rounded-full px-2.5 py-1 hover:border-orange-400 hover:text-orange-600';
+            b.textContent=t[1]; b.setAttribute('data-addto',listPath); b.setAttribute('data-addtype',t[0]); bar.appendChild(b);
+        });
+        return bar;
+    }
+
+    function renderList(listPath, host) {
+        var list = resolveList(listPath);
+        list.forEach(function (st, i) {
+            var sp = listPath ? listPath+'.'+i : ''+i;
+            var m = META[st.type] || {label:st.type,icon:'•',badge:''};
+            var card = document.createElement('div');
+            card.className = 'bg-white border border-stone-200 rounded-xl shadow-sm p-4';
+            var ctrl = CAN_EDIT ? ('<div class="flex items-center gap-1 text-stone-400">' +
+                (i>0?'<button data-act="up" data-lp="'+listPath+'" data-i="'+i+'" class="hover:text-stone-700 px-1">↑</button>':'') +
+                (i<list.length-1?'<button data-act="down" data-lp="'+listPath+'" data-i="'+i+'" class="hover:text-stone-700 px-1">↓</button>':'') +
+                '<button data-act="del" data-lp="'+listPath+'" data-i="'+i+'" class="hover:text-rose-600 px-1">✕</button></div>') : '';
+            card.innerHTML = '<div class="flex items-center justify-between"><div class="flex items-center gap-2.5"><span class="text-lg">'+m.icon+'</span>' +
+                '<span class="font-semibold text-sm text-stone-800">'+m.label+'</span>'+(m.badge?'<span class="text-[10px] font-semibold text-stone-400 bg-stone-100 px-1.5 py-0.5 rounded-full">'+m.badge+'</span>':'')+'</div>'+ctrl+'</div>' + fieldBody(st, sp);
+            host.appendChild(card);
+
+            if (st.type === 'branch') {
+                var wrap = document.createElement('div'); wrap.className = 'grid sm:grid-cols-2 gap-3 mt-3';
+                ['yes','no'].forEach(function (side) {
+                    if (!st[side]) st[side] = [];
+                    var col = document.createElement('div'); col.className = 'rounded-xl border p-3 ' + (side==='yes'?'border-emerald-200 bg-emerald-50/40':'border-rose-200 bg-rose-50/40');
+                    col.innerHTML = '<p class="text-[11px] font-bold '+(side==='yes'?'text-emerald-600':'text-rose-500')+'">'+(side==='yes'?'✓ YES':'✗ NO')+'</p>';
+                    var sub = document.createElement('div'); sub.className='mt-2 space-y-2'; col.appendChild(sub);
+                    renderList(sp+'.'+side, sub);
+                    if (CAN_EDIT) col.appendChild(addMenu(sp+'.'+side));
+                    wrap.appendChild(col);
+                });
+                host.appendChild(wrap);
+            }
+            if (i < list.length - 1) { var c=document.createElement('div'); c.className='conn'; host.appendChild(c); }
+        });
+    }
+
+    function render() {
+        var host = document.getElementById('steps'); host.innerHTML = '';
+        renderList('', host);
+        var hint = document.getElementById('empty-hint'); if (hint) hint.classList.toggle('hidden', steps.length > 0);
+    }
+
+    var root = document.getElementById('steps');
+    root.addEventListener('input', function (e) {
+        var p = e.target.getAttribute('data-path'); if (p==null) return;
+        var st = resolveStep(p), f = e.target.getAttribute('data-f');
+        st[f] = (e.target.type === 'number') ? (+e.target.value||1) : e.target.value; dirty();
+    });
+    root.addEventListener('change', function (e) {
+        var p = e.target.getAttribute('data-path'); if (p==null) return;
+        resolveStep(p)[e.target.getAttribute('data-f')] = e.target.value; dirty();
+    });
+    root.addEventListener('click', function (e) {
+        var act = e.target.getAttribute('data-act');
+        if (act) {
+            var list = resolveList(e.target.getAttribute('data-lp')), i = +e.target.getAttribute('data-i');
+            if (act==='del') list.splice(i,1);
+            if (act==='up' && i>0){ var t=list[i-1]; list[i-1]=list[i]; list[i]=t; }
+            if (act==='down' && i<list.length-1){ var t2=list[i+1]; list[i+1]=list[i]; list[i]=t2; }
+            render(); dirty(); return;
+        }
+        var addto = e.target.getAttribute('data-addto');
+        if (addto != null) { resolveList(addto).push(makeStep(e.target.getAttribute('data-addtype'))); render(); dirty(); }
+    });
+
+    if (CAN_EDIT) {
+        document.querySelectorAll('.add-root').forEach(function (b) {
+            b.addEventListener('click', function () { steps.push(makeStep(b.getAttribute('data-type'))); render(); dirty(); window.scrollTo(0, document.body.scrollHeight); });
+        });
+        document.getElementById('a-name').addEventListener('input', dirty);
+        document.getElementById('a-trigger').addEventListener('change', dirty);
+        document.getElementById('save-btn').addEventListener('click', function(){ save(false); });
+        document.getElementById('publish-btn').addEventListener('click', function(){ save(true); });
+    }
+
+    var isDirty=false;
+    function dirty(){ isDirty=true; var h=document.getElementById('save-hint'); if(h) h.textContent='Unsaved changes'; }
+    function triggerChanged(){
+        var t=document.getElementById('a-trigger').value;
+        document.getElementById('cfg-date').classList.toggle('hidden', t!=='date');
+        document.getElementById('cfg-segment').classList.toggle('hidden', t!=='segment');
+        dirty();
+    }
+    window.triggerChanged=triggerChanged;
+    function save(thenPublish){
+        var body=new URLSearchParams();
+        body.append('__RequestVerificationToken',token); body.append('id',A_ID);
+        body.append('name',document.getElementById('a-name').value);
+        body.append('triggerType',document.getElementById('a-trigger').value);
+        var df=document.getElementById('a-datefield'); if(df) body.append('dateField',df.value);
+        var dof=document.getElementById('a-dateoffset'); if(dof) body.append('dateOffsetDays',dof.value||'0');
+        var sg=document.getElementById('a-segment'); if(sg) body.append('segmentId',sg.value);
+        body.append('stepsJson',JSON.stringify(steps));
+        var h=document.getElementById('save-hint'); if(h) h.textContent='Saving…';
+        fetch('/automations/save',{method:'POST',body:body}).then(function(r){return r.ok?r.json():Promise.reject();})
+            .then(function(){ isDirty=false; if(h) h.textContent='Saved ✓'; setTimeout(function(){ if(h&&!isDirty) h.textContent=''; },2000); if(thenPublish) document.getElementById('publish-form').submit(); })
+            .catch(function(){ if(h) h.textContent='Save failed'; });
+    }
+
+    render();
+})();
+</script>
+</body></html>

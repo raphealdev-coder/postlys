@@ -1,0 +1,16 @@
+# Build output
+bin/
+obj/
+
+# Local SQLite database (contains test data + the seeded admin credentials)
+*.db
+*.db-shm
+*.db-wal
+
+# Local runtime data (pickup emails, uploads)
+App_Data/
+
+# Logs & scratch files
+*.log
+j.txt
+l.html

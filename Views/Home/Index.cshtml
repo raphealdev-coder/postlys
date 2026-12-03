@@ -1,0 +1,185 @@
+@using MailFlows.Models
+@{ ViewData["Title"] = null; }
+
+<!-- Hero -->
+<section class="relative overflow-hidden">
+    <div class="absolute inset-0 -z-10 overflow-hidden">
+        <div class="absolute -top-28 left-[10%] w-[520px] h-[520px] rounded-full blur-3xl opacity-25" style="background:radial-gradient(circle,#fdba74,transparent 60%)"></div>
+        <div class="absolute top-10 right-[22%] w-[420px] h-[420px] rounded-full blur-3xl opacity-20" style="background:radial-gradient(circle,#fb923c,transparent 60%)"></div>
+    </div>
+    <!-- warm right-edge stripes (loops-style) -->
+    <div class="hidden lg:block absolute top-0 right-0 h-full z-10 pointer-events-none" aria-hidden="true">
+        <div class="flex h-full">
+            <div class="w-2.5 h-full" style="background:#fcd34d"></div>
+            <div class="w-2.5 h-full" style="background:#fb923c"></div>
+            <div class="w-2.5 h-full" style="background:#ea580c"></div>
+            <div class="w-2.5 h-full" style="background:#9a3412"></div>
+        </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-5 pt-16 pb-12 grid lg:grid-cols-2 gap-12 items-center">
+        <div>
+            <a href="/features" class="fade-up inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full border border-stone-200 bg-white/70 backdrop-blur text-stone-600 hover:border-stone-300 transition">
+                <span class="grad-text font-bold">New</span> Automations &amp; broadcasts <span class="text-stone-400">→</span>
+            </a>
+            <h1 class="fade-up mt-6 text-5xl sm:text-[64px] font-semibold tracking-tight leading-[1.02] text-balance" style="animation-delay:.05s">
+                One platform for <span class="grad-text">every email</span>
+            </h1>
+            <p class="fade-up mt-6 max-w-lg text-lg text-stone-600 leading-relaxed" style="animation-delay:.12s">
+                Postlys is the email platform for modern teams and stores. Send
+                <a href="/features" class="link-underline">marketing</a>,
+                <a href="/features" class="link-underline">lifecycle</a> and
+                <a href="/guides" class="link-underline">transactional</a>
+                email from one place — from first signup to scale.
+            </p>
+            <div class="fade-up mt-8 flex flex-col sm:flex-row items-start sm:items-center gap-3" style="animation-delay:.18s">
+                <a href="/account/register" class="btn-dark font-semibold px-6 py-3.5 rounded-full w-full sm:w-auto text-center">Start for free</a>
+                <a href="/pricing" class="font-semibold px-6 py-3.5 rounded-full border border-stone-300 hover:bg-white transition w-full sm:w-auto text-center">Book a demo</a>
+            </div>
+            <p class="fade-up mt-4 text-xs text-stone-400" style="animation-delay:.2s">Free forever · 2,000 sends/mo · no card required</p>
+        </div>
+
+    <!-- App screenshot mock -->
+    <div class="fade-up" style="animation-delay:.24s">
+        <div class="card overflow-hidden">
+            <div class="h-10 bg-stone-50 border-b border-stone-100 flex items-center gap-1.5 px-4">
+                <span class="w-3 h-3 rounded-full bg-rose-300"></span><span class="w-3 h-3 rounded-full bg-amber-300"></span><span class="w-3 h-3 rounded-full bg-emerald-300"></span>
+                <span class="ml-3 text-xs text-stone-400">app.postlys.com/campaigns</span>
+            </div>
+            <div class="grid grid-cols-12 min-h-[340px]">
+                <!-- sidebar -->
+                <div class="hidden sm:flex col-span-4 lg:col-span-3 border-r border-stone-100 p-3 flex-col gap-1 bg-white">
+                    <div class="flex items-center gap-2 px-2 py-2 font-extrabold text-sm"><span class="grad w-6 h-6 rounded-md inline-flex items-center justify-center text-white text-[11px]">✦</span>Postlys</div>
+                    <div class="mt-2 px-3 py-2 rounded-lg bg-orange-50 text-orange-700 text-xs font-semibold flex items-center gap-2">@Icons.Svg("chart","w-4 h-4") Overview</div>
+                    <div class="px-3 py-2 rounded-lg text-stone-500 text-xs font-semibold flex items-center gap-2">@Icons.Svg("users","w-4 h-4") Contacts</div>
+                    <div class="px-3 py-2 rounded-lg text-stone-500 text-xs font-semibold flex items-center gap-2">@Icons.Svg("filter","w-4 h-4") Segments</div>
+                    <div class="px-3 py-2 rounded-lg text-stone-500 text-xs font-semibold flex items-center gap-2">@Icons.Svg("inbox","w-4 h-4") Forms</div>
+                    <div class="px-3 py-2 rounded-lg text-stone-500 text-xs font-semibold flex items-center gap-2">@Icons.Svg("mail","w-4 h-4") Campaigns</div>
+                    <div class="px-3 py-2 rounded-lg text-stone-500 text-xs font-semibold flex items-center gap-2">@Icons.Svg("shuffle","w-4 h-4") Automations</div>
+                </div>
+                <!-- main -->
+                <div class="col-span-12 sm:col-span-9 p-5 bg-gradient-to-b from-white to-stone-50/60">
+                    <div class="grid grid-cols-4 gap-3">
+                        <div class="rounded-xl border border-stone-100 p-3 bg-white"><p class="text-[11px] text-stone-400">Subscribers</p><p class="text-lg font-extrabold">12,480</p><p class="text-[11px] text-emerald-600 font-semibold">▲ 6.2%</p></div>
+                        <div class="rounded-xl border border-stone-100 p-3 bg-white"><p class="text-[11px] text-stone-400">Open rate</p><p class="text-lg font-extrabold">41.3%</p></div>
+                        <div class="rounded-xl border border-stone-100 p-3 bg-white"><p class="text-[11px] text-stone-400">Clicks</p><p class="text-lg font-extrabold">9.1%</p></div>
+                        <div class="rounded-xl border border-stone-100 p-3 bg-white"><p class="text-[11px] text-stone-400">Delivered</p><p class="text-lg font-extrabold">99.8%</p></div>
+                    </div>
+                    <div class="mt-3 rounded-xl border border-stone-100 bg-white p-4">
+                        <div class="flex items-center justify-between text-sm"><span class="font-semibold">Campaigns</span><span class="text-xs grad text-white px-2.5 py-1 rounded-lg font-semibold">+ New</span></div>
+                        <div class="mt-3 space-y-2 text-xs">
+                            @foreach (var c in new[]{("November broadcast","Sent","bg-emerald-50 text-emerald-700"),("Welcome series","Sending","bg-amber-50 text-amber-700"),("Black Friday teaser","Draft","bg-stone-100 text-stone-600")})
+                            {
+                                <div class="flex items-center justify-between border-t border-stone-50 pt-2">
+                                    <span class="font-medium text-stone-700">@c.Item1</span>
+                                    <span class="px-2 py-0.5 rounded-full @c.Item3 font-semibold">@c.Item2</span>
+                                </div>
+                            }
+                        </div>
+                        <div class="mt-4 h-16 flex items-end gap-1">
+                            @foreach (var h in new[]{38,52,46,66,60,82,74,90,86,100,72,64,78,58}) { <div class="flex-1 rounded-t grad" style="height:@(h)%;opacity:.8"></div> }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+</section>
+
+<!-- Logo cloud -->
+<section class="max-w-6xl mx-auto px-5 py-14">
+    <p class="text-center eyebrow text-stone-400">Connects with the tools you already use</p>
+    <div class="mt-7 flex flex-wrap items-center justify-center gap-x-9 gap-y-5">
+        @foreach (var l in new[] {
+            ("wordpress","WordPress"), ("woocommerce","WooCommerce"), ("shopify","Shopify"),
+            ("stripe","Stripe"), ("supabase","Supabase"), ("zapier","Zapier"),
+            ("framer","Framer"), ("webflow","Webflow"), ("clerk","Clerk"), ("auth0","Auth0"),
+        })
+        {
+            <span class="flex items-center gap-2 text-stone-500 font-bold tracking-tight opacity-70 grayscale hover:grayscale-0 hover:opacity-100 transition">
+                <img src="@MailFlows.Models.Brand.Logo(l.Item1)" alt="@l.Item2" class="w-5 h-5" /> @l.Item2
+            </span>
+        }
+    </div>
+</section>
+
+<!-- Stats band -->
+<section class="max-w-6xl mx-auto px-5 py-6">
+    <div class="card grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-stone-100 text-center">
+        @foreach (var s in new[]{("2M+","emails delivered"),("99.8%","average deliverability"),("8+","platform integrations"),("< 5 min","to first send")})
+        {
+            <div class="p-7"><p class="text-3xl font-extrabold grad-text">@s.Item1</p><p class="mt-1 text-sm text-stone-500">@s.Item2</p></div>
+        }
+    </div>
+</section>
+
+<!-- Feature trio -->
+<section class="max-w-6xl mx-auto px-5 py-16">
+    <div class="max-w-2xl">
+        <p class="eyebrow grad-text">Why Postlys</p>
+        <h2 class="mt-3 text-4xl font-extrabold tracking-tight text-balance">Everything to turn subscribers into customers</h2>
+    </div>
+    <div class="mt-12 grid md:grid-cols-3 gap-5">
+        @foreach (var f in new[] {
+            ("blocks","Drag-and-drop editor","Build emails from blocks — headings, images, buttons — and start from a ready-made template. No HTML required.","/email-editor"),
+            ("inbox","Signup forms &amp; pages","Grow your list with hosted landing pages and embeddable forms. New subscribers flow straight into your lists and automations.","/signup-forms"),
+            ("filter","Segments &amp; custom fields","Tag contacts with any field, then target the exact right people — by activity, signup date or anything you track.","/segmentation"),
+            ("shuffle","Automations","Welcome series, win-backs and more with a visual builder — branches, waits and triggers that run themselves.","/workflows"),
+            ("shield","Deliverability &amp; compliance","Every email carries a one-click unsubscribe and your address. Suppression keeps opt-outs and bounces handled for you.","/deliverability"),
+            ("plug","One-line API","WordPress, Shopify or a custom app — push contacts and send transactional email with a single call and your key.","/email-api"),
+        })
+        {
+            <a href="@f.Item4" class="card p-7 hover:-translate-y-1 transition duration-200 block">
+                <div class="w-11 h-11 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(f.Item1)</div>
+                <h3 class="mt-5 font-bold text-lg">@Html.Raw(f.Item2)</h3>
+                <p class="mt-2 text-stone-600 text-sm leading-relaxed">@f.Item3</p>
+            </a>
+        }
+    </div>
+    <div class="mt-8"><a href="/features" class="font-semibold grad-text">See all features →</a></div>
+</section>
+
+<!-- Dark integration spotlight -->
+<section class="bg-[#2a130c] text-white">
+    <div class="max-w-6xl mx-auto px-5 py-20 grid lg:grid-cols-2 gap-10 items-center">
+        <div>
+            <p class="eyebrow text-amber-300">One API, any platform</p>
+            <h2 class="mt-3 text-4xl font-extrabold tracking-tight text-balance">Plug Postlys into your site in one line</h2>
+            <p class="mt-4 text-stone-300 leading-relaxed">WordPress, WooCommerce, Shopify or a custom app — every platform pushes subscribers the same way: one POST with your API key. No SDK, no lock-in.</p>
+            <a href="/integrations" class="mt-7 inline-block bg-white text-orange-700 font-semibold px-5 py-2.5 rounded-xl hover:shadow-lg transition">Browse integrations →</a>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+            <pre class="text-[13px] leading-relaxed text-orange-100 font-mono overflow-x-auto"><span class="text-stone-500"># add a subscriber from anywhere</span>
+curl app.postlys.com/api/v1/contacts \
+  -H <span class="text-emerald-300">"X-Api-Key: pl_live_xxx"</span> \
+  -d email=jane@@example.com \
+  -d name=<span class="text-amber-200">"Jane"</span> \
+  -d list=<span class="text-amber-200">"Customers"</span>
+
+<span class="text-stone-500">→ 200 { "ok": true }</span></pre>
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials -->
+<section class="max-w-6xl mx-auto px-5 py-20">
+    <div class="text-center max-w-xl mx-auto"><p class="eyebrow grad-text">Loved by senders</p><h2 class="mt-3 text-3xl font-extrabold tracking-tight">Teams switch and never look back</h2></div>
+    <div class="mt-10 grid md:grid-cols-3 gap-5">
+        @foreach (var t in new[] {
+            ("We moved our whole store's email to Postlys in an afternoon. One API key and every new customer just shows up.","Sofia M.","Head of Growth, Brightline Goods","S"),
+            ("Finally an email tool that doesn't fight me. I wrote a campaign and sent it in five minutes flat.","Amara O.","Founder, Lagos Candle Co.","A"),
+            ("The WordPress snippet took two minutes. Our list has been growing on autopilot since.","Daniel K.","Marketer, Northside Apparel","D"),
+        })
+        {
+            <div class="card p-6">
+                <div class="text-amber-400 text-sm">★★★★★</div>
+                <p class="mt-3 text-stone-700 leading-relaxed text-[15px]">“@t.Item1”</p>
+                <div class="mt-5 flex items-center gap-3">
+                    <span class="w-9 h-9 rounded-full grad inline-flex items-center justify-center text-white text-sm font-bold">@t.Item4</span>
+                    <span class="text-sm text-stone-500"><b class="text-stone-800">@t.Item2</b><br>@t.Item3</span>
+                </div>
+            </div>
+        }
+    </div>
+</section>

@@ -1,0 +1,69 @@
+@using MailFlows.Models
+@model ProductPage
+
+<!-- 1 · First send -->
+<section class="max-w-6xl mx-auto px-5 py-10 grid lg:grid-cols-2 gap-12 items-center">
+    <div>
+        <span class="inline-flex items-center gap-2 text-xs font-bold text-orange-700 bg-orange-50 px-2.5 py-1 rounded-full">YOUR FIRST SEND</span>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight">One call, message delivered</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">No second integration. The same key that grows your list sends receipts and resets.</p>
+        <div class="mt-5 rounded-lg bg-stone-900 text-stone-100 font-mono text-xs px-4 py-3 flex items-center justify-between">
+            <span><span class="text-emerald-400">$</span> export POSTLYS_KEY=pl_live_xxx</span>
+            <span class="text-stone-500">copy</span>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-2">
+            @foreach (var k in new[]{ "dotnet","nodejs","php","python" })
+            { <span class="w-9 h-9 rounded-lg bg-white border border-stone-200 inline-flex items-center justify-center"><img src="@Brand.Logo(k)" alt="" class="w-5 h-5"/></span> }
+        </div>
+    </div>
+    <div class="rounded-2xl bg-[#2a130c] p-6">
+        <div class="flex gap-1.5 mb-4"><span class="w-3 h-3 rounded-full bg-rose-300/70"></span><span class="w-3 h-3 rounded-full bg-amber-300/70"></span><span class="w-3 h-3 rounded-full bg-emerald-300/70"></span></div>
+        <pre class="text-[13px] leading-relaxed text-orange-100 font-mono overflow-x-auto whitespace-pre">POST /api/v1/send
+X-Api-Key: pl_live_xxx
+
+{ "to": "jane@acme.com",
+  "subject": "Your receipt #10432",
+  "html": "<p>Thanks, {{name}}!</p>",
+  "variables": { "name": "Jane" } }
+
+→ 200 { "ok": true, "id": 90321 }</pre>
+    </div>
+</section>
+
+<!-- 2 · Authenticate & monitor — horizontal flow -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <div class="max-w-xl"><p class="eyebrow grad-text">Authenticate &amp; monitor</p>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight">Signed, sent, and in the inbox</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">Your domain is authenticated with SPF &amp; DKIM, so mailbox providers trust every message — and each send is logged.</p></div>
+    <div class="mt-8 card p-8">
+        <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3 md:gap-0">
+            @{
+                var flow = new[] { ("terminal","Your app","POST /send"), ("send","Postlys","signs + paces"), ("globe","Your domain","SPF · DKIM"), ("inbox","Inbox","delivered") };
+            }
+            @for (var i = 0; i < flow.Length; i++)
+            {
+                <div class="flex-1 rounded-xl border border-stone-200 bg-white px-4 py-4 text-center">
+                    <span class="w-10 h-10 mx-auto rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(flow[i].Item1)</span>
+                    <p class="mt-2 font-semibold text-sm">@flow[i].Item2</p><p class="text-xs text-stone-400">@flow[i].Item3</p>
+                </div>
+                @if (i < flow.Length - 1) { <div class="hidden md:flex items-center px-1 text-stone-300">→</div><div class="md:hidden h-5 w-px bg-stone-300 mx-auto"></div> }
+            }
+        </div>
+    </div>
+</section>
+
+<!-- 3 · Account messages grid -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <h2 class="text-2xl font-semibold tracking-tight">Every account message</h2>
+    <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @foreach (var m in new[]{ ("key","Verification","Confirm an email in a click."),("shield","Password resets","Secure, time-boxed links."),("file","Receipts","Itemised, with your branding."),("inbox","Notifications","Alerts the moment they matter.") })
+        { <div class="card p-5"><div class="w-10 h-10 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(m.Item1)</div><p class="mt-3 font-bold text-sm">@m.Item2</p><p class="mt-1 text-xs text-stone-500 leading-relaxed">@m.Item3</p></div> }
+    </div>
+</section>
+
+@await Html.PartialAsync("Product/_Faq", new[] {
+    ("Is transactional separate from marketing?", "No — one key, one platform. The same account sends both, so you integrate once."),
+    ("How fast are sends?", "Transactional mail is sent immediately through your relay, with retries on transient failures."),
+    ("Can I use my own SMTP?", "Yes. The platform relay is configured once by the admin; every workspace delivers through it."),
+    ("Do you support variables?", "Pass a variables object and reference them in your HTML with {{name}}-style tags."),
+})

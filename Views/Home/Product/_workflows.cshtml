@@ -1,0 +1,65 @@
+@using MailFlows.Models
+@model ProductPage
+
+<!-- Trigger diagram -->
+<section class="max-w-5xl mx-auto px-5 py-10">
+    <div class="max-w-xl"><p class="eyebrow grad-text">Start</p><h2 class="mt-3 text-3xl font-semibold tracking-tight">Pick what starts the flow</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">A signup, a tag, a product event — choose the moment and the rest runs itself.</p></div>
+    <div class="mt-8 card p-8 dotgrid">
+        <div class="w-64 mx-auto bg-white border-2 border-orange-300 rounded-xl px-4 py-3 flex items-center gap-3 shadow-sm"><span class="w-8 h-8 rounded-lg grad text-white inline-flex items-center justify-center">@Icons.Svg("zap","w-4 h-4")</span><span class="font-semibold text-sm">Trigger</span></div>
+        <div class="w-px h-6 bg-stone-300 mx-auto"></div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            @foreach (var t in new[]{ ("users","New contact"),("tag","Tag applied"),("rocket","Upgraded"),("clock","Went idle") })
+            { <div class="bg-white border border-stone-200 rounded-xl px-4 py-3 flex items-center gap-2.5"><span class="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 inline-flex items-center justify-center">@Icons.Svg(t.Item1,"w-4 h-4")</span><span class="text-sm font-semibold text-stone-700">@t.Item2</span></div> }
+        </div>
+    </div>
+</section>
+
+<!-- Canvas -->
+<section class="max-w-5xl mx-auto px-5 py-10">
+    <div class="max-w-xl"><p class="eyebrow grad-text">Build</p><h2 class="mt-3 text-3xl font-semibold tracking-tight">Send the right email at the right time</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">Lay out the path on a canvas — send, wait, branch — and it runs for every contact.</p></div>
+    <div class="mt-8 card p-8 dotgrid">
+        @{ var nodes = new[] { ("zap","Trigger","Contact added"), ("mail","Send","Welcome"), ("clock","Wait","2 days"), ("shuffle","Branch","Opened?"), ("mail","Send","Nudge"), ("flag","Exit","") }; }
+        @for (var i=0;i<nodes.Length;i++)
+        {
+            <div class="w-72 max-w-full mx-auto bg-white border border-stone-200 rounded-xl px-4 py-3 flex items-center gap-3 shadow-sm"><span class="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 inline-flex items-center justify-center shrink-0">@Icons.Svg(nodes[i].Item1,"w-4 h-4")</span><div><p class="font-semibold text-sm text-stone-800">@nodes[i].Item2</p>@if(!string.IsNullOrEmpty(nodes[i].Item3)){<p class="text-xs text-stone-400">@nodes[i].Item3</p>}</div></div>
+            @if (i<nodes.Length-1){<div class="w-px h-6 bg-stone-300 mx-auto"></div>}
+        }
+    </div>
+</section>
+
+<!-- A/B experiment -->
+<section class="max-w-5xl mx-auto px-5 py-10">
+    <div class="max-w-xl"><p class="eyebrow grad-text">Experiment</p><h2 class="mt-3 text-3xl font-semibold tracking-tight">Test a version, ship the winner</h2>
+        <p class="mt-3 text-stone-600 leading-relaxed">Split a step 50/50, measure clicks, and let Postlys send the winner to everyone else.</p></div>
+    <div class="mt-8 card p-8 dotgrid">
+        <div class="w-56 mx-auto bg-white border border-stone-200 rounded-xl px-4 py-3 text-center shadow-sm"><p class="font-semibold text-sm">Split 50 / 50</p></div>
+        <div class="grid grid-cols-2 gap-4 mt-6 max-w-lg mx-auto">
+            <div class="bg-white border border-stone-200 rounded-xl p-4 text-center">
+                <p class="text-xs font-bold text-stone-400">VARIANT A</p><p class="mt-1 text-sm font-semibold">"A gift inside ✨"</p>
+                <p class="mt-3 text-2xl font-extrabold tabular-nums">31%</p><p class="text-xs text-stone-400">click rate</p>
+            </div>
+            <div class="bg-white border-2 border-emerald-300 rounded-xl p-4 text-center relative">
+                <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">WINNER</span>
+                <p class="text-xs font-bold text-stone-400">VARIANT B</p><p class="mt-1 text-sm font-semibold">"Your 10% is waiting"</p>
+                <p class="mt-3 text-2xl font-extrabold grad-text tabular-nums">44%</p><p class="text-xs text-stone-400">click rate</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Build it -->
+<section class="max-w-6xl mx-auto px-5 py-10">
+    <h2 class="text-2xl font-semibold tracking-tight">Build it your way</h2>
+    <div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @foreach (var b in new[]{ ("shuffle","Visual builder","Drag nodes on a canvas."),("terminal","API","Define flows in code."),("plug","CLI","Script it from the terminal."),("sparkle","AI assistants","Let an agent wire it up.") })
+        { <div class="card p-5"><div class="w-10 h-10 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(b.Item1)</div><p class="mt-3 font-bold text-sm">@b.Item2</p><p class="mt-1 text-xs text-stone-500 leading-relaxed">@b.Item3</p></div> }
+    </div>
+</section>
+
+@await Html.PartialAsync("Product/_Faq", new[] {
+    ("Is the visual builder available now?", "Lifecycle triggers and sends ship today; the drag-and-drop canvas is rolling out — the API runs flows now."),
+    ("Can someone be in two flows?", "Yes, with re-entry rules you control, and exit conditions pull people out the moment they convert."),
+    ("How are A/B winners chosen?", "By the metric you pick (opens or clicks) over the test split, then the winner sends to the remaining audience."),
+})

@@ -1,0 +1,55 @@
+@using MailFlows.Models
+@{
+    var p = (ProductPage)ViewBag.Page;
+    ViewData["Title"] = p.NavLabel;
+    (string label, string href) sec = p.Slug switch
+    {
+        "marketing-email"     => ("See pricing", "/pricing"),
+        "product-email"       => ("Read the API", "/email-api"),
+        "transactional-email" => ("Read API docs", "/docs/api-reference"),
+        "agents"              => ("Quickstart", "/docs/quickstart"),
+        "workflows"           => ("Workflows API", "/email-api"),
+        "deliverability"      => ("Check your DNS", "/docs/sending-domain"),
+        "goals"               => ("Goals docs", "/docs"),
+        "email-editor"        => ("Browse guides", "/guides"),
+        "email-api"           => ("API reference", "/docs/api-reference"),
+        "segmentation"        => ("See pricing", "/pricing"),
+        "signup-forms"        => ("See pricing", "/pricing"),
+        _                      => ("Book a demo", "/pricing"),
+    };
+}
+
+<!-- Hero (shared skeleton, per-page copy) -->
+<section class="relative glow overflow-hidden">
+    <div class="hidden lg:block absolute top-0 right-0 h-full z-10 pointer-events-none" aria-hidden="true">
+        <div class="flex h-full opacity-80">
+            <div class="w-2 h-full" style="background:#fcd34d"></div>
+            <div class="w-2 h-full" style="background:#fb923c"></div>
+            <div class="w-2 h-full" style="background:#ea580c"></div>
+        </div>
+    </div>
+    <div class="max-w-4xl mx-auto px-5 pt-20 pb-10 text-center">
+        <p class="eyebrow grad-text fade-up">@p.Eyebrow</p>
+        <h1 class="fade-up mt-3 text-5xl sm:text-[60px] font-semibold tracking-tight leading-[1.03] text-balance" style="animation-delay:.05s">
+            @p.TitleLead <span class="grad-text">@p.TitleHi</span>
+        </h1>
+        <p class="fade-up mt-5 text-lg text-stone-600 max-w-xl mx-auto leading-relaxed" style="animation-delay:.1s">@p.Subtitle</p>
+        <div class="fade-up mt-8 flex flex-col sm:flex-row items-center justify-center gap-3" style="animation-delay:.16s">
+            <a href="/account/register" class="btn-dark font-semibold px-6 py-3 rounded-full w-full sm:w-auto text-center">Start for free</a>
+            <a href="@sec.href" class="font-semibold px-6 py-3 rounded-full border border-stone-300 hover:bg-white transition w-full sm:w-auto text-center">@sec.label</a>
+        </div>
+    </div>
+</section>
+
+@await Html.PartialAsync($"Product/_{p.Slug}", p)
+
+<!-- Cross-links -->
+<section class="max-w-6xl mx-auto px-5 py-12">
+    <p class="eyebrow grad-text">Explore the platform</p>
+    <div class="mt-4 flex flex-wrap gap-2.5">
+        @foreach (var o in ProductPages.All.Where(x => x.Slug != p.Slug))
+        {
+            <a href="/@o.Slug" class="flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-full border border-stone-200 bg-white hover:border-stone-300 transition">@Icons.Svg(o.Features[0].Icon,"w-4 h-4 text-stone-400") @o.NavLabel</a>
+        }
+    </div>
+</section>

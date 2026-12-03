@@ -1,0 +1,53 @@
+using MailFlows.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace MailFlows.Controllers;
+
+/// <summary>Public open/click endpoints hit by tracked emails. No auth — the token is the credential.</summary>
+[Route("t")]
+public class TrackingController : Controller
+{
+    private readonly AppDbContext _db;
+    private readonly MailFlows.Services.IWebhookDispatcher _webhooks;
+    public TrackingController(AppDbContext db, MailFlows.Services.IWebhookDispatcher webhooks) { _db = db; _webhooks = webhooks; }
+
+    // A 1×1 transparent GIF.
+    private static readonly byte[] Pixel =
+    {
+        0x47,0x49,0x46,0x38,0x39,0x61,0x01,0x00,0x01,0x00,0x80,0x00,0x00,0x00,0x00,0x00,
+        0xFF,0xFF,0xFF,0x21,0xF9,0x04,0x01,0x00,0x00,0x00,0x00,0x2C,0x00,0x00,0x00,0x00,
+        0x01,0x00,0x01,0x00,0x00,0x02,0x02,0x44,0x01,0x00,0x3B
+    };
+
+    [HttpGet("o/{token}")]
+    public async Task<IActionResult> Open(string token)
+    {
+        var log = await _db.SendLogs.FirstOrDefaultAsync(s => s.Token == token);
+        if (log != null && log.OpenedAt == null)
+        {
+            log.OpenedAt = DateTime.UtcNow; await _db.SaveChangesAsync();
+            await _webhooks.EnqueueAsync(log.TenantId, "email.opened", new { email = log.ToEmail, campaignId = log.CampaignId, automationId = log.AutomationId });
+        }
+        Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+        return File(Pixel, "image/gif");
+    }
+
+    [HttpGet("c/{token}")]
+    public async Task<IActionResult> Click(string token, string? u)
+    {
+        var log = await _db.SendLogs.FirstOrDefaultAsync(s => s.Token == token);
+        if (log != null)
+        {
+            var firstClick = log.ClickedAt == null;
+            log.ClickedAt ??= DateTime.UtcNow;
+            log.OpenedAt ??= DateTime.UtcNow;   // a click implies an open
+            await _db.SaveChangesAsync();
+            if (firstClick)
+                await _webhooks.EnqueueAsync(log.TenantId, "email.clicked", new { email = log.ToEmail, campaignId = log.CampaignId, automationId = log.AutomationId, url = u });
+        }
+        if (!string.IsNullOrWhiteSpace(u) && (u.StartsWith("http://") || u.StartsWith("https://")))
+            return Redirect(u);
+        return Redirect("/");
+    }
+}

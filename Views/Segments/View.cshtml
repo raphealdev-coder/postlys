@@ -1,0 +1,44 @@
+@model List<MailFlows.Data.Contact>
+@using MailFlows.Data
+@using MailFlows.Services
+@{
+    Layout = "_AppLayout";
+    var seg = (Segment)ViewBag.Segment;
+    var fields = (IEnumerable<ContactField>)ViewBag.Fields;
+}
+
+<div class="flex items-center justify-between flex-wrap gap-3">
+    <div>
+        <a href="/segments" class="text-xs text-stone-400 hover:text-stone-700">← Segments</a>
+        <h2 class="font-bold text-lg mt-1">@seg.Name <span class="text-sm font-normal text-stone-400">· @Model.Count match</span></h2>
+    </div>
+    <div class="flex gap-2">
+        <a href="/segments/edit/@seg.Id" class="px-4 py-2 rounded-lg border border-stone-200 text-sm font-semibold">Edit rules</a>
+        <a href="/campaigns/create" class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">Send a campaign →</a>
+    </div>
+</div>
+
+<div class="mt-5 rounded-xl bg-white border border-stone-100 overflow-hidden">
+    <table class="w-full text-sm">
+        <thead class="bg-stone-50 text-stone-500 text-xs"><tr>
+            <th class="text-left font-semibold px-4 py-2.5">Email</th>
+            <th class="text-left font-semibold px-4 py-2.5">Name</th>
+            @foreach (var f in fields) { <th class="text-left font-semibold px-4 py-2.5">@f.Label</th> }
+            <th class="text-left font-semibold px-4 py-2.5">Status</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            var attrs = ContactAttributes.Parse(c.AttributesJson);
+            <tr class="border-t border-stone-50">
+                <td class="px-4 py-2.5 font-medium">@c.Email</td>
+                <td class="px-4 py-2.5 text-stone-500">@c.Name</td>
+                @foreach (var f in fields) { <td class="px-4 py-2.5 text-stone-500">@(attrs.TryGetValue(f.Key, out var v) ? v : "")</td> }
+                <td class="px-4 py-2.5">@if (c.Subscribed) { <span class="text-xs text-emerald-600">subscribed</span> } else { <span class="text-xs text-rose-500">unsubscribed</span> }</td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td class="px-4 py-8 text-center text-stone-400" colspan="@(3 + fields.Count())">No contacts match these rules yet.</td></tr> }
+        </tbody>
+    </table>
+</div>
+@if (Model.Count >= 500) { <p class="mt-2 text-xs text-stone-400">Showing the first 500 matches.</p> }
