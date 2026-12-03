@@ -40,6 +40,7 @@ builder.Services.AddScoped<ISegmentService, SegmentService>();
 builder.Services.AddSingleton<IDnsVerifier, DohDnsVerifier>();
 builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
 builder.Services.AddScoped<IAiSubjects, AiSubjects>();
+builder.Services.AddScoped<IQuotaService, QuotaService>();
 builder.Services.AddHostedService<WebhookSender>();
 builder.Services.AddScoped<IAutomationEnroller, AutomationEnroller>();
 builder.Services.AddHostedService<AutomationRunner>();

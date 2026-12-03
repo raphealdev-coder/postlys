@@ -133,6 +133,7 @@ public class AutomationRunner : BackgroundService
         var tracker = scope.ServiceProvider.GetRequiredService<ILinkTracker>();
         var footer = scope.ServiceProvider.GetRequiredService<IComplianceFooter>();
         var suppress = scope.ServiceProvider.GetRequiredService<ISuppressions>();
+        var quota = scope.ServiceProvider.GetRequiredService<IQuotaService>();
         var now = DateTime.UtcNow;
 
         var due = await db.AutomationEnrollments
@@ -174,7 +175,7 @@ public class AutomationRunner : BackgroundService
                 if (type == "exit") { e.Status = "exited"; break; }
                 if (type == "email")
                 {
-                    await SendStepEmailAsync(db, email, tracker, footer, suppress, a, contact, Str(step, "subject"), Str(step, "html"), ct);
+                    await SendStepEmailAsync(db, email, tracker, footer, suppress, quota, a, contact, Str(step, "subject"), Str(step, "html"), ct);
                     var nx = Advance(steps, cursor); if (nx == null) { e.Status = "done"; break; } cursor = nx; continue;
                 }
                 if (type is "listadd" or "listremove")
@@ -205,14 +206,16 @@ public class AutomationRunner : BackgroundService
     }
 
     private async Task SendStepEmailAsync(AppDbContext db, IEmailSender email, ILinkTracker tracker,
-        IComplianceFooter footer, ISuppressions suppress,
+        IComplianceFooter footer, ISuppressions suppress, IQuotaService quota,
         Automation a, Contact contact, string subject, string html, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(subject) || !contact.Subscribed) return;
         if (await suppress.IsBlockedAsync(a.TenantId, contact.Email, marketing: true, ct)) return;   // opted out
+        var (_, _, remaining) = await quota.MonthAsync(a.TenantId, ct);
+        if (remaining <= 0) return;   // monthly send quota reached — skip (the step is consumed)
         var (token, tracked) = tracker.Prepare(Personalization.Apply(html, contact));
         var body = await footer.AppendAsync(tracked, a.TenantId, token, ct);   // compliance footer + unsubscribe link
-        var (ok, err) = await email.SendAsync(contact.Email, subject, body, null, null, footer.UnsubHeaders(token), ct);
+        var (ok, err) = await email.SendAsync(contact.Email, subject, body, null, null, footer.UnsubHeaders(token), a.TenantId, ct);
         db.SendLogs.Add(new SendLog { TenantId = a.TenantId, CampaignId = 0, AutomationId = a.Id, ToEmail = contact.Email, Ok = ok, Error = err, Token = token });
         if (ok) a.Sent += 1;
         await Task.Delay(60, ct); // gentle pacing

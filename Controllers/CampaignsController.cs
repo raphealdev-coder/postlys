@@ -11,7 +11,8 @@ public class CampaignsController : AppBaseController
     private readonly ICampaignSender _sender;
     private readonly IEmailSender _email;
     private readonly IAiSubjects _ai;
-    public CampaignsController(AppDbContext db, UserManager<ApplicationUser> users, ICampaignSender sender, IEmailSender email, IAiSubjects ai) : base(db, users) { _sender = sender; _email = email; _ai = ai; }
+    private readonly IQuotaService _quota;
+    public CampaignsController(AppDbContext db, UserManager<ApplicationUser> users, ICampaignSender sender, IEmailSender email, IAiSubjects ai, IQuotaService quota) : base(db, users) { _sender = sender; _email = email; _ai = ai; _quota = quota; }
 
     public async Task<IActionResult> Index()
     {
@@ -120,6 +121,12 @@ public class CampaignsController : AppBaseController
         var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
         if (c == null) return NotFound();
         if (c.Status == CampaignStatus.Sent) { TempData["Err"] = "Already sent."; return RedirectToAction(nameof(Index)); }
+        var (qSent, qLimit, qRemaining) = await _quota.MonthAsync(TenantId);
+        if (qRemaining <= 0)
+        {
+            TempData["Err"] = $"You've reached your monthly send limit ({qLimit:N0}). Upgrade your plan to send more.";
+            return RedirectToAction(nameof(Index));
+        }
         if (c.IsAbTest && !string.IsNullOrWhiteSpace(c.AbSubjectB))
         {
             await _sender.SendAbTestAsync(id);

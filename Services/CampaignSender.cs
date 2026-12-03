@@ -21,11 +21,12 @@ public class CampaignSender : ICampaignSender
     private readonly IComplianceFooter _footer;
     private readonly ISuppressions _suppress;
     private readonly ISegmentService _segments;
+    private readonly IQuotaService _quota;
     private readonly ILogger<CampaignSender> _log;
 
     public CampaignSender(AppDbContext db, IEmailSender email, ILinkTracker tracker,
-        IComplianceFooter footer, ISuppressions suppress, ISegmentService segments, ILogger<CampaignSender> log)
-    { _db = db; _email = email; _tracker = tracker; _footer = footer; _suppress = suppress; _segments = segments; _log = log; }
+        IComplianceFooter footer, ISuppressions suppress, ISegmentService segments, IQuotaService quota, ILogger<CampaignSender> log)
+    { _db = db; _email = email; _tracker = tracker; _footer = footer; _suppress = suppress; _segments = segments; _quota = quota; _log = log; }
 
     // ── Recipient resolution (segment or list, minus suppressed/unsubscribed) ────────
     private async Task<List<Contact>> RecipientsAsync(Campaign c, CancellationToken ct)
@@ -49,13 +50,21 @@ public class CampaignSender : ICampaignSender
     /// <summary>The actual send loop for a set of recipients with a given subject + optional A/B variant tag.</summary>
     private async Task<(int sent, int failed)> SendToAsync(Campaign c, IEnumerable<Contact> recipients, string subject, string? variant, CancellationToken ct)
     {
+        // Enforce the monthly send quota — only send up to what's left this month.
+        var (_, _, remaining) = await _quota.MonthAsync(c.TenantId, ct);
+        var list = recipients.ToList();
+        if (list.Count > remaining)
+        {
+            _log.LogWarning("Campaign {Id}: quota cap — {Remaining} of {Total} will send this month", c.Id, remaining, list.Count);
+            list = list.Take(remaining).ToList();
+        }
         int sent = 0, failed = 0;
-        foreach (var r in recipients)
+        foreach (var r in list)
         {
             var html = Personalization.Apply(c.BodyHtml, r);
             var (token, tracked) = _tracker.Prepare(html);
             var body = await _footer.AppendAsync(tracked, c.TenantId, token, ct);   // compliance footer + unsubscribe link
-            var (ok, err) = await _email.SendAsync(r.Email, subject, body, c.FromEmail, c.FromName, _footer.UnsubHeaders(token), ct);
+            var (ok, err) = await _email.SendAsync(r.Email, subject, body, c.FromEmail, c.FromName, _footer.UnsubHeaders(token), c.TenantId, ct);
             _db.SendLogs.Add(new SendLog { TenantId = c.TenantId, CampaignId = c.Id, ToEmail = r.Email, Ok = ok, Error = err, Token = token, Variant = variant });
             if (ok) sent++; else failed++;
             await Task.Delay(60, ct);   // gentle pacing on a shared relay

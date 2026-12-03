@@ -20,9 +20,10 @@ public class V1Controller : ControllerBase
     private readonly IAutomationEnroller _enroller;
     private readonly ISuppressions _suppress;
     private readonly IWebhookDispatcher _webhooks;
+    private readonly IQuotaService _quota;
     public V1Controller(AppDbContext db, ICampaignSender sender, IEmailSender email,
-        IAutomationEnroller enroller, ISuppressions suppress, IWebhookDispatcher webhooks)
-    { _db = db; _sender = sender; _email = email; _enroller = enroller; _suppress = suppress; _webhooks = webhooks; }
+        IAutomationEnroller enroller, ISuppressions suppress, IWebhookDispatcher webhooks, IQuotaService quota)
+    { _db = db; _sender = sender; _email = email; _enroller = enroller; _suppress = suppress; _webhooks = webhooks; _quota = quota; }
 
     private int TenantId => (int)HttpContext.Items["TenantId"]!;
     private static readonly System.Text.Json.JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
@@ -129,10 +130,13 @@ public class V1Controller : ControllerBase
         // Transactional is exempt from unsubscribes, but never send to a complained/bounced address.
         if (await _suppress.IsBlockedAsync(TenantId, to, marketing: false))
             return Ok(new { ok = false, suppressed = true, error = "Address is suppressed (bounce/complaint) and was not emailed." });
+        var (_, qLimit, qRemaining) = await _quota.MonthAsync(TenantId);
+        if (qRemaining <= 0)
+            return StatusCode(429, new { ok = false, error = $"Monthly send limit reached ({qLimit}). Upgrade your plan to send more." });
         html ??= "";
         if (vars != null) foreach (var kv in vars) html = html.Replace("{{" + kv.Key + "}}", kv.Value);
 
-        var (ok, err) = await _email.SendAsync(to, subject!, html, fromEmail, fromName);
+        var (ok, err) = await _email.SendAsync(to, subject!, html, fromEmail, fromName, null, TenantId);
         _db.SendLogs.Add(new SendLog { TenantId = TenantId, CampaignId = 0, ToEmail = to, Ok = ok, Error = err });
         await _db.SaveChangesAsync();
         return ok ? Ok(new { ok = true }) : StatusCode(502, new { ok = false, error = err });

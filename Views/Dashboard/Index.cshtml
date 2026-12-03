@@ -1,47 +1,123 @@
-@{ Layout = "_AppLayout"; }
-<div class="grid sm:grid-cols-4 gap-4">
-    @foreach (var s in new[] {
-        ("Subscribers", (object)ViewBag.Contacts, "👥"),
-        ("Lists", (object)ViewBag.Lists, "🗂️"),
-        ("Campaigns", (object)ViewBag.Campaigns, "✉️"),
-        ("Emails sent", (object)ViewBag.Sent, "🚀") })
-    {
-        <div class="rounded-xl bg-white border border-stone-100 p-5">
-            <div class="text-xl">@s.Item3</div>
-            <div class="mt-2 text-2xl font-extrabold">@s.Item2</div>
-            <div class="text-xs text-stone-400">@s.Item1</div>
-        </div>
-    }
+@using MailFlows.Data
+@{
+    Layout = "_AppLayout";
+    int subscribed = ViewBag.Subscribed, unsubscribed = ViewBag.Unsubscribed, contacts = ViewBag.Contacts;
+    long revMinor = ViewBag.RevenueMinor; string revCur = ViewBag.RevenueCurrency;
+    double openRate = ViewBag.OpenRate, clickRate = ViewBag.ClickRate, unsubRate = ViewBag.UnsubRate;
+    int delivered = ViewBag.Delivered; int? score = ViewBag.Score;
+    var labels = (string[])ViewBag.GrowthLabels; var values = (int[])ViewBag.GrowthValues; int newInWindow = ViewBag.NewInWindow;
+    var activeCamps = (IEnumerable<Campaign>)ViewBag.ActiveCampaigns;
+    var activeAutos = (IEnumerable<Automation>)ViewBag.ActiveAutomations;
+    int sentThisMonth = ViewBag.SentThisMonth, sendLimit = ViewBag.SendLimit; string plan = ViewBag.Plan;
+    var sym = new Dictionary<string, string> { ["USD"] = "$", ["EUR"] = "€", ["GBP"] = "£", ["NGN"] = "₦" };
+    string Money(long m, string c) => (sym.TryGetValue(c, out var sg) ? sg : "") + (m / 100m).ToString("N2") + (sym.ContainsKey(c) ? "" : " " + c);
+    int quotaPct = sendLimit > 0 ? Math.Min(100, (int)Math.Round(100.0 * sentThisMonth / sendLimit)) : 0;
+    // growth chart geometry
+    int W = 600, H = 170; int max = Math.Max(1, values.DefaultIfEmpty(0).Max());
+    string X(int i) => (values.Length <= 1 ? 0 : (double)i / (values.Length - 1) * W).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    string Y(int v) => (H - (double)v / max * (H - 10)).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    var line = string.Join(" ", values.Select((v, i) => $"{X(i)},{Y(v)}"));
+    var area = values.Length > 0 ? $"M0,{H} L{line} L{X(values.Length - 1)},{H} Z" : "";
+    string scoreLabel = score == null ? "No data yet" : score >= 67 ? "Good" : score >= 34 ? "Fair" : "Needs work";
+    string scoreColor = score == null ? "bg-stone-100 text-stone-500" : score >= 67 ? "bg-emerald-50 text-emerald-700" : score >= 34 ? "bg-amber-50 text-amber-700" : "bg-rose-50 text-rose-700";
+}
+
+<!-- Quota meter -->
+<div class="flex justify-end -mt-2 mb-4">
+    <div class="text-right">
+        <p class="text-[11px] text-stone-400">@sentThisMonth.ToString("N0") of @sendLimit.ToString("N0") emails this month · @plan</p>
+        <div class="mt-1 w-56 h-1.5 rounded-full bg-stone-100 overflow-hidden"><div class="h-full @(quotaPct >= 90 ? "bg-rose-500" : "grad")" style="width:@(quotaPct)%"></div></div>
+    </div>
 </div>
 
-<div class="mt-6 grid md:grid-cols-3 gap-6">
-    <div class="md:col-span-2 rounded-xl bg-white border border-stone-100 p-6">
-        <div class="flex items-center justify-between">
-            <h2 class="font-bold">Recent campaigns</h2>
-            <a href="/campaigns/create" class="text-sm font-semibold grad text-white px-3 py-1.5 rounded-lg">+ New campaign</a>
+<div class="grid lg:grid-cols-3 gap-5">
+    <!-- Revenue + contacts -->
+    <div class="lg:col-span-2 rounded-xl bg-white border border-stone-100 p-6">
+        <div class="grid sm:grid-cols-2 gap-6">
+            <div>
+                <p class="text-sm text-stone-400">Revenue from Postlys</p>
+                <p class="mt-1 text-3xl font-extrabold">@Money(revMinor, revCur)</p>
+                <a href="/revenue" class="text-xs font-semibold text-orange-600 hover:text-orange-800">View revenue →</a>
+            </div>
+            <div class="sm:border-l sm:border-stone-100 sm:pl-6">
+                <p class="text-sm text-stone-400">Contacts</p>
+                <p class="mt-1 text-3xl font-extrabold">@contacts.ToString("N0")</p>
+                <p class="mt-1 text-xs"><span class="text-emerald-600 font-semibold">● @subscribed.ToString("N0") subscribed</span> <span class="text-rose-500 font-semibold ml-2">● @unsubscribed.ToString("N0") unsubscribed</span></p>
+            </div>
         </div>
-        @if (((IEnumerable<MailFlows.Data.Campaign>)ViewBag.Recent).Any())
-        {
-            <table class="mt-4 w-full text-sm">
-                <tbody>
-                @foreach (var c in (IEnumerable<MailFlows.Data.Campaign>)ViewBag.Recent)
-                {
-                    <tr class="border-t border-stone-50">
-                        <td class="py-2.5 font-medium">@c.Name</td>
-                        <td class="py-2.5 text-stone-500">@c.Subject</td>
-                        <td class="py-2.5 text-right"><span class="text-xs px-2 py-1 rounded-full @(c.Status == MailFlows.Data.CampaignStatus.Sent ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-600")">@c.Status</span></td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        }
-        else { <p class="mt-4 text-sm text-stone-400">No campaigns yet. <a href="/campaigns/create" class="text-orange-600 font-semibold">Create your first →</a></p> }
     </div>
 
-    <div class="rounded-xl grad text-white p-6">
-        <h2 class="font-bold">Connect your site</h2>
-        <p class="mt-1 text-sm text-orange-100">Push subscribers from WordPress, your store, or any app with this key.</p>
-        <div class="mt-4 bg-black/20 rounded-lg px-3 py-2 font-mono text-xs break-all">@(ViewBag.ApiKey ?? "—")</div>
-        <a href="/connect" class="mt-4 inline-block bg-white text-orange-700 text-sm font-semibold px-3 py-1.5 rounded-lg">Integration guide →</a>
+    <!-- Deliverability -->
+    <div class="rounded-xl bg-white border border-stone-100 p-5">
+        <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm">Deliverability</h2>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full @scoreColor">@(score != null ? score + "% · " : "")@scoreLabel</span>
+        </div>
+        <p class="text-[11px] text-stone-400 mt-0.5">Last 30 days · @delivered.ToString("N0") sends</p>
+        <table class="mt-3 w-full text-sm">
+            <tbody>
+            @{
+                (string, string, double, string, bool)[] rows = {
+                    ("Open", "≥ 20%", openRate, "%", openRate >= 20),
+                    ("Click", "≥ 1.2%", clickRate, "%", clickRate >= 1.2),
+                    ("Unsubscribe", "≤ 0.2%", unsubRate, "%", unsubRate <= 0.2),
+                };
+            }
+            @foreach (var r in rows)
+            {
+                <tr class="border-t border-stone-50">
+                    <td class="py-1.5"><span class="inline-block w-1.5 h-1.5 rounded-full mr-1.5 @(r.Item5 ? "bg-emerald-500" : "bg-rose-400")"></span>@r.Item1</td>
+                    <td class="py-1.5 text-right font-semibold @(r.Item5 ? "text-stone-800" : "text-rose-600")">@r.Item3.ToString("0.00")@r.Item4</td>
+                    <td class="py-1.5 text-right text-[11px] text-stone-400">@r.Item2</td>
+                </tr>
+            }
+            <tr class="border-t border-stone-50"><td class="py-1.5 text-stone-400">Bounce</td><td class="py-1.5 text-right text-stone-300" colspan="2">needs provider feedback</td></tr>
+            <tr class="border-t border-stone-50"><td class="py-1.5 text-stone-400">Spam</td><td class="py-1.5 text-right text-stone-300" colspan="2">needs provider feedback</td></tr>
+            </tbody>
+        </table>
     </div>
+</div>
+
+<!-- Subscribers growth -->
+<div class="mt-5 rounded-xl bg-white border border-stone-100 p-6">
+    <div class="flex items-center justify-between">
+        <div><h2 class="font-bold">Subscribers growth</h2><p class="text-xs text-stone-400">Last 12 months · <b>@newInWindow.ToString("N0")</b> new</p></div>
+    </div>
+    <svg viewBox="0 0 @W @H" class="mt-4 w-full h-44" preserveAspectRatio="none">
+        <defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c" stop-opacity=".35"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></linearGradient></defs>
+        @if (!string.IsNullOrEmpty(area)) { <path d="@area" fill="url(#gg)"></path> <polyline points="@line" fill="none" stroke="#ea580c" stroke-width="2.5" vector-effect="non-scaling-stroke"></polyline> }
+    </svg>
+    <div class="flex justify-between text-[10px] text-stone-400 mt-1">@foreach (var l in labels) { <span>@l</span> }</div>
+</div>
+
+<!-- Active campaigns + automations -->
+<div class="mt-5 grid md:grid-cols-2 gap-5">
+    <div class="rounded-xl bg-white border border-stone-100 p-6">
+        <div class="flex items-center justify-between"><div><h2 class="font-bold">Active campaigns</h2><p class="text-xs text-stone-400">Scheduled, sending or testing</p></div><a href="/campaigns" class="text-xs font-semibold text-stone-500 hover:text-stone-800">View all</a></div>
+        @if (activeCamps.Any())
+        {
+            <div class="mt-3 space-y-2">
+                @foreach (var c in activeCamps)
+                { <div class="flex items-center justify-between border-t border-stone-50 pt-2 text-sm"><span class="font-medium">@c.Name</span><span class="text-xs px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">@c.Status</span></div> }
+            </div>
+        }
+        else { <div class="mt-4 text-center text-sm text-stone-400">No active campaigns. <a href="/campaigns/create" class="text-orange-600 font-semibold">Create one →</a></div> }
+    </div>
+    <div class="rounded-xl bg-white border border-stone-100 p-6">
+        <div class="flex items-center justify-between"><div><h2 class="font-bold">Active automations</h2><p class="text-xs text-stone-400">Flows currently turned on</p></div><a href="/automations" class="text-xs font-semibold text-stone-500 hover:text-stone-800">View all</a></div>
+        @if (activeAutos.Any())
+        {
+            <div class="mt-3 space-y-2">
+                @foreach (var a in activeAutos)
+                { <div class="flex items-center justify-between border-t border-stone-50 pt-2 text-sm"><span class="font-medium">@a.Name</span><span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Active</span></div> }
+            </div>
+        }
+        else { <div class="mt-4 text-center text-sm text-stone-400">No active automations. <a href="/automations" class="text-orange-600 font-semibold">Build one →</a></div> }
+    </div>
+</div>
+
+<!-- Connect strip -->
+<div class="mt-5 rounded-xl grad text-white p-5 flex items-center justify-between flex-wrap gap-3">
+    <div><h2 class="font-bold">Connect your site</h2><p class="text-sm text-orange-100">Push subscribers from WordPress, your store or any app.</p></div>
+    <div class="flex items-center gap-2"><code class="bg-black/20 rounded-lg px-3 py-1.5 font-mono text-xs break-all">@(ViewBag.ApiKey ?? "—")</code><a href="/connect" class="bg-white text-orange-700 text-sm font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap">Guide →</a></div>
 </div>
