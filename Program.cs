@@ -161,6 +161,7 @@ using (var scope = app.Services.CreateScope())
         "\"AbTestHours\" INTEGER NOT NULL DEFAULT 4", "\"AbTestStartedAt\" TEXT NULL", "\"AbWinner\" TEXT NULL" })
     { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Campaigns\" ADD COLUMN {col};"); } catch { /* exists */ } }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"SendLogs\" ADD COLUMN \"Variant\" TEXT NULL;"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"SendLogs\" ADD COLUMN \"ClickedUrl\" TEXT NULL;"); } catch { /* exists */ }
     // Custom fields + dynamic segments (targeting).
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"AttributesJson\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"Tags\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }

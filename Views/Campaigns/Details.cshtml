@@ -6,6 +6,7 @@
     int total = ViewBag.TotalRecipients, delivered = ViewBag.Delivered, failed = ViewBag.Failed, opened = ViewBag.Opened, clicked = ViewBag.Clicked;
     int conversions = ViewBag.Conversions;
     var revenue = (List<KeyValuePair<string, long>>)ViewBag.Revenue;
+    var linkClicks = (List<KeyValuePair<string, int>>)ViewBag.LinkClicks;
 
     string Pct(int n, int of) => of == 0 ? "0%" : $"{(n * 100.0 / of):0.#}%";
     string Sym(string cur) => cur?.ToUpper() switch { "NGN" => "₦", "USD" => "$", "GBP" => "£", "EUR" => "€", _ => (cur ?? "") + " " };
@@ -106,11 +107,35 @@
     </div>
 }
 
+@if (linkClicks.Count > 0)
+{
+    <div class="mt-4 rounded-xl bg-white border border-stone-100 overflow-hidden">
+        <div class="p-4 border-b border-stone-50"><h2 class="font-bold text-sm">Most-clicked links</h2></div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-stone-50 text-stone-500 text-xs uppercase"><tr><th class="text-left px-4 py-2.5">Link</th><th class="text-right px-4 py-2.5">Clicks</th></tr></thead>
+                <tbody>
+                @foreach (var lk in linkClicks)
+                {
+                    <tr class="border-t border-stone-50">
+                        <td class="px-4 py-2.5"><a href="@lk.Key" target="_blank" rel="noopener" class="text-orange-600 hover:underline break-all">@lk.Key</a></td>
+                        <td class="px-4 py-2.5 text-right font-medium">@lk.Value</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
 <!-- Per-recipient table -->
 <div class="mt-4 rounded-xl bg-white border border-stone-100 overflow-hidden">
-    <div class="p-4 border-b border-stone-50 flex items-center justify-between gap-3">
+    <div class="p-4 border-b border-stone-50 flex items-center justify-between gap-3 flex-wrap">
         <h2 class="font-bold text-sm">Recipients <span class="text-stone-400 font-normal">(@logs.Count)</span></h2>
-        <input id="rcpt-search" type="search" placeholder="Search email…" class="border border-stone-200 rounded-lg px-3 py-1.5 text-sm w-56" oninput="filterRcpts(this.value)" />
+        <div class="flex items-center gap-2">
+            <a href="/campaigns/reportcsv/@c.Id" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50">Export CSV ↓</a>
+            <input id="rcpt-search" type="search" placeholder="Search email…" class="border border-stone-200 rounded-lg px-3 py-1.5 text-sm w-56" oninput="filterRcpts(this.value)" />
+        </div>
     </div>
     <div class="overflow-x-auto">
         <table class="w-full text-sm">

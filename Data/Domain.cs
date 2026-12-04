@@ -392,6 +392,7 @@ public class SendLog
     public string? Token { get; set; }
     public DateTime? OpenedAt { get; set; }
     public DateTime? ClickedAt { get; set; }
+    public string? ClickedUrl { get; set; }   // the first link this recipient clicked (for the link-click breakdown)
     public string? Variant { get; set; }   // "A" / "B" for A/B-test sends, else null
 }
 

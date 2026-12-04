@@ -44,6 +44,8 @@ public class TrackingController : Controller
             var firstClick = log.ClickedAt == null;
             log.ClickedAt ??= DateTime.UtcNow;
             log.OpenedAt ??= DateTime.UtcNow;   // a click implies an open
+            if (firstClick && !string.IsNullOrWhiteSpace(u) && (u.StartsWith("http://") || u.StartsWith("https://")))
+                log.ClickedUrl = u.Length > 500 ? u.Substring(0, 500) : u;
             await _db.SaveChangesAsync();
             if (firstClick)
             {

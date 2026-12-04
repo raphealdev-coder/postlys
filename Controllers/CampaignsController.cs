@@ -43,6 +43,12 @@ public class CampaignsController : AppBaseController
 
         // Revenue & conversions attributed to this campaign (store posts purchases via the API with campaignId).
         var purchases = await Db.Purchases.Where(p => p.CampaignId == id && p.TenantId == TenantId).ToListAsync();
+        // Link-click breakdown: which links recipients clicked (first click each), most-clicked first.
+        ViewBag.LinkClicks = logs.Where(s => !string.IsNullOrEmpty(s.ClickedUrl))
+            .GroupBy(s => s.ClickedUrl!)
+            .Select(g => new KeyValuePair<string, int>(g.Key, g.Count()))
+            .OrderByDescending(x => x.Value).Take(25).ToList();
+
         ViewBag.Conversions = purchases.Count;
         // KeyValuePair (not an anonymous type) so the view's `dynamic` ViewBag can read it cross-assembly.
         ViewBag.Revenue = purchases.GroupBy(p => p.Currency)
@@ -50,6 +56,34 @@ public class CampaignsController : AppBaseController
             .OrderByDescending(x => x.Value).ToList();
 
         return View();
+    }
+
+    /// <summary>Download the per-recipient report for a campaign as CSV.</summary>
+    public async Task<IActionResult> ReportCsv(int id)
+    {
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        var logs = await Db.SendLogs.Where(s => s.CampaignId == id && s.TenantId == TenantId)
+            .OrderByDescending(s => s.SentAt).ToListAsync();
+        string Csv(string s) => s.IndexOfAny(new[] { '"', ',', '\n', '\r' }) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
+        var sb = new System.Text.StringBuilder();
+        sb.Append("email,delivery,opened,clicked,clicked_url,variant,sent_at\r\n");
+        foreach (var s in logs)
+        {
+            var row = new[]
+            {
+                s.ToEmail,
+                s.Ok ? "delivered" : "failed",
+                s.OpenedAt?.ToString("o") ?? "",
+                s.ClickedAt?.ToString("o") ?? "",
+                s.ClickedUrl ?? "",
+                s.Variant ?? "",
+                s.SentAt.ToString("o")
+            };
+            sb.Append(string.Join(",", row.Select(Csv))).Append("\r\n");
+        }
+        var safe = new string(c.Name.Where(ch => char.IsLetterOrDigit(ch) || ch is ' ' or '-').ToArray()).Trim().Replace(' ', '-');
+        return File(System.Text.Encoding.UTF8.GetBytes(sb.ToString()), "text/csv", $"report-{(safe.Length == 0 ? "campaign" : safe)}.csv");
     }
 
     [HttpGet]
