@@ -85,7 +85,19 @@
     <div class="flex-1 ml-64">
         <header class="h-16 bg-white border-b border-stone-100 flex items-center justify-between px-8">
             <h1 class="font-bold text-lg">@ViewData["Title"]</h1>
-            <div class="text-sm text-stone-500">@ViewData["UserName"]</div>
+            @{
+                var uname = ViewData["UserName"]?.ToString() ?? "";
+                var uinit = string.Join("", uname.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpper(w[0])));
+                if (string.IsNullOrEmpty(uinit)) { uinit = "?"; }
+            }
+            <a href="/profile" class="flex items-center gap-2 text-sm text-stone-600 hover:text-stone-900" title="My account">
+                <span class="hidden sm:inline">@uname</span>
+                <span class="relative w-8 h-8">
+                    <span class="avatar-fallback grad text-white rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold">@uinit</span>
+                    <img src="/profile/avatar" alt="" class="avatar-img absolute inset-0 w-8 h-8 rounded-full object-cover hidden"
+                         onload="this.classList.remove('hidden');this.previousElementSibling.classList.add('hidden');" onerror="this.remove();" />
+                </span>
+            </a>
         </header>
         <main class="p-8 max-w-5xl">
             @if (TempData["Ok"] != null) { <div class="mb-5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100 px-4 py-3 text-sm">@TempData["Ok"]</div> }

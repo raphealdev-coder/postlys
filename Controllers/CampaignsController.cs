@@ -22,6 +22,36 @@ public class CampaignsController : AppBaseController
         return View();
     }
 
+    /// <summary>Per-campaign report: delivery/open/click rates, revenue & conversions, and a per-recipient breakdown.</summary>
+    public async Task<IActionResult> Details(int id)
+    {
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        ViewData["Title"] = c.Name;
+
+        var logs = await Db.SendLogs.Where(s => s.CampaignId == id && s.TenantId == TenantId)
+            .OrderByDescending(s => s.SentAt).Take(2000).ToListAsync();
+        var total = await Db.SendLogs.CountAsync(s => s.CampaignId == id && s.TenantId == TenantId);
+
+        ViewBag.Campaign = c;
+        ViewBag.Logs = logs;
+        ViewBag.TotalRecipients = total;
+        ViewBag.Delivered = logs.Count(s => s.Ok);
+        ViewBag.Failed = logs.Count(s => !s.Ok);
+        ViewBag.Opened = logs.Count(s => s.OpenedAt != null);
+        ViewBag.Clicked = logs.Count(s => s.ClickedAt != null);
+
+        // Revenue & conversions attributed to this campaign (store posts purchases via the API with campaignId).
+        var purchases = await Db.Purchases.Where(p => p.CampaignId == id && p.TenantId == TenantId).ToListAsync();
+        ViewBag.Conversions = purchases.Count;
+        // KeyValuePair (not an anonymous type) so the view's `dynamic` ViewBag can read it cross-assembly.
+        ViewBag.Revenue = purchases.GroupBy(p => p.Currency)
+            .Select(g => new KeyValuePair<string, long>(g.Key, g.Sum(x => x.AmountMinor)))
+            .OrderByDescending(x => x.Value).ToList();
+
+        return View();
+    }
+
     [HttpGet]
     public async Task<IActionResult> Create()
     {

@@ -155,6 +155,9 @@ public class ApplicationUser : IdentityUser
     public WorkspaceRole WorkspaceRole { get; set; } = WorkspaceRole.Owner;   // existing single users become owners
     public bool IsPlatformAdmin { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    // Profile picture, stored in the DB so it survives redeploys on ephemeral hosts (App Runner). Small, capped.
+    public byte[]? Avatar { get; set; }
+    public string? AvatarContentType { get; set; }
 }
 
 /// <summary>A user's access to a workspace. A user can belong to several and switch between them; the one

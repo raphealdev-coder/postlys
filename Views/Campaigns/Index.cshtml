@@ -23,7 +23,10 @@
         {
             <tr class="border-t border-stone-50">
                 <td class="px-4 py-3">
-                    <div class="font-semibold">@c.Name
+                    <div class="font-semibold">
+                        @if (c.Status == CampaignStatus.Sent || c.Status == CampaignStatus.Sending || c.Status == CampaignStatus.Testing)
+                        { <a href="/campaigns/details/@c.Id" class="hover:text-orange-600">@c.Name</a> }
+                        else { @c.Name }
                         @if (c.IsAbTest) { <span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">A/B</span> }
                     </div>
                     <div class="text-stone-400 text-xs">@c.Subject</div>
@@ -38,6 +41,10 @@
                 </td>
                 <td class="px-4 py-3 text-right text-stone-600">@c.Sent / @c.Failed</td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
+                    @if (c.Status == CampaignStatus.Sent || c.Status == CampaignStatus.Sending || c.Status == CampaignStatus.Testing)
+                    {
+                        <a href="/campaigns/details/@c.Id" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 mr-1">Report</a>
+                    }
                     @if (c.Status == CampaignStatus.Testing)
                     {
                         <form method="post" action="/campaigns/finishab" class="inline" onsubmit="return confirm('Pick the winning subject now and send to the rest of your audience?')">

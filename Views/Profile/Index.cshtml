@@ -1,0 +1,91 @@
+@using MailFlows.Data
+@{
+    Layout = "_AppLayout";
+    var u = (ApplicationUser)ViewBag.User;
+    var hasAvatar = u.Avatar != null && u.Avatar.Length > 0;
+    var initials = string.Join("", (u.FullName ?? u.Email ?? "?").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpper(w[0])));
+}
+
+<p class="text-sm text-stone-500">Manage your personal account — name, sign-in email, password and picture. Workspace settings live under <a href="/settings" class="text-orange-600 font-semibold">Settings</a>.</p>
+
+<div class="mt-5 space-y-5 max-w-2xl">
+
+    <!-- Profile picture -->
+    <div class="rounded-xl bg-white border border-stone-100 p-5">
+        <h2 class="font-bold text-sm mb-4">Profile picture</h2>
+        <div class="flex items-center gap-5">
+            @if (hasAvatar)
+            {
+                <img src="/profile/avatar?v=@DateTime.UtcNow.Ticks" alt="Your picture" class="w-20 h-20 rounded-full object-cover border border-stone-200" />
+            }
+            else
+            {
+                <div class="w-20 h-20 rounded-full grad text-white flex items-center justify-center text-2xl font-bold">@initials</div>
+            }
+            <div class="flex-1">
+                <form method="post" action="/profile/uploadavatar" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp" required
+                           class="text-sm file:mr-3 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-stone-100 file:text-stone-700 file:font-semibold file:text-xs" />
+                    <button class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">Upload</button>
+                </form>
+                <p class="text-xs text-stone-400 mt-2">JPEG, PNG, GIF or WebP, up to 2 MB.</p>
+                @if (hasAvatar)
+                {
+                    <form method="post" action="/profile/removeavatar" class="mt-2">@Html.AntiForgeryToken()<button class="text-rose-500 text-xs font-semibold">Remove picture</button></form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Name -->
+    <div class="rounded-xl bg-white border border-stone-100 p-5">
+        <h2 class="font-bold text-sm mb-4">Your name</h2>
+        <form method="post" action="/profile/saveprofile" class="flex flex-wrap items-end gap-3">
+            @Html.AntiForgeryToken()
+            <div class="flex-1 min-w-[220px]">
+                <label class="text-xs font-semibold text-stone-500">Full name</label>
+                <input name="fullName" value="@u.FullName" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <button class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">Save</button>
+        </form>
+    </div>
+
+    <!-- Email -->
+    <div class="rounded-xl bg-white border border-stone-100 p-5">
+        <h2 class="font-bold text-sm mb-1">Sign-in email</h2>
+        <p class="text-xs text-stone-400 mb-4">This is the email you log in with. Changing it updates your login immediately.</p>
+        <form method="post" action="/profile/changeemail" class="flex flex-wrap items-end gap-3">
+            @Html.AntiForgeryToken()
+            <div class="flex-1 min-w-[220px]">
+                <label class="text-xs font-semibold text-stone-500">Email address</label>
+                <input name="email" type="email" value="@u.Email" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <button class="text-sm font-semibold px-4 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">Update email</button>
+        </form>
+    </div>
+
+    <!-- Password -->
+    <div class="rounded-xl bg-white border border-stone-100 p-5">
+        <h2 class="font-bold text-sm mb-4">Change password</h2>
+        <form method="post" action="/profile/changepassword" class="space-y-3">
+            @Html.AntiForgeryToken()
+            <div>
+                <label class="text-xs font-semibold text-stone-500">Current password</label>
+                <input name="currentPassword" type="password" autocomplete="current-password" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs font-semibold text-stone-500">New password</label>
+                    <input name="newPassword" type="password" autocomplete="new-password" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-stone-500">Confirm new password</label>
+                    <input name="confirmPassword" type="password" autocomplete="new-password" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+                </div>
+            </div>
+            <button class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">Update password</button>
+        </form>
+    </div>
+
+</div>

@@ -102,6 +102,8 @@ using (var scope = app.Services.CreateScope())
         "\"Token\" TEXT NOT NULL, \"InvitedByEmail\" TEXT NOT NULL, \"Accepted\" INTEGER NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"AspNetUsers\" ADD COLUMN \"WorkspaceRole\" INTEGER NOT NULL DEFAULT 0;"); }
     catch { /* column already exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"AspNetUsers\" ADD COLUMN \"Avatar\" BLOB NULL;"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"AspNetUsers\" ADD COLUMN \"AvatarContentType\" TEXT NULL;"); } catch { /* exists */ }
     db.Database.ExecuteSqlRaw(
         "CREATE TABLE IF NOT EXISTS \"Payments\" (" +
         "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Payments\" PRIMARY KEY AUTOINCREMENT, " +

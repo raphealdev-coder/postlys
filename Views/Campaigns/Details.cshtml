@@ -1,0 +1,133 @@
+@using MailFlows.Data
+@{
+    Layout = "_AppLayout";
+    var c = (Campaign)ViewBag.Campaign;
+    var logs = (List<SendLog>)ViewBag.Logs;
+    int total = ViewBag.TotalRecipients, delivered = ViewBag.Delivered, failed = ViewBag.Failed, opened = ViewBag.Opened, clicked = ViewBag.Clicked;
+    int conversions = ViewBag.Conversions;
+    var revenue = (List<KeyValuePair<string, long>>)ViewBag.Revenue;
+
+    string Pct(int n, int of) => of == 0 ? "0%" : $"{(n * 100.0 / of):0.#}%";
+    string Sym(string cur) => cur?.ToUpper() switch { "NGN" => "₦", "USD" => "$", "GBP" => "£", "EUR" => "€", _ => (cur ?? "") + " " };
+    string Money(string cur, long minor) => $"{Sym(cur)}{(minor / 100.0):N2}";
+    string RevenueText() => revenue.Count == 0 ? Sym("NGN") + "0.00" : string.Join("  ", revenue.Select(r => Money(r.Key, r.Value)));
+}
+
+<div class="flex items-center gap-3">
+    <a href="/campaigns" class="text-stone-400 hover:text-stone-700 text-xl leading-none">←</a>
+    <div>
+        <div class="font-bold text-lg">@c.Name
+            @if (c.IsAbTest) { <span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">A/B</span> }
+        </div>
+        <div class="text-stone-400 text-xs">@c.Subject</div>
+    </div>
+</div>
+
+<!-- Revenue -->
+<div class="mt-5 rounded-xl bg-white border border-stone-100 p-5">
+    <div class="text-xs uppercase tracking-wider text-stone-400">Revenue</div>
+    <div class="text-3xl font-extrabold mt-1">@RevenueText()</div>
+    <div class="text-xs text-stone-400 mt-1">@conversions conversion@(conversions == 1 ? "" : "s") attributed to this campaign</div>
+</div>
+
+<!-- Metric tiles -->
+<div class="mt-4 grid grid-cols-2 md:grid-cols-5 gap-3">
+    <div class="rounded-xl bg-white border border-stone-100 p-4">
+        <div class="text-2xl font-extrabold">@delivered.ToString("N0")</div>
+        <div class="text-xs font-semibold text-stone-500 mt-0.5">Delivered</div>
+        <div class="text-[11px] text-stone-400">@Pct(delivered, total) of sent</div>
+    </div>
+    <div class="rounded-xl bg-white border border-stone-100 p-4">
+        <div class="text-2xl font-extrabold">@opened.ToString("N0")</div>
+        <div class="text-xs font-semibold text-stone-500 mt-0.5">Opened</div>
+        <div class="text-[11px] text-stone-400">@Pct(opened, delivered) of delivered</div>
+    </div>
+    <div class="rounded-xl bg-white border border-stone-100 p-4">
+        <div class="text-2xl font-extrabold">@clicked.ToString("N0")</div>
+        <div class="text-xs font-semibold text-stone-500 mt-0.5">Clicked</div>
+        <div class="text-[11px] text-stone-400">@Pct(clicked, delivered) of delivered</div>
+    </div>
+    <div class="rounded-xl bg-white border border-stone-100 p-4">
+        <div class="text-2xl font-extrabold">@failed.ToString("N0")</div>
+        <div class="text-xs font-semibold text-stone-500 mt-0.5">Failed</div>
+        <div class="text-[11px] text-stone-400">@Pct(failed, total) of sent</div>
+    </div>
+    <div class="rounded-xl bg-white border border-stone-100 p-4">
+        <div class="text-2xl font-extrabold">@total.ToString("N0")</div>
+        <div class="text-xs font-semibold text-stone-500 mt-0.5">Recipients</div>
+        <div class="text-[11px] text-stone-400">total sent</div>
+    </div>
+</div>
+
+@if (c.IsAbTest)
+{
+    var a = logs.Where(l => l.Variant == "A").ToList();
+    var b = logs.Where(l => l.Variant == "B").ToList();
+    <div class="mt-4 rounded-xl bg-white border border-stone-100 p-5">
+        <h2 class="font-bold text-sm mb-3">A/B subject test@(string.IsNullOrEmpty(c.AbWinner) ? "" : $" — winner: variant {c.AbWinner}")</h2>
+        <div class="grid sm:grid-cols-2 gap-3 text-sm">
+            <div class="rounded-lg border border-stone-100 p-3">
+                <div class="font-semibold">A @(c.AbWinner == "A" ? "🏆" : "")</div>
+                <div class="text-stone-400 text-xs mb-2">@c.Subject</div>
+                <div class="text-xs text-stone-500">@a.Count sent · @a.Count(x => x.OpenedAt != null) opened · @a.Count(x => x.ClickedAt != null) clicked</div>
+            </div>
+            <div class="rounded-lg border border-stone-100 p-3">
+                <div class="font-semibold">B @(c.AbWinner == "B" ? "🏆" : "")</div>
+                <div class="text-stone-400 text-xs mb-2">@c.AbSubjectB</div>
+                <div class="text-xs text-stone-500">@b.Count sent · @b.Count(x => x.OpenedAt != null) opened · @b.Count(x => x.ClickedAt != null) clicked</div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Per-recipient table -->
+<div class="mt-4 rounded-xl bg-white border border-stone-100 overflow-hidden">
+    <div class="p-4 border-b border-stone-50 flex items-center justify-between gap-3">
+        <h2 class="font-bold text-sm">Recipients <span class="text-stone-400 font-normal">(@logs.Count)</span></h2>
+        <input id="rcpt-search" type="search" placeholder="Search email…" class="border border-stone-200 rounded-lg px-3 py-1.5 text-sm w-56" oninput="filterRcpts(this.value)" />
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-stone-50 text-stone-500 text-xs uppercase">
+                <tr>
+                    <th class="text-left px-4 py-2.5">Email</th>
+                    <th class="text-left px-4 py-2.5">Delivery</th>
+                    <th class="text-left px-4 py-2.5">Opened</th>
+                    <th class="text-left px-4 py-2.5">Clicked</th>
+                    @if (c.IsAbTest) { <th class="text-left px-4 py-2.5">Variant</th> }
+                    <th class="text-left px-4 py-2.5">Sent</th>
+                </tr>
+            </thead>
+            <tbody id="rcpt-body">
+            @foreach (var l in logs)
+            {
+                <tr class="border-t border-stone-50 rcpt-row" data-email="@l.ToEmail.ToLower()">
+                    <td class="px-4 py-2.5 font-medium">@l.ToEmail</td>
+                    <td class="px-4 py-2.5">
+                        @if (l.Ok) { <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Delivered</span> }
+                        else { <span class="text-xs px-2 py-0.5 rounded-full bg-rose-50 text-rose-700" title="@l.Error">Failed</span> }
+                    </td>
+                    <td class="px-4 py-2.5">@if (l.OpenedAt != null) { <span class="text-xs px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">Opened</span> } else { <span class="text-stone-300">—</span> }</td>
+                    <td class="px-4 py-2.5">@if (l.ClickedAt != null) { <span class="text-xs px-2 py-0.5 rounded-full bg-violet-50 text-violet-700">Clicked</span> } else { <span class="text-stone-300">—</span> }</td>
+                    @if (c.IsAbTest) { <td class="px-4 py-2.5 text-stone-500">@(l.Variant ?? "—")</td> }
+                    <td class="px-4 py-2.5 text-stone-400 text-xs rcpt-sent" data-utc="@l.SentAt.ToString("o")">@l.SentAt.ToString("o")</td>
+                </tr>
+            }
+            @if (logs.Count == 0) { <tr><td colspan="6" class="px-4 py-10 text-center text-stone-400">No sends recorded yet. Metrics appear once this campaign is sent.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.rcpt-sent').forEach(el => {
+        const d = new Date(el.dataset.utc);
+        if (!isNaN(d)) el.textContent = d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    });
+    function filterRcpts(q) {
+        q = (q || '').toLowerCase().trim();
+        document.querySelectorAll('.rcpt-row').forEach(r => {
+            r.style.display = (!q || r.dataset.email.includes(q)) ? '' : 'none';
+        });
+    }
+</script>
