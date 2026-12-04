@@ -28,6 +28,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     public DbSet<Purchase> Purchases => Set<Purchase>();
     public DbSet<Cart> Carts => Set<Cart>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<InboxThread> InboxThreads => Set<InboxThread>();
+    public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<SendingDomain> SendingDomains => Set<SendingDomain>();
     public DbSet<Webhook> Webhooks => Set<Webhook>();
     public DbSet<ContentTemplate> ContentTemplates => Set<ContentTemplate>();
@@ -55,6 +57,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
         b.Entity<Cart>().HasIndex(c => new { c.TenantId, c.Email });
         b.Entity<Cart>().HasIndex(c => new { c.Status, c.LastActivityAt });
         b.Entity<AuditEntry>().HasIndex(a => new { a.TenantId, a.CreatedAt });
+        b.Entity<InboxThread>().HasIndex(t => new { t.TenantId, t.ContactEmail });
+        b.Entity<InboxThread>().HasIndex(t => new { t.TenantId, t.LastMessageAt });
+        b.Entity<InboxMessage>().HasIndex(m => m.ThreadId);
         b.Entity<SendingDomain>().HasIndex(d => new { d.TenantId, d.Domain });
         b.Entity<Webhook>().HasIndex(w => w.TenantId);
         b.Entity<ContentTemplate>().HasIndex(t => t.TenantId);

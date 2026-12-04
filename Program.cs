@@ -124,6 +124,17 @@ using (var scope = app.Services.CreateScope())
         "\"TenantId\" INTEGER NOT NULL, \"UserEmail\" TEXT NOT NULL, \"Action\" TEXT NOT NULL, \"Detail\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
     try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_AuditEntries_TenantId_CreatedAt\" ON \"AuditEntries\" (\"TenantId\", \"CreatedAt\");"); } catch { }
     db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"InboxThreads\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_InboxThreads\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"ContactEmail\" TEXT NOT NULL, \"OurAddress\" TEXT NOT NULL, \"Subject\" TEXT NOT NULL, " +
+        "\"LastMessageAt\" TEXT NOT NULL, \"Unread\" INTEGER NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_InboxThreads_TenantId_LastMessageAt\" ON \"InboxThreads\" (\"TenantId\", \"LastMessageAt\");"); } catch { }
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"InboxMessages\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_InboxMessages\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"ThreadId\" INTEGER NOT NULL, \"Direction\" TEXT NOT NULL, \"BodyText\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_InboxMessages_ThreadId\" ON \"InboxMessages\" (\"ThreadId\");"); } catch { }
+    db.Database.ExecuteSqlRaw(
         "CREATE TABLE IF NOT EXISTS \"Payments\" (" +
         "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Payments\" PRIMARY KEY AUTOINCREMENT, " +
         "\"TenantId\" INTEGER NOT NULL, \"Plan\" TEXT NOT NULL, \"Reference\" TEXT NOT NULL, " +

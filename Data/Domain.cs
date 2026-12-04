@@ -405,6 +405,30 @@ public class SendLog
     public string? Variant { get; set; }   // "A" / "B" for A/B-test sends, else null
 }
 
+/// <summary>A two-way email conversation with one contact (their replies land here via the inbound webhook; staff
+/// reply from the Inbox). One thread per (tenant, contact email).</summary>
+public class InboxThread
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string ContactEmail { get; set; } = "";   // the person we're talking to
+    public string OurAddress { get; set; } = "";       // the workspace address they wrote to (replies come from it)
+    public string Subject { get; set; } = "";
+    public DateTime LastMessageAt { get; set; } = DateTime.UtcNow;
+    public bool Unread { get; set; } = true;            // a new inbound makes it unread until opened
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class InboxMessage
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public int ThreadId { get; set; }
+    public string Direction { get; set; } = "in";       // "in" (from the contact) | "out" (staff reply)
+    public string BodyText { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>A record of a notable action in a workspace, for team accountability (who did what, when).</summary>
 public class AuditEntry
 {

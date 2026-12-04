@@ -35,6 +35,7 @@ public static class Icons
         ["clock"] = "<circle cx='12' cy='12' r='10'/><polyline points='12 6 12 12 16 14'/>",
         ["flag"] = "<path d='M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z'/><line x1='4' x2='4' y1='22' y2='15'/>",
         ["cart"] = "<circle cx='8' cy='21' r='1'/><circle cx='19' cy='21' r='1'/><path d='M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12'/>",
+        ["chat"] = "<path d='M7.9 20A9 9 0 1 0 4 16.1L2 22z'/>",
     };
 
     public static IHtmlContent Svg(string name, string cls = "w-5 h-5")

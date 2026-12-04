@@ -1,0 +1,72 @@
+@using MailFlows.Data
+@{
+    Layout = "_AppLayout";
+    var threads = (List<InboxThread>)ViewBag.Threads;
+    var open = ViewBag.Open as InboxThread;
+    var messages = (List<InboxMessage>)ViewBag.Messages;
+}
+
+<p class="text-sm text-stone-500">Replies from your contacts land here. Reply and the message is sent from your workspace address.</p>
+
+<div class="mt-4 flex gap-4 h-[70vh]">
+    <!-- Thread list -->
+    <div class="w-72 shrink-0 rounded-xl bg-white border border-stone-100 overflow-y-auto">
+        @if (threads.Count == 0)
+        {
+            <div class="p-5 text-sm text-stone-400">No conversations yet. They appear when a contact replies to one of your emails.</div>
+        }
+        @foreach (var t in threads)
+        {
+            var active = open != null && t.Id == open.Id;
+            <a href="/inbox?id=@t.Id" class="block px-4 py-3 border-b border-stone-50 @(active ? "bg-orange-50" : "hover:bg-stone-50")">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-sm truncate @(t.Unread ? "" : "text-stone-600")">@t.ContactEmail</span>
+                    @if (t.Unread) { <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span> }
+                </div>
+                <div class="text-xs text-stone-400 truncate">@t.Subject</div>
+                <div class="text-[11px] text-stone-300 inbox-time" data-utc="@t.LastMessageAt.ToString("o")">@t.LastMessageAt.ToString("o")</div>
+            </a>
+        }
+    </div>
+
+    <!-- Conversation -->
+    <div class="flex-1 min-w-0 rounded-xl bg-white border border-stone-100 flex flex-col">
+        @if (open == null)
+        {
+            <div class="flex-1 flex items-center justify-center text-sm text-stone-400">Select a conversation.</div>
+        }
+        else
+        {
+            <div class="px-5 py-3 border-b border-stone-100">
+                <div class="font-semibold text-sm">@open.ContactEmail</div>
+                <div class="text-xs text-stone-400">@open.Subject · to @open.OurAddress</div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-5 space-y-3">
+                @foreach (var m in messages)
+                {
+                    var outbound = m.Direction == "out";
+                    <div class="flex @(outbound ? "justify-end" : "justify-start")">
+                        <div class="max-w-[80%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap @(outbound ? "grad text-white" : "bg-stone-100 text-stone-800")">
+                            @m.BodyText
+                            <div class="text-[10px] mt-1 @(outbound ? "text-white/70" : "text-stone-400") inbox-time" data-utc="@m.CreatedAt.ToString("o")">@m.CreatedAt.ToString("o")</div>
+                        </div>
+                    </div>
+                }
+                @if (messages.Count == 0) { <div class="text-sm text-stone-400 text-center">No messages in this thread.</div> }
+            </div>
+            <form method="post" action="/inbox/reply" class="p-3 border-t border-stone-100 flex items-end gap-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@open.Id" />
+                <textarea name="body" rows="2" required placeholder="Write a reply…" class="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-sm resize-none"></textarea>
+                <button class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">Send</button>
+            </form>
+        }
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.inbox-time').forEach(el => {
+        const d = new Date(el.dataset.utc);
+        if (!isNaN(d)) el.textContent = d.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+    });
+</script>
