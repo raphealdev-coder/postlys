@@ -60,6 +60,10 @@
                         <input asp-for="Subject" required placeholder="A little something for you ✨" class="mt-1 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm" />
                         <div id="subj-suggest" class="mt-1 space-y-0.5"></div>
                     </div>
+                    <div>
+                        <label class="text-xs font-semibold text-stone-500">Preview text <span class="font-normal text-stone-400">(optional)</span></label>
+                        <input asp-for="Preheader" maxlength="150" placeholder="The snippet shown after the subject in the inbox" class="mt-1 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm" />
+                    </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div><label class="text-xs font-semibold text-stone-500">From name</label><input asp-for="FromName" class="mt-1 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm" /></div>
                         <div><label class="text-xs font-semibold text-stone-500">From email</label><input asp-for="FromEmail" placeholder="hello@brand.com" class="mt-1 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm" /></div>

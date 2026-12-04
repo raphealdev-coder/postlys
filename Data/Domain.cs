@@ -306,6 +306,7 @@ public class Campaign
     public int TenantId { get; set; }
     public string Name { get; set; } = "";
     public string Subject { get; set; } = "";
+    public string Preheader { get; set; } = "";       // inbox preview text shown after the subject
     public string FromName { get; set; } = "";
     public string FromEmail { get; set; } = "";
     public string BodyHtml { get; set; } = "";       // rendered, email-safe HTML (what we send)

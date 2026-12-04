@@ -109,6 +109,7 @@ public class CampaignsController : AppBaseController
             var c = new Campaign
             {
                 TenantId = TenantId, Name = vm.Name.Trim(), Subject = vm.Subject.Trim(),
+                Preheader = vm.Preheader?.Trim() ?? "",
                 FromName = string.IsNullOrWhiteSpace(vm.FromName) ? TenantName : vm.FromName.Trim(),
                 FromEmail = vm.FromEmail?.Trim() ?? "", BodyHtml = vm.BodyHtml ?? "", DesignJson = vm.DesignJson ?? ""
             };
@@ -137,6 +138,7 @@ public class CampaignsController : AppBaseController
             return View("Editor", vm);
         }
         c.Name = vm.Name.Trim(); c.Subject = vm.Subject.Trim();
+        c.Preheader = vm.Preheader?.Trim() ?? "";
         c.FromName = string.IsNullOrWhiteSpace(vm.FromName) ? TenantName : vm.FromName.Trim();
         c.FromEmail = vm.FromEmail?.Trim() ?? ""; c.BodyHtml = vm.BodyHtml ?? ""; c.DesignJson = vm.DesignJson ?? "";
         ApplyTarget(c, Request.Form["target"]);

@@ -62,9 +62,10 @@ public class CampaignSender : ICampaignSender
             list = list.Take(remaining).ToList();
         }
         int sent = 0, failed = 0;
+        var preheaderPrefix = PreheaderBlock(c.Preheader);
         foreach (var r in list)
         {
-            var html = Personalization.Apply(c.BodyHtml, r);
+            var html = Personalization.Apply(preheaderPrefix + c.BodyHtml, r);
             var (token, tracked) = _tracker.Prepare(html);
             var body = await _footer.AppendAsync(tracked, c.TenantId, token, ct);   // compliance footer + unsubscribe link
             var (ok, err) = await _email.SendAsync(r.Email, subject, body, c.FromEmail, c.FromName, _footer.UnsubHeaders(token), c.TenantId, ct);
@@ -73,6 +74,16 @@ public class CampaignSender : ICampaignSender
             await Task.Delay(60, ct);   // gentle pacing on a shared relay
         }
         return (sent, failed);
+    }
+
+    /// <summary>A hidden preview-text block for the top of the email body (shown after the subject in inboxes),
+    /// followed by zero-width padding so the real body text doesn't leak into the preview. Empty when no preheader.</summary>
+    private static string PreheaderBlock(string? preheader)
+    {
+        if (string.IsNullOrWhiteSpace(preheader)) return "";
+        var text = System.Net.WebUtility.HtmlEncode(preheader.Trim());
+        var pad = string.Concat(Enumerable.Repeat("&zwnj;&nbsp;", 40));
+        return $"<div style=\"display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#ffffff;opacity:0;\">{text}{pad}</div>";
     }
 
     public async Task<(int sent, int failed)> SendAsync(int campaignId, CancellationToken ct = default)

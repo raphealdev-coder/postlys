@@ -64,7 +64,10 @@ public class EmailSender : IEmailSender
             msg.Subject = subject ?? "";
             msg.Date = DateTimeOffset.UtcNow;
             msg.MessageId = MimeKit.Utils.MimeUtils.GenerateMessageId(from.Contains('@') ? from.Split('@')[1] : "postlys");
-            msg.Body = new BodyBuilder { HtmlBody = html ?? "" }.ToMessageBody();
+            var bb = new BodyBuilder { HtmlBody = html ?? "" };
+            var text = HtmlToText(html ?? "");          // plain-text alternative → multipart/alternative, better deliverability
+            if (!string.IsNullOrWhiteSpace(text)) bb.TextBody = text;
+            msg.Body = bb.ToMessageBody();
             if (headers != null)
                 foreach (var h in headers)
                     if (!string.IsNullOrWhiteSpace(h.Key) && !string.IsNullOrEmpty(h.Value))
@@ -127,4 +130,23 @@ public class EmailSender : IEmailSender
     }
 
     private static string Sanitize(string s) => new string(s.Where(c => char.IsLetterOrDigit(c) || c == '@' || c == '.').ToArray());
+
+    /// <summary>A readable plain-text version of an HTML email body for the multipart/alternative text part.</summary>
+    private static string HtmlToText(string html)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return "";
+        var s = html;
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"<(script|style|head)[^>]*>.*?</\1>", " ", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        // Hidden preheader block adds nothing to text; drop any display:none div.
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"<div[^>]*display:\s*none[^>]*>.*?</div>", " ", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        // Keep link targets: "text (url)".
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"<a\b[^>]*href\s*=\s*[""']([^""']+)[""'][^>]*>(.*?)</a>", "$2 ($1)", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"<br\s*/?>", "\n", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"</(p|div|tr|h[1-6]|li|table)>", "\n", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"<[^>]+>", " ");           // strip remaining tags
+        s = System.Net.WebUtility.HtmlDecode(s);
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"[ \t]+", " ");
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\n\s*\n\s*\n+", "\n\n");   // collapse blank runs
+        return s.Trim();
+    }
 }
