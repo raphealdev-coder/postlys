@@ -11,8 +11,21 @@ namespace MailFlows.Controllers;
 public class SettingsController : AppBaseController
 {
     private readonly ISuppressions _suppress;
-    public SettingsController(AppDbContext db, UserManager<ApplicationUser> users, ISuppressions suppress)
-        : base(db, users) { _suppress = suppress; }
+    private readonly IDnsVerifier _dns;
+    private readonly IWebHostEnvironment _env;
+    private readonly IConfiguration _config;
+    public SettingsController(AppDbContext db, UserManager<ApplicationUser> users, ISuppressions suppress,
+        IDnsVerifier dns, IWebHostEnvironment env, IConfiguration config)
+        : base(db, users) { _suppress = suppress; _dns = dns; _env = env; _config = config; }
+
+    /// <summary>The host customers should CNAME their tracking domain to (config App:TrackingCname, else the app host).</summary>
+    private string TrackingCnameTarget()
+    {
+        var cfg = _config["App:TrackingCname"];
+        if (!string.IsNullOrWhiteSpace(cfg)) return cfg.Trim().TrimEnd('.').ToLowerInvariant();
+        var b = _config["App:BaseUrl"];
+        return Uri.TryCreate(b, UriKind.Absolute, out var u) ? u.Host.ToLowerInvariant() : "app.postlys.com";
+    }
 
     public async Task<IActionResult> Index()
     {
@@ -24,6 +37,7 @@ public class SettingsController : AppBaseController
             .Where(s => s.TenantId == TenantId)
             .OrderByDescending(s => s.CreatedAt).Take(500).ToListAsync();
         ViewBag.SuppressionCount = await Db.Suppressions.CountAsync(s => s.TenantId == TenantId);
+        ViewBag.TrackingCnameTarget = TrackingCnameTarget();
         return View();
     }
 
@@ -59,6 +73,49 @@ public class SettingsController : AppBaseController
             else { t.AiProvider = ""; t.AiKey = ""; t.AiModel = ""; TempData["Ok"] = "AI assistant disconnected."; }
             await Db.SaveChangesAsync();
         }
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveTrackingDomain(string domain)
+    {
+        if (Require(Perm.CanManageKeys(Role)) is { } deny) return deny;
+        var t = await Db.Tenants.FindAsync(TenantId);
+        if (t != null)
+        {
+            var clean = (domain ?? "").Trim().ToLowerInvariant();
+            clean = System.Text.RegularExpressions.Regex.Replace(clean, @"^https?://", "");
+            clean = clean.Split('/')[0].TrimEnd('.');
+            if (clean.Length > 0 && !clean.Contains('.')) { TempData["Err"] = "Enter a full subdomain, e.g. click.yourbrand.com."; return RedirectToAction(nameof(Index)); }
+            t.TrackingDomain = clean;
+            t.TrackingDomainVerified = false;   // must re-verify after a change
+            await Db.SaveChangesAsync();
+            TempData["Ok"] = clean.Length == 0 ? "Tracking domain cleared — links use the default domain." : $"Saved. Add the CNAME, then click Verify.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> VerifyTrackingDomain()
+    {
+        if (Require(Perm.CanManageKeys(Role)) is { } deny) return deny;
+        var t = await Db.Tenants.FindAsync(TenantId);
+        if (t == null || string.IsNullOrWhiteSpace(t.TrackingDomain)) { TempData["Err"] = "Set a tracking domain first."; return RedirectToAction(nameof(Index)); }
+
+        bool ok;
+        if (_env.IsDevelopment())
+            ok = true;   // skip the real DNS check locally so the flow is testable
+        else
+        {
+            var target = TrackingCnameTarget();
+            var cnames = await _dns.CnameAsync(t.TrackingDomain);
+            ok = cnames.Any(c => c == target || c.EndsWith("." + target) || c.EndsWith(target));
+        }
+        t.TrackingDomainVerified = ok;
+        await Db.SaveChangesAsync();
+        TempData[ok ? "Ok" : "Err"] = ok
+            ? $"Verified — open & click links now use {t.TrackingDomain}."
+            : $"Couldn't find a CNAME from {t.TrackingDomain} to {TrackingCnameTarget()} yet. DNS can take a while; try again.";
         return RedirectToAction(nameof(Index));
     }
 

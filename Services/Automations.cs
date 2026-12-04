@@ -213,7 +213,9 @@ public class AutomationRunner : BackgroundService
         if (await suppress.IsBlockedAsync(a.TenantId, contact.Email, marketing: true, ct)) return;   // opted out
         var (_, _, remaining) = await quota.MonthAsync(a.TenantId, ct);
         if (remaining <= 0) return;   // monthly send quota reached — skip (the step is consumed)
-        var (token, tracked) = tracker.Prepare(Personalization.Apply(html, contact));
+        var tnt = await db.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == a.TenantId, ct);
+        var trackBase = tnt != null && tnt.TrackingReady ? $"https://{tnt.TrackingDomain}" : null;
+        var (token, tracked) = tracker.Prepare(Personalization.Apply(html, contact), trackBase);
         var body = await footer.AppendAsync(tracked, a.TenantId, token, ct);   // compliance footer + unsubscribe link
         var (ok, err) = await email.SendAsync(contact.Email, subject, body, null, null, footer.UnsubHeaders(token), a.TenantId, ct);
         db.SendLogs.Add(new SendLog { TenantId = a.TenantId, CampaignId = 0, AutomationId = a.Id, ToEmail = contact.Email, Ok = ok, Error = err, Token = token });

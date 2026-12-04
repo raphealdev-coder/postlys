@@ -19,6 +19,11 @@ public class Tenant
     public string AiKey { get; set; } = "";
     public string AiModel { get; set; } = "";        // optional override; sensible default per provider
     public bool AiEnabled => !string.IsNullOrWhiteSpace(AiProvider) && !string.IsNullOrWhiteSpace(AiKey);
+    // Custom tracking domain: a CNAME (e.g. click.brand.com) → the app host, so open/click links carry the
+    // customer's own domain instead of app.postlys.com (better deliverability + branding).
+    public string TrackingDomain { get; set; } = "";
+    public bool TrackingDomainVerified { get; set; }
+    public bool TrackingReady => TrackingDomainVerified && !string.IsNullOrWhiteSpace(TrackingDomain);
 }
 
 /// <summary>A member's role inside a workspace. Owner = the signup account (only one, controls the team).</summary>
