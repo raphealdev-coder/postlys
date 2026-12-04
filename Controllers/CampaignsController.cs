@@ -197,6 +197,24 @@ public class CampaignsController : AppBaseController
         return Json(new { ok, error = err });
     }
 
+    /// <summary>Re-engage: re-send a sent campaign to people who were delivered but never opened it.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendNonOpeners(int id, string? newSubject)
+    {
+        if (Require(Perm.CanSend(Role)) is { } deny) return deny;
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        if (c.Status != CampaignStatus.Sent) { TempData["Err"] = "You can only re-send a campaign that's already been sent."; return RedirectToAction(nameof(Details), new { id }); }
+        var (qSent, qLimit, qRemaining) = await _quota.MonthAsync(TenantId);
+        if (qRemaining <= 0) { TempData["Err"] = $"You've reached your monthly send limit ({qLimit:N0})."; return RedirectToAction(nameof(Details), new { id }); }
+
+        var (sent, failed, candidates) = await _sender.ResendToNonOpenersAsync(id, newSubject);
+        TempData[sent > 0 ? "Ok" : "Err"] = candidates == 0
+            ? "Everyone who was delivered has already opened this — no one to re-engage."
+            : sent > 0 ? $"Re-sent to {sent} non-opener(s)." : "No eligible non-openers to re-send to (all unsubscribed or suppressed).";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> FinishAb(int id)
     {

@@ -7,6 +7,9 @@ public interface ICampaignSender
 {
     /// <summary>Send a whole campaign now (variant A subject). Used for normal, non-A/B sends.</summary>
     Task<(int sent, int failed)> SendAsync(int campaignId, CancellationToken ct = default);
+    /// <summary>Re-send a sent campaign (optionally with a new subject) to everyone who was delivered but never
+    /// opened it. Logs under the same campaign so the report stays cumulative. Returns counts.</summary>
+    Task<(int sent, int failed, int candidates)> ResendToNonOpenersAsync(int campaignId, string? newSubject, CancellationToken ct = default);
     /// <summary>Send the A/B test portion (split 50/50 across subject A and B) and move the campaign to Testing.</summary>
     Task SendAbTestAsync(int campaignId, CancellationToken ct = default);
     /// <summary>Decide the A/B winner and send the winning subject to everyone not in the test group.</summary>
@@ -89,6 +92,34 @@ public class CampaignSender : ICampaignSender
         await _db.SaveChangesAsync(ct);
         _log.LogInformation("Campaign {Id} sent={Sent} failed={Failed}", c.Id, sent, failed);
         return (sent, failed);
+    }
+
+    public async Task<(int sent, int failed, int candidates)> ResendToNonOpenersAsync(int campaignId, string? newSubject, CancellationToken ct = default)
+    {
+        var c = await _db.Campaigns.FirstOrDefaultAsync(x => x.Id == campaignId, ct);
+        if (c == null) return (0, 0, 0);
+
+        var logs = await _db.SendLogs.Where(s => s.CampaignId == campaignId && s.TenantId == c.TenantId).ToListAsync(ct);
+        var opened = logs.Where(s => s.OpenedAt != null).Select(s => s.ToEmail).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var nonOpeners = logs.Where(s => s.Ok && !opened.Contains(s.ToEmail)).Select(s => s.ToEmail)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (nonOpeners.Count == 0) return (0, 0, 0);
+
+        // Resolve to current, still-subscribed contacts, minus the suppression list.
+        var blocked = await _suppress.BlockedSetAsync(c.TenantId, marketing: true, ct);
+        var recipients = await _db.Contacts
+            .Where(x => x.TenantId == c.TenantId && x.Subscribed && nonOpeners.Contains(x.Email))
+            .ToListAsync(ct);
+        recipients = recipients.Where(x => !blocked.Contains(x.Email))
+            .GroupBy(x => x.Email, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
+        if (recipients.Count == 0) return (0, 0, nonOpeners.Count);
+
+        var subject = string.IsNullOrWhiteSpace(newSubject) ? c.Subject : newSubject.Trim();
+        var (sent, failed) = await SendToAsync(c, recipients, subject, null, ct);
+        c.Sent += sent; c.Failed += failed;
+        await _db.SaveChangesAsync(ct);
+        _log.LogInformation("Campaign {Id} re-sent to non-openers: {Sent}/{Cand}", c.Id, sent, nonOpeners.Count);
+        return (sent, failed, nonOpeners.Count);
     }
 
     public async Task SendAbTestAsync(int campaignId, CancellationToken ct = default)
