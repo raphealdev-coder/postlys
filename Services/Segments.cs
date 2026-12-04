@@ -96,6 +96,18 @@ public class SegmentService : ISegmentService
             case "opened": { var b = ctx.Opened.Contains(c.Email); return op == "is_true" ? b : !b; }
             case "clicked": { var b = ctx.Clicked.Contains(c.Email); return op == "is_true" ? b : !b; }
             case "source": return TextOp(op, c.Source ?? "", val);
+            case "tags":
+            {
+                var tagList = c.TagList.ToList();
+                return op switch
+                {
+                    "has" or "contains" => tagList.Any(t => t.Equals(val, StringComparison.OrdinalIgnoreCase)),
+                    "not_has" or "not_contains" => !tagList.Any(t => t.Equals(val, StringComparison.OrdinalIgnoreCase)),
+                    "is_set" => tagList.Count > 0,
+                    "is_not_set" => tagList.Count == 0,
+                    _ => false,
+                };
+            }
             case "email": return TextOp(op, c.Email ?? "", val);
             case "name": return TextOp(op, c.Name ?? "", val);
             case "created": return DateOp(op, c.CreatedAt, val);

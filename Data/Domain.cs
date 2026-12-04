@@ -206,7 +206,13 @@ public class Contact
     public DateTime? UnsubscribedAt { get; set; }    // set when they opted out (via footer link or by hand)
     public string Source { get; set; } = "manual";  // manual / import / api
     public string AttributesJson { get; set; } = "";  // custom field values: {"city":"Lagos","plan":"gold"}
+    public string Tags { get; set; } = "";            // lowercase CSV, e.g. "vip,lagos,wholesale" — for labelling + segmenting
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Tags as a trimmed list.</summary>
+    public IEnumerable<string> TagList => string.IsNullOrWhiteSpace(Tags)
+        ? Enumerable.Empty<string>()
+        : Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
 
 /// <summary>A customer's sending domain + its auth status. Postlys generates a DKIM key; the customer publishes

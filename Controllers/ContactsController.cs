@@ -53,6 +53,8 @@ public class ContactsController : AppBaseController
         var sctx = new SegmentContext { Opened = openedSet, Clicked = clickedSet };
         var segs = await Db.Segments.Where(s => s.TenantId == TenantId).ToListAsync();
         ViewBag.Segments = segs.Where(sg => _segments.Matches(sg.Match, _segments.ParseRules(sg.RulesJson), c, sctx)).Select(sg => sg.Name).ToList();
+        ViewBag.SuppressionReason = await Db.Suppressions.Where(s => s.TenantId == TenantId && s.Email == c.Email)
+            .OrderByDescending(s => s.CreatedAt).Select(s => s.Reason).FirstOrDefaultAsync();
         return View();
     }
 
@@ -62,9 +64,15 @@ public class ContactsController : AppBaseController
         ViewBag.Lists = await Db.ContactLists.Where(l => l.TenantId == TenantId).OrderBy(l => l.Name).ToListAsync();
         ViewBag.Fields = await Db.ContactFields.Where(f => f.TenantId == TenantId).OrderBy(f => f.Label).ToListAsync();
         ViewBag.ActiveList = listId;
-        ViewBag.Contacts = await Db.Contacts
+        var contacts = await Db.Contacts
             .Where(c => c.TenantId == TenantId && (listId == null || c.ListId == listId))
             .OrderByDescending(c => c.CreatedAt).Take(500).ToListAsync();
+        ViewBag.Contacts = contacts;
+        // Deliverability status per contact: bounce/complaint come from the suppression list (keyed by email).
+        var emails = contacts.Select(c => c.Email).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        ViewBag.Suppressed = (await Db.Suppressions.Where(s => s.TenantId == TenantId && emails.Contains(s.Email)).ToListAsync())
+            .GroupBy(s => s.Email, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreatedAt).First().Reason, StringComparer.OrdinalIgnoreCase);
         return View();
     }
 
@@ -94,12 +102,13 @@ public class ContactsController : AppBaseController
 
     // ── Edit a contact (name + custom field values) ──────────────────────────────
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, string? name)
+    public async Task<IActionResult> Edit(int id, string? name, string? tags)
     {
         if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
         var c = await Db.Contacts.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
         if (c == null) return NotFound();
         c.Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+        c.Tags = NormalizeTags(tags);
         var fields = await Db.ContactFields.Where(f => f.TenantId == TenantId).ToListAsync();
         var attrs = ContactAttributes.Parse(c.AttributesJson);
         foreach (var f in fields)
@@ -116,6 +125,16 @@ public class ContactsController : AppBaseController
 
     private static string Slug(string? s) => new string((s ?? "").Trim().ToLowerInvariant()
         .Select(ch => char.IsLetterOrDigit(ch) ? ch : '_').ToArray()).Trim('_');
+
+    /// <summary>Lowercase, trimmed, de-duplicated, comma-joined tags.</summary>
+    private static string NormalizeTags(string? tags)
+    {
+        if (string.IsNullOrWhiteSpace(tags)) return "";
+        var set = tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(t => t.ToLowerInvariant())
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        return string.Join(",", set);
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateList(string name)

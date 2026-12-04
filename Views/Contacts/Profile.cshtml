@@ -12,6 +12,7 @@
     var enrollments = (IEnumerable<dynamic>)ViewBag.Enrollments;
     var segments = (List<string>)ViewBag.Segments;
     int sent = ViewBag.Sent, opened = ViewBag.Opened, clicked = ViewBag.Clicked;
+    string? supReason = ViewBag.SuppressionReason;
     var sym = new Dictionary<string, string> { ["USD"] = "$", ["EUR"] = "€", ["GBP"] = "£", ["NGN"] = "₦" };
     Func<long, string, string> money = (m, cur) => (sym.TryGetValue(cur, out var s) ? s : "") + (m / 100m).ToString("N2") + (sym.ContainsKey(cur) ? "" : " " + cur);
     string initial = (!string.IsNullOrWhiteSpace(c.Name) ? c.Name : c.Email).Trim() is { Length: > 0 } x ? x.Substring(0, 1).ToUpper() : "?";
@@ -23,10 +24,14 @@
     <span class="w-14 h-14 rounded-full grad inline-flex items-center justify-center text-white text-xl font-bold shrink-0">@initial</span>
     <div class="flex-1 min-w-0">
         <h2 class="font-bold text-xl">@(string.IsNullOrWhiteSpace(c.Name) ? c.Email : c.Name)
-            @if (c.Subscribed) { <span class="ml-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 align-middle">subscribed</span> }
+            @if (supReason == "bounce") { <span class="ml-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 align-middle">bounced</span> }
+            else if (supReason == "complaint") { <span class="ml-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 align-middle">marked spam</span> }
+            else if (c.Subscribed) { <span class="ml-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 align-middle">subscribed</span> }
             else { <span class="ml-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 align-middle">unsubscribed</span> }
         </h2>
         <p class="text-sm text-stone-500">@c.Email · joined @c.CreatedAt.ToString("d MMM yyyy") · via @c.Source</p>
+        @if (c.TagList.Any()) { <div class="mt-2 flex flex-wrap gap-1.5">@foreach (var t in c.TagList) { <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">@t</span> }</div> }
+        @if (supReason == "bounce" || supReason == "complaint") { <p class="mt-1 text-xs text-stone-400">Email delivery is suppressed for this contact (@supReason). Manage it in <a href="/settings" class="text-orange-600 font-semibold">Settings → Suppressions</a>.</p> }
     </div>
 </div>
 

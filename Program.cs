@@ -163,6 +163,7 @@ using (var scope = app.Services.CreateScope())
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"SendLogs\" ADD COLUMN \"Variant\" TEXT NULL;"); } catch { /* exists */ }
     // Custom fields + dynamic segments (targeting).
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"AttributesJson\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"Tags\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }
     db.Database.ExecuteSqlRaw(
         "CREATE TABLE IF NOT EXISTS \"ContactFields\" (" +
         "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_ContactFields\" PRIMARY KEY AUTOINCREMENT, " +

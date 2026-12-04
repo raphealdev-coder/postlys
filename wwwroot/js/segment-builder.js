@@ -13,7 +13,8 @@
     enum: [["equals", "is"], ["not_equals", "is not"]],
     bool: [["is_true", "subscribed"], ["is_false", "unsubscribed"]],
     activity: [["is_true", "yes"], ["is_false", "no"]],
-    list: [["equals", "is"], ["not_equals", "is not"], ["is_set", "on any list"], ["is_not_set", "on no list"]]
+    list: [["equals", "is"], ["not_equals", "is not"], ["is_set", "on any list"], ["is_not_set", "on no list"]],
+    tags: [["has", "has tag"], ["not_has", "doesn't have tag"], ["is_set", "has any tag"], ["is_not_set", "has no tags"]]
   };
   const NO_VALUE = new Set(["is_set", "is_not_set", "is_true", "is_false"]);
 
