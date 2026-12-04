@@ -299,8 +299,21 @@
   function openPreview() {
     el("ed-preview").srcdoc = renderEmailHtml();
     el("ed-preview-modal").classList.remove("hidden");
+    previewMode("desktop");
   }
   function closePreview() { el("ed-preview-modal").classList.add("hidden"); }
+  function previewMode(mode) {
+    var f = el("ed-preview"), d = el("pv-desktop"), m = el("pv-mobile");
+    if (!f) return;
+    var on = "bg-stone-100 text-stone-800", off = "text-stone-500 hover:bg-stone-50";
+    if (mode === "mobile") {
+      f.style.maxWidth = "375px";
+      if (m) m.className = "px-3 py-1.5 " + on; if (d) d.className = "px-3 py-1.5 " + off;
+    } else {
+      f.style.maxWidth = "100%";
+      if (d) d.className = "px-3 py-1.5 " + on; if (m) m.className = "px-3 py-1.5 " + off;
+    }
+  }
 
   // ── Init ────────────────────────────────────────────────────────────────────
   function buildPalette() {
@@ -321,7 +334,7 @@
       if (start && start.blocks && start.blocks.length) loadDesign(start);
       else { loadDesign((templates[0] && templates[0].design) || { settings: {}, blocks: [] }); }
     },
-    openTemplates, closeTemplates, openPreview, closePreview,
+    openTemplates, closeTemplates, openPreview, closePreview, previewMode,
     deselect() { selId = null; renderCanvas(); renderInspector(); },
     flush: sync,
   };

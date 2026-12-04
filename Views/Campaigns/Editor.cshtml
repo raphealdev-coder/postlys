@@ -152,9 +152,17 @@
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
         <div class="flex items-center justify-between px-5 py-3 border-b border-stone-200">
             <h2 class="font-bold text-sm">Email preview</h2>
-            <button type="button" onclick="EmailEditor.closePreview()" class="text-stone-400 hover:text-stone-700 text-xl leading-none">✕</button>
+            <div class="flex items-center gap-2">
+                <div class="flex rounded-lg border border-stone-200 overflow-hidden text-xs font-semibold">
+                    <button type="button" id="pv-desktop" onclick="EmailEditor.previewMode('desktop')" class="px-3 py-1.5 bg-stone-100 text-stone-800">Desktop</button>
+                    <button type="button" id="pv-mobile" onclick="EmailEditor.previewMode('mobile')" class="px-3 py-1.5 text-stone-500 hover:bg-stone-50">Mobile</button>
+                </div>
+                <button type="button" onclick="EmailEditor.closePreview()" class="text-stone-400 hover:text-stone-700 text-xl leading-none">✕</button>
+            </div>
         </div>
-        <iframe id="ed-preview" class="w-full flex-1 min-h-[520px] bg-white"></iframe>
+        <div class="flex-1 min-h-[520px] overflow-auto bg-stone-100 flex justify-center">
+            <iframe id="ed-preview" class="w-full min-h-[520px] bg-white transition-all" style="max-width:100%"></iframe>
+        </div>
     </div>
 </div>
 
