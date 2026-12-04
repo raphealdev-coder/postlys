@@ -74,7 +74,9 @@ public class AccountController : Controller
     public async Task<IActionResult> Login(LoginVm vm)
     {
         if (!ModelState.IsValid) return View(vm);
-        var res = await _signin.PasswordSignInAsync(vm.Email, vm.Password, isPersistent: true, lockoutOnFailure: false);
+        var res = await _signin.PasswordSignInAsync(vm.Email, vm.Password, isPersistent: true, lockoutOnFailure: true);
+        if (res.IsLockedOut)
+        { ModelState.AddModelError("", "Too many failed attempts — this account is locked for 15 minutes. Reset your password or try again later."); return View(vm); }
         if (!res.Succeeded) { ModelState.AddModelError("", "Wrong email or password."); return View(vm); }
 
         var user = await _users.FindByEmailAsync(vm.Email);
@@ -155,6 +157,9 @@ public class AccountController : Controller
             ModelState.AddModelError("", msg);
             return View();
         }
+        // A successful reset also clears any lockout so a locked-out user regains access.
+        await _users.ResetAccessFailedCountAsync(user);
+        await _users.SetLockoutEndDateAsync(user, null);
         ViewBag.Done = true;
         return View();
     }

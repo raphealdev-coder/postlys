@@ -43,6 +43,10 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
         o.Password.RequireNonAlphanumeric = false;
         o.User.RequireUniqueEmail = true;
         o.SignIn.RequireConfirmedAccount = false;
+        // Brute-force protection: lock an account for 15 min after 5 failed sign-ins.
+        o.Lockout.AllowedForNewUsers = true;
+        o.Lockout.MaxFailedAccessAttempts = 5;
+        o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
