@@ -8,6 +8,7 @@
     var revenue = (List<KeyValuePair<string, long>>)ViewBag.Revenue;
     var linkClicks = (List<KeyValuePair<string, int>>)ViewBag.LinkClicks;
     var devices = (List<KeyValuePair<string, int>>)ViewBag.Devices;
+    var countries = (List<KeyValuePair<string, int>>)ViewBag.Countries;
 
     string Pct(int n, int of) => of == 0 ? "0%" : $"{(n * 100.0 / of):0.#}%";
     string Sym(string cur) => cur?.ToUpper() switch { "NGN" => "₦", "USD" => "$", "GBP" => "£", "EUR" => "€", _ => (cur ?? "") + " " };
@@ -104,6 +105,24 @@
                 <div class="text-stone-400 text-xs mb-2">@c.AbSubjectB</div>
                 <div class="text-xs text-stone-500">@b.Count sent · @b.Count(x => x.OpenedAt != null) opened · @b.Count(x => x.ClickedAt != null) clicked</div>
             </div>
+        </div>
+    </div>
+}
+
+@if (countries.Count > 0)
+{
+    var cTotal = countries.Sum(x => x.Value);
+    <div class="mt-4 rounded-xl bg-white border border-stone-100 p-5">
+        <h2 class="font-bold text-sm">Opens by country</h2>
+        <div class="mt-3 space-y-2">
+            @foreach (var ct in countries)
+            {
+                var p = cTotal == 0 ? 0 : (int)Math.Round(100.0 * ct.Value / cTotal);
+                <div>
+                    <div class="flex items-center justify-between text-xs mb-1"><span class="font-medium text-stone-600">@ct.Key</span><span class="text-stone-400">@ct.Value (@p%)</span></div>
+                    <div class="h-2 rounded-full bg-stone-100 overflow-hidden"><div class="h-full grad" style="width:@p%"></div></div>
+                </div>
+            }
         </div>
     </div>
 }

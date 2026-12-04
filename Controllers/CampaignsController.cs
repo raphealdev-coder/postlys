@@ -88,6 +88,12 @@ public class CampaignsController : AppBaseController
 
         // Revenue & conversions attributed to this campaign (store posts purchases via the API with campaignId).
         var purchases = await Db.Purchases.Where(p => p.CampaignId == id && p.TenantId == TenantId).ToListAsync();
+        // Opens by country (from CF-IPCountry at open time; populated in prod behind Cloudflare).
+        ViewBag.Countries = logs.Where(s => !string.IsNullOrEmpty(s.OpenCountry))
+            .GroupBy(s => s.OpenCountry!)
+            .Select(g => new KeyValuePair<string, int>(g.Key, g.Count()))
+            .OrderByDescending(x => x.Value).Take(15).ToList();
+
         // Opens by device bucket (mobile / desktop / proxy).
         ViewBag.Devices = logs.Where(s => !string.IsNullOrEmpty(s.OpenDevice))
             .GroupBy(s => s.OpenDevice!)

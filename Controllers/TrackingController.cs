@@ -30,6 +30,8 @@ public class TrackingController : Controller
         {
             log.OpenedAt = DateTime.UtcNow;
             log.OpenDevice = DeviceFrom(Request.Headers["User-Agent"].ToString());
+            var cc = Request.Headers["CF-IPCountry"].ToString();   // Cloudflare edge geo (prod)
+            if (cc.Length == 2 && cc != "XX" && cc != "T1") log.OpenCountry = cc.ToUpperInvariant();
             await _db.SaveChangesAsync();
             await _webhooks.EnqueueAsync(log.TenantId, "email.opened", new { email = log.ToEmail, campaignId = log.CampaignId, automationId = log.AutomationId });
         }

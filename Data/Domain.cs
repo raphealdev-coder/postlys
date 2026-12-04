@@ -401,6 +401,7 @@ public class SendLog
     public DateTime? ClickedAt { get; set; }
     public string? ClickedUrl { get; set; }   // the first link this recipient clicked (for the link-click breakdown)
     public string? OpenDevice { get; set; }    // coarse device at first open: mobile / desktop / proxy
+    public string? OpenCountry { get; set; }    // 2-letter country at first open (from CF-IPCountry; prod behind Cloudflare)
     public string? Variant { get; set; }   // "A" / "B" for A/B-test sends, else null
 }
 
