@@ -1,0 +1,64 @@
+@{
+    Layout = "_AppLayout";
+    bool enabled = ViewBag.Enabled == true;
+    int recoveryLeft = ViewBag.RecoveryLeft ?? 0;
+    var codes = (TempData["RecoveryCodes"] as string)?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
+}
+
+<a href="/profile" class="text-xs text-stone-400 hover:text-stone-700">← My account</a>
+
+<p class="mt-3 text-sm text-stone-500">Add a second step at login using an authenticator app (Google Authenticator, Authy, 1Password…).</p>
+
+@if (codes.Length > 0)
+{
+    <div class="mt-4 max-w-xl rounded-xl bg-amber-50 border border-amber-200 p-5">
+        <h2 class="font-bold text-sm text-amber-800">Save your recovery codes</h2>
+        <p class="text-xs text-amber-700 mt-1">Each code works once if you lose your device. Store them somewhere safe — they won't be shown again.</p>
+        <div class="mt-3 grid grid-cols-2 gap-2 font-mono text-sm">
+            @foreach (var c in codes) { <div class="bg-white rounded px-3 py-1.5 border border-amber-100">@c</div> }
+        </div>
+    </div>
+}
+
+<div class="mt-4 max-w-xl rounded-xl bg-white border border-stone-100 p-6">
+@if (enabled)
+{
+    <div class="flex items-center gap-2">
+        <h2 class="font-bold">Two-factor authentication</h2>
+        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">On</span>
+    </div>
+    <p class="mt-2 text-sm text-stone-500">Your account is protected. You have <span class="font-semibold">@recoveryLeft</span> recovery code(s) left.</p>
+    <div class="mt-4 flex flex-wrap gap-2">
+        <form method="post" action="/profile/regeneraterecoverycodes">@Html.AntiForgeryToken()<button class="text-sm font-semibold px-4 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">Regenerate recovery codes</button></form>
+        <form method="post" action="/profile/disabletwofactor" onsubmit="return confirm('Turn off two-factor authentication?')">@Html.AntiForgeryToken()<button class="text-sm font-semibold px-4 py-2 rounded-lg text-rose-600 hover:bg-rose-50">Turn off 2FA</button></form>
+    </div>
+}
+else
+{
+    <h2 class="font-bold">Set up two-factor authentication</h2>
+    <ol class="mt-3 text-sm text-stone-600 space-y-3 list-decimal list-inside">
+        <li>Scan this QR code with your authenticator app:
+            <div id="qr" class="mt-2 inline-block bg-white p-2 rounded-lg border border-stone-100"></div>
+        </li>
+        <li>Or enter this key manually:
+            <div class="mt-1 font-mono text-sm bg-stone-50 border border-stone-100 rounded-lg px-3 py-2 break-all inline-block">@ViewBag.Key</div>
+        </li>
+        <li>Enter the 6-digit code it shows:
+            <form method="post" action="/profile/enabletwofactor" class="mt-2 flex items-end gap-2">
+                @Html.AntiForgeryToken()
+                <input name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" class="w-32 border border-stone-200 rounded-lg px-3 py-2 text-sm tracking-widest text-center" />
+                <button class="grad text-white text-sm font-semibold px-4 py-2 rounded-lg">Verify &amp; turn on</button>
+            </form>
+        </li>
+    </ol>
+}
+</div>
+
+@if (!enabled)
+{
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        try { new QRCode(document.getElementById("qr"), { text: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)ViewBag.OtpUri)), width: 160, height: 160 }); }
+        catch (e) { document.getElementById("qr").textContent = "Use the manual key below."; }
+    </script>
+}

@@ -77,6 +77,7 @@ public class AccountController : Controller
         var res = await _signin.PasswordSignInAsync(vm.Email, vm.Password, isPersistent: true, lockoutOnFailure: true);
         if (res.IsLockedOut)
         { ModelState.AddModelError("", "Too many failed attempts — this account is locked for 15 minutes. Reset your password or try again later."); return View(vm); }
+        if (res.RequiresTwoFactor) return RedirectToAction(nameof(LoginTwoFactor));
         if (!res.Succeeded) { ModelState.AddModelError("", "Wrong email or password."); return View(vm); }
 
         var user = await _users.FindByEmailAsync(vm.Email);
@@ -86,6 +87,42 @@ public class AccountController : Controller
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout() { await _signin.SignOutAsync(); return RedirectToAction("Index", "Home"); }
+
+    // ── Two-factor login step (after the password is accepted) ────────────────────
+    [HttpGet]
+    public async Task<IActionResult> LoginTwoFactor(bool useRecovery = false)
+    {
+        var user = await _signin.GetTwoFactorAuthenticationUserAsync();
+        if (user == null) return RedirectToAction(nameof(Login));
+        ViewBag.UseRecovery = useRecovery;
+        return View();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> LoginTwoFactor(string code, bool useRecoveryCode = false)
+    {
+        var user = await _signin.GetTwoFactorAuthenticationUserAsync();
+        if (user == null) return RedirectToAction(nameof(Login));
+
+        Microsoft.AspNetCore.Identity.SignInResult res;
+        if (useRecoveryCode)
+        {
+            // Recovery codes contain a dash that is part of the code — only trim whitespace.
+            var recovery = (code ?? "").Trim();
+            res = await _signin.TwoFactorRecoveryCodeSignInAsync(recovery);
+        }
+        else
+        {
+            var totp = (code ?? "").Replace(" ", "").Replace("-", "");
+            res = await _signin.TwoFactorAuthenticatorSignInAsync(totp, isPersistent: true, rememberClient: false);
+        }
+
+        if (res.IsLockedOut) { ModelState.AddModelError("", "Too many attempts — try again later."); return View(); }
+        if (!res.Succeeded) { ModelState.AddModelError("", useRecoveryCode ? "That recovery code isn't valid." : "That code didn't match. Try again."); ViewBag.UseRecovery = useRecoveryCode; return View(); }
+
+        if (user.IsPlatformAdmin) return RedirectToAction("Index", "Admin");
+        return RedirectToAction("Index", "Dashboard");
+    }
 
     // ── Forgot / reset password ──────────────────────────────────────────────────
     [HttpGet] public IActionResult ForgotPassword() => View();

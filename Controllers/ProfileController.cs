@@ -102,6 +102,64 @@ public class ProfileController : AppBaseController
         return RedirectToAction(nameof(Index));
     }
 
+    // ── Two-factor authentication (TOTP authenticator app) ───────────────────────
+    [HttpGet]
+    public async Task<IActionResult> TwoFactor()
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return RedirectToAction("Login", "Account");
+        ViewData["Title"] = "Two-factor authentication";
+        ViewBag.Enabled = await _users.GetTwoFactorEnabledAsync(user);
+        if (!ViewBag.Enabled)
+        {
+            // Fresh authenticator secret to set up.
+            var key = await _users.GetAuthenticatorKeyAsync(user);
+            if (string.IsNullOrEmpty(key)) { await _users.ResetAuthenticatorKeyAsync(user); key = await _users.GetAuthenticatorKeyAsync(user); }
+            ViewBag.Key = key;
+            ViewBag.OtpUri = $"otpauth://totp/Postlys:{Uri.EscapeDataString(user.Email ?? "")}?secret={key}&issuer=Postlys&digits=6";
+        }
+        ViewBag.RecoveryLeft = await _users.CountRecoveryCodesAsync(user);
+        return View();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> EnableTwoFactor(string code)
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return RedirectToAction("Login", "Account");
+        var clean = (code ?? "").Replace(" ", "").Replace("-", "");
+        var ok = await _users.VerifyTwoFactorTokenAsync(user, _users.Options.Tokens.AuthenticatorTokenProvider, clean);
+        if (!ok) { TempData["Err"] = "That code didn't match. Make sure your device's clock is correct and try again."; return RedirectToAction(nameof(TwoFactor)); }
+        await _users.SetTwoFactorEnabledAsync(user, true);
+        var codes = await _users.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+        TempData["RecoveryCodes"] = string.Join(" ", codes ?? Enumerable.Empty<string>());
+        TempData["Ok"] = "Two-factor authentication is on. Save your recovery codes somewhere safe.";
+        return RedirectToAction(nameof(TwoFactor));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DisableTwoFactor()
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return RedirectToAction("Login", "Account");
+        await _users.SetTwoFactorEnabledAsync(user, false);
+        await _users.ResetAuthenticatorKeyAsync(user);
+        TempData["Ok"] = "Two-factor authentication turned off.";
+        return RedirectToAction(nameof(TwoFactor));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RegenerateRecoveryCodes()
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return RedirectToAction("Login", "Account");
+        if (!await _users.GetTwoFactorEnabledAsync(user)) { TempData["Err"] = "Enable 2FA first."; return RedirectToAction(nameof(TwoFactor)); }
+        var codes = await _users.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+        TempData["RecoveryCodes"] = string.Join(" ", codes ?? Enumerable.Empty<string>());
+        TempData["Ok"] = "New recovery codes generated — your old ones no longer work.";
+        return RedirectToAction(nameof(TwoFactor));
+    }
+
     /// <summary>Serves the signed-in user's avatar bytes. 404 when none (the UI falls back to initials).</summary>
     [HttpGet("/profile/avatar")]
     public async Task<IActionResult> Avatar()

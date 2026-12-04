@@ -1,0 +1,24 @@
+@{ ViewData["Title"] = "Two-factor"; ViewData["HideCta"] = true;
+   bool useRecovery = ViewBag.UseRecovery == true; }
+
+<section class="max-w-md mx-auto px-5 py-16">
+    <div class="card p-8 sm:p-10">
+        <div class="flex items-center gap-2 font-extrabold text-lg"><span class="grad w-8 h-8 rounded-[10px] inline-flex items-center justify-center text-white">✦</span> Two-step verification</div>
+        <p class="mt-2 text-sm text-stone-500">@(useRecovery ? "Enter one of your recovery codes." : "Enter the 6-digit code from your authenticator app.")</p>
+        <form method="post" class="mt-6 space-y-4">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="All" class="text-sm text-rose-600"></div>
+            <input type="hidden" name="useRecoveryCode" value="@(useRecovery ? "true" : "false")" />
+            <div>
+                <input name="code" inputmode="@(useRecovery ? "text" : "numeric")" autocomplete="one-time-code" autofocus required
+                       placeholder="@(useRecovery ? "recovery code" : "123456")"
+                       class="w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm tracking-widest text-center focus:ring-2 focus:ring-orange-200 outline-none">
+            </div>
+            <button class="w-full btn-grad font-semibold py-2.5 rounded-lg">Verify →</button>
+        </form>
+        <p class="mt-5 text-sm text-stone-500 text-center">
+            @if (useRecovery) { <a href="/account/logintwofactor" class="font-semibold grad-text">Use your authenticator app instead</a> }
+            else { <a href="/account/logintwofactor?useRecovery=true" class="font-semibold grad-text">Lost your device? Use a recovery code</a> }
+        </p>
+    </div>
+</section>
