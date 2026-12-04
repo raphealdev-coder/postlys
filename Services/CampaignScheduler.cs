@@ -21,6 +21,23 @@ public class CampaignScheduler : BackgroundService
         }
     }
 
+    /// <summary>Next run time for a recurring schedule. Catches up past missed slots so it never falls behind.</summary>
+    private static DateTime Advance(DateTime from, string interval)
+    {
+        var next = interval.ToLowerInvariant() switch
+        {
+            "daily" => from.AddDays(1),
+            "weekly" => from.AddDays(7),
+            "monthly" => from.AddMonths(1),
+            _ => from.AddDays(7)
+        };
+        var now = DateTime.UtcNow;
+        int guard = 0;
+        while (next <= now && guard++ < 1000)
+            next = interval.ToLowerInvariant() switch { "daily" => next.AddDays(1), "monthly" => next.AddMonths(1), _ => next.AddDays(7) };
+        return next;
+    }
+
     private async Task TickAsync(CancellationToken ct)
     {
         using var scope = _scopes.CreateScope();
@@ -28,15 +45,37 @@ public class CampaignScheduler : BackgroundService
         var sender = scope.ServiceProvider.GetRequiredService<ICampaignSender>();
         var now = DateTime.UtcNow;
 
-        // 1. Scheduled campaigns whose time has arrived → send (A/B tests start their test portion).
+        // 1. Scheduled campaigns whose time has arrived. A one-off sends itself; a recurring one spawns a sent
+        //    instance (its own report) and reschedules the parent for the next period.
         var due = await db.Campaigns
             .Where(c => c.Status == CampaignStatus.Scheduled && c.ScheduledAt != null && c.ScheduledAt <= now)
-            .Select(c => new { c.Id, c.IsAbTest, c.AbSubjectB }).Take(20).ToListAsync(ct);
+            .Take(20).ToListAsync(ct);
         foreach (var c in due)
         {
-            _log.LogInformation("Sending scheduled campaign {Id}", c.Id);
-            if (c.IsAbTest && !string.IsNullOrWhiteSpace(c.AbSubjectB)) await sender.SendAbTestAsync(c.Id, ct);
-            else await sender.SendAsync(c.Id, ct);
+            if (!string.IsNullOrWhiteSpace(c.RecurInterval))
+            {
+                var inst = new Campaign
+                {
+                    TenantId = c.TenantId, Name = $"{c.Name} — {now:d MMM yyyy}", Subject = c.Subject, Preheader = c.Preheader,
+                    FromName = c.FromName, FromEmail = c.FromEmail, BodyHtml = c.BodyHtml, DesignJson = c.DesignJson,
+                    ListId = c.ListId, SegmentId = c.SegmentId, Status = CampaignStatus.Draft,
+                    IsAbTest = c.IsAbTest, AbSubjectB = c.AbSubjectB, AbTestPercent = c.AbTestPercent,
+                    AbWinnerMetric = c.AbWinnerMetric, AbTestHours = c.AbTestHours
+                };
+                db.Campaigns.Add(inst);
+                await db.SaveChangesAsync(ct);
+                _log.LogInformation("Recurring campaign {Id} → instance {InstId} ({Interval})", c.Id, inst.Id, c.RecurInterval);
+                if (inst.IsAbTest && !string.IsNullOrWhiteSpace(inst.AbSubjectB)) await sender.SendAbTestAsync(inst.Id, ct);
+                else await sender.SendAsync(inst.Id, ct);
+                c.ScheduledAt = Advance(c.ScheduledAt!.Value, c.RecurInterval);   // parent stays Scheduled for next period
+                await db.SaveChangesAsync(ct);
+            }
+            else
+            {
+                _log.LogInformation("Sending scheduled campaign {Id}", c.Id);
+                if (c.IsAbTest && !string.IsNullOrWhiteSpace(c.AbSubjectB)) await sender.SendAbTestAsync(c.Id, ct);
+                else await sender.SendAsync(c.Id, ct);
+            }
         }
 
         // 2. A/B tests whose window has elapsed → pick a winner and send to the rest.

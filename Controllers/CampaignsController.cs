@@ -317,7 +317,7 @@ public class CampaignsController : AppBaseController
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Schedule(int id, string whenUtc)
+    public async Task<IActionResult> Schedule(int id, string whenUtc, string? recur)
     {
         if (Require(Perm.CanSend(Role)) is { } deny) return deny;
         var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
@@ -328,9 +328,10 @@ public class CampaignsController : AppBaseController
         { TempData["Err"] = "Pick a valid date and time."; return RedirectToAction(nameof(Index)); }
         if (when <= DateTime.UtcNow.AddMinutes(-1)) { TempData["Err"] = "Pick a time in the future."; return RedirectToAction(nameof(Index)); }
         c.ScheduledAt = DateTime.SpecifyKind(when, DateTimeKind.Utc);
+        c.RecurInterval = recur is "daily" or "weekly" or "monthly" ? recur : "";
         c.Status = CampaignStatus.Scheduled;
         await Db.SaveChangesAsync();
-        TempData["Ok"] = "Campaign scheduled.";
+        TempData["Ok"] = string.IsNullOrEmpty(c.RecurInterval) ? "Campaign scheduled." : $"Campaign scheduled to repeat {c.RecurInterval}.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -340,7 +341,7 @@ public class CampaignsController : AppBaseController
         if (Require(Perm.CanSend(Role)) is { } deny) return deny;
         var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
         if (c == null) return NotFound();
-        if (c.Status == CampaignStatus.Scheduled) { c.Status = CampaignStatus.Draft; c.ScheduledAt = null; await Db.SaveChangesAsync(); TempData["Ok"] = "Schedule cancelled — back to draft."; }
+        if (c.Status == CampaignStatus.Scheduled) { c.Status = CampaignStatus.Draft; c.ScheduledAt = null; c.RecurInterval = ""; await Db.SaveChangesAsync(); TempData["Ok"] = "Schedule cancelled — back to draft."; }
         return RedirectToAction(nameof(Index));
     }
 

@@ -335,6 +335,7 @@ public class Campaign
     // A/B subject-line test: variant A = Subject, variant B = AbSubjectB. A % is split 50/50 for the test;
     // after the window (or a manual pick) the winning subject goes to everyone else.
     public bool Archived { get; set; }                // hidden from the default campaigns list
+    public string RecurInterval { get; set; } = "";   // "" | daily | weekly | monthly — a recurring schedule
     public bool IsAbTest { get; set; }
     public string AbSubjectB { get; set; } = "";
     public int AbTestPercent { get; set; } = 20;      // share of the audience used for the test
