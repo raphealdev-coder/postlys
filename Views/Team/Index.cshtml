@@ -125,3 +125,30 @@
         </table>
     </div>
 }
+
+@{ var audit = ViewBag.Audit as List<MailFlows.Data.AuditEntry> ?? new(); }
+<div class="mt-6 rounded-xl bg-white border border-stone-100 overflow-hidden">
+    <div class="px-4 py-3 border-b border-stone-50 text-sm font-semibold">Activity log</div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <tbody>
+            @foreach (var a in audit)
+            {
+                <tr class="border-t border-stone-50">
+                    <td class="px-4 py-2.5">@a.Detail</td>
+                    <td class="px-4 py-2.5 text-stone-400 text-xs">@a.UserEmail</td>
+                    <td class="px-4 py-2.5 text-right text-stone-400 text-xs audit-time" data-utc="@a.CreatedAt.ToString("o")">@a.CreatedAt.ToString("o")</td>
+                </tr>
+            }
+            @if (audit.Count == 0) { <tr><td class="px-4 py-8 text-center text-stone-400" colspan="3">No activity recorded yet.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.audit-time').forEach(el => {
+        const d = new Date(el.dataset.utc);
+        if (!isNaN(d)) el.textContent = d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    });
+</script>

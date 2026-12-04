@@ -27,6 +27,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     public DbSet<SignupForm> SignupForms => Set<SignupForm>();
     public DbSet<Purchase> Purchases => Set<Purchase>();
     public DbSet<Cart> Carts => Set<Cart>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<SendingDomain> SendingDomains => Set<SendingDomain>();
     public DbSet<Webhook> Webhooks => Set<Webhook>();
     public DbSet<ContentTemplate> ContentTemplates => Set<ContentTemplate>();
@@ -53,6 +54,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
         b.Entity<Purchase>().HasIndex(p => new { p.TenantId, p.OrderRef });
         b.Entity<Cart>().HasIndex(c => new { c.TenantId, c.Email });
         b.Entity<Cart>().HasIndex(c => new { c.Status, c.LastActivityAt });
+        b.Entity<AuditEntry>().HasIndex(a => new { a.TenantId, a.CreatedAt });
         b.Entity<SendingDomain>().HasIndex(d => new { d.TenantId, d.Domain });
         b.Entity<Webhook>().HasIndex(w => w.TenantId);
         b.Entity<ContentTemplate>().HasIndex(t => t.TenantId);

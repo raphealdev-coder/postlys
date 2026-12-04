@@ -402,6 +402,17 @@ public class SendLog
     public string? Variant { get; set; }   // "A" / "B" for A/B-test sends, else null
 }
 
+/// <summary>A record of a notable action in a workspace, for team accountability (who did what, when).</summary>
+public class AuditEntry
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string UserEmail { get; set; } = "";   // who did it
+    public string Action { get; set; } = "";       // short verb, e.g. "campaign.sent"
+    public string Detail { get; set; } = "";       // human summary, e.g. "Sent \"Spring Sale\" to 1,240"
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>Platform-wide key/value settings (e.g. the SMTP relay all workspaces send through). Admin-only.</summary>
 public class PlatformSetting
 {

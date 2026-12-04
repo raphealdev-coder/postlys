@@ -113,6 +113,7 @@ public class SettingsController : AppBaseController
         }
         t.TrackingDomainVerified = ok;
         await Db.SaveChangesAsync();
+        if (ok) await AuditAsync("tracking.verified", $"Verified tracking domain {t.TrackingDomain}");
         TempData[ok ? "Ok" : "Err"] = ok
             ? $"Verified — open & click links now use {t.TrackingDomain}."
             : $"Couldn't find a CNAME from {t.TrackingDomain} to {TrackingCnameTarget()} yet. DNS can take a while; try again.";

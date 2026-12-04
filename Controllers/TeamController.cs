@@ -35,6 +35,8 @@ public class TeamController : AppBaseController
         ViewBag.Seats = seats;
         ViewBag.Used = used;
         ViewBag.CurrentUserId = CurrentUserId;
+        ViewBag.Audit = await Db.AuditEntries.Where(a => a.TenantId == TenantId)
+            .OrderByDescending(a => a.CreatedAt).Take(50).ToListAsync();
         return View();
     }
 
@@ -77,6 +79,7 @@ public class TeamController : AppBaseController
             $"<p>You've been invited as <b>{role}</b>. Click to set your password and get started:</p>" +
             $"<p><a href='{link}'>Accept your invite →</a></p></div>");
 
+        await AuditAsync("team.invited", $"Invited {email} as {role}");
         TempData["Ok"] = ok
             ? $"Invite sent to {email}. Share this link too if needed: {link}"
             : $"Invite created. Send this link to {email}: {link}";

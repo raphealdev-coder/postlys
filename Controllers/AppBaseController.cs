@@ -21,7 +21,15 @@ public abstract class AppBaseController : Controller
     protected string TenantPlan { get; private set; } = "Free";
     protected WorkspaceRole Role { get; private set; } = WorkspaceRole.Owner;
     protected string CurrentUserId { get; private set; } = "";
+    protected string CurrentUserEmail { get; private set; } = "";
     protected bool IsOwner => Role == WorkspaceRole.Owner;
+
+    /// <summary>Records a notable action in this workspace's audit log (who did what).</summary>
+    protected async Task AuditAsync(string action, string detail)
+    {
+        Db.AuditEntries.Add(new AuditEntry { TenantId = TenantId, UserEmail = CurrentUserEmail, Action = action, Detail = detail });
+        await Db.SaveChangesAsync();
+    }
 
     protected AppBaseController(AppDbContext db, UserManager<ApplicationUser> users) { Db = db; _users = users; }
 
@@ -32,6 +40,7 @@ public abstract class AppBaseController : Controller
         TenantId = user.TenantId.Value;
         Role = user.WorkspaceRole;
         CurrentUserId = user.Id;
+        CurrentUserEmail = user.Email ?? "";
         var tenant = await Db.Tenants.FindAsync(TenantId);
         TenantName = tenant?.Name ?? "";
         TenantPlan = tenant?.Plan ?? "Free";

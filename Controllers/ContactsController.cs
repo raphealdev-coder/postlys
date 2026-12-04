@@ -238,6 +238,7 @@ public class ContactsController : AppBaseController
         Db.AutomationEnrollments.RemoveRange(Db.AutomationEnrollments.Where(e => e.TenantId == TenantId && e.ContactId == c.Id));
         Db.Contacts.Remove(c);
         await Db.SaveChangesAsync();
+        await AuditAsync("contact.forgotten", $"Erased contact {email}");
         TempData["Ok"] = $"{email} and all their data have been erased from this workspace.";
         return RedirectToAction(nameof(Index), new { listId = c.ListId });
     }

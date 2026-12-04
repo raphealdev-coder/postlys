@@ -119,6 +119,11 @@ using (var scope = app.Services.CreateScope())
     try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_Carts_TenantId_Email\" ON \"Carts\" (\"TenantId\", \"Email\");"); } catch { }
     try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_Carts_Status_LastActivityAt\" ON \"Carts\" (\"Status\", \"LastActivityAt\");"); } catch { }
     db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"AuditEntries\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_AuditEntries\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"UserEmail\" TEXT NOT NULL, \"Action\" TEXT NOT NULL, \"Detail\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_AuditEntries_TenantId_CreatedAt\" ON \"AuditEntries\" (\"TenantId\", \"CreatedAt\");"); } catch { }
+    db.Database.ExecuteSqlRaw(
         "CREATE TABLE IF NOT EXISTS \"Payments\" (" +
         "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Payments\" PRIMARY KEY AUTOINCREMENT, " +
         "\"TenantId\" INTEGER NOT NULL, \"Plan\" TEXT NOT NULL, \"Reference\" TEXT NOT NULL, " +

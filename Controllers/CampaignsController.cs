@@ -250,6 +250,7 @@ public class CampaignsController : AppBaseController
             var (sent, failed) = await _sender.SendAsync(id);
             TempData["Ok"] = $"Campaign sent — {sent} delivered, {failed} failed.";
         }
+        await AuditAsync("campaign.sent", $"Sent campaign “{c.Name}”");
         return RedirectToAction(nameof(Index));
     }
 
@@ -342,7 +343,7 @@ public class CampaignsController : AppBaseController
     {
         if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
         var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
-        if (c != null) { Db.Campaigns.Remove(c); await Db.SaveChangesAsync(); }
+        if (c != null) { var nm = c.Name; Db.Campaigns.Remove(c); await Db.SaveChangesAsync(); await AuditAsync("campaign.deleted", $"Deleted campaign “{nm}”"); }
         return RedirectToAction(nameof(Index));
     }
 }
