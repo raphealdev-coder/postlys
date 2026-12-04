@@ -14,12 +14,47 @@ public class CampaignsController : AppBaseController
     private readonly IQuotaService _quota;
     public CampaignsController(AppDbContext db, UserManager<ApplicationUser> users, ICampaignSender sender, IEmailSender email, IAiSubjects ai, IQuotaService quota) : base(db, users) { _sender = sender; _email = email; _ai = ai; _quota = quota; }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(bool archived = false)
     {
         ViewData["Title"] = "Campaigns";
-        ViewBag.Campaigns = await Db.Campaigns.Where(c => c.TenantId == TenantId)
+        ViewBag.ShowArchived = archived;
+        ViewBag.ArchivedCount = await Db.Campaigns.CountAsync(c => c.TenantId == TenantId && c.Archived);
+        ViewBag.Campaigns = await Db.Campaigns.Where(c => c.TenantId == TenantId && c.Archived == archived)
             .OrderByDescending(c => c.CreatedAt).ToListAsync();
         return View();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Duplicate(int id)
+    {
+        if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        var copy = new Campaign
+        {
+            TenantId = TenantId, Name = $"{c.Name} (copy)", Subject = c.Subject, Preheader = c.Preheader,
+            FromName = c.FromName, FromEmail = c.FromEmail, BodyHtml = c.BodyHtml, DesignJson = c.DesignJson,
+            ListId = c.ListId, SegmentId = c.SegmentId,
+            IsAbTest = c.IsAbTest, AbSubjectB = c.AbSubjectB, AbTestPercent = c.AbTestPercent,
+            AbWinnerMetric = c.AbWinnerMetric, AbTestHours = c.AbTestHours,
+            Status = CampaignStatus.Draft   // a fresh editable draft; counters/dates default to zero/null
+        };
+        Db.Campaigns.Add(copy);
+        await Db.SaveChangesAsync();
+        TempData["Ok"] = "Campaign duplicated as a draft.";
+        return RedirectToAction(nameof(Edit), new { id = copy.Id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Archive(int id, bool unarchive = false)
+    {
+        if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        c.Archived = !unarchive;
+        await Db.SaveChangesAsync();
+        TempData["Ok"] = unarchive ? "Campaign restored." : "Campaign archived.";
+        return RedirectToAction(nameof(Index), new { archived = unarchive });
     }
 
     /// <summary>Per-campaign report: delivery/open/click rates, revenue & conversions, and a per-recipient breakdown.</summary>
