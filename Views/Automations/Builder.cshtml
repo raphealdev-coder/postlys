@@ -67,6 +67,7 @@
                         <select id="a-trigger" @(canEdit ? "" : "disabled") onchange="triggerChanged()" class="mt-0.5 w-full font-semibold text-sm bg-transparent focus:outline-none">
                             <option value="contact.created" selected="@(a.TriggerType == "contact.created")">A new contact is added</option>
                             <option value="purchase" selected="@(a.TriggerType == "purchase")">After a purchase</option>
+                            <option value="cart.abandoned" selected="@(a.TriggerType == "cart.abandoned")">Abandoned cart (recovery)</option>
                             <option value="date" selected="@(a.TriggerType == "date")">On a date (birthday, renewal…)</option>
                             <option value="segment" selected="@(a.TriggerType == "segment")">Enters a segment</option>
                             <option value="manual" selected="@(a.TriggerType == "manual")">Manual enrolment</option>

@@ -72,7 +72,7 @@ public class AutomationsController : AppBaseController
         var a = await Db.Automations.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
         if (a == null) return NotFound();
         a.Name = string.IsNullOrWhiteSpace(name) ? a.Name : name.Trim();
-        a.TriggerType = triggerType is "manual" or "purchase" or "date" or "segment" ? triggerType : "contact.created";
+        a.TriggerType = triggerType is "manual" or "purchase" or "date" or "segment" or "cart.abandoned" ? triggerType : "contact.created";
         a.DateField = triggerType == "date" ? dateField : null;
         a.DateOffsetDays = triggerType == "date" ? Math.Clamp(dateOffsetDays, 0, 365) : 0;
         a.SegmentId = triggerType == "segment" ? segmentId : null;

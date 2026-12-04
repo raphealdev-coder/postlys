@@ -32,12 +32,12 @@ public static class AutomationTemplates
             ]
             """),
 
-        new("abandoned", "Abandoned cart", "🛒", "contact.created", "Nudge shoppers who didn't check out.",
+        new("abandoned", "Abandoned cart", "🛒", "cart.abandoned", "Win back shoppers who didn't check out. Use {{recover_url}} to link them back to their cart.",
             """
             [
-              {"type":"email","subject":"You left something behind","html":"<p>Hi {{name}}, your items are waiting. Ready to complete your order?</p>"},
+              {"type":"email","subject":"You left something behind 🛒","html":"<p>Hi {{name}}, you left {{cart_items}} item(s) worth {{cart_total}} in your cart.</p><p><a href=\"{{recover_url}}\">Complete your order →</a></p>"},
               {"type":"wait","value":1,"unit":"days"},
-              {"type":"email","subject":"Still thinking about it? Here's 10% off","html":"<p>Complete your order today, {{name}}, and take 10% off.</p>"}
+              {"type":"email","subject":"Still thinking about it? Here's 10% off","html":"<p>Your cart ({{cart_total}}) is still saved, {{name}} — finish up today and take 10% off.</p><p><a href=\"{{recover_url}}\">Return to your cart →</a></p>"}
             ]
             """),
 

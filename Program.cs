@@ -74,6 +74,7 @@ builder.Services.AddScoped<IAutomationEnroller, AutomationEnroller>();
 builder.Services.AddHostedService<AutomationRunner>();
 builder.Services.AddHostedService<CampaignScheduler>();
 builder.Services.AddHostedService<AutomationTriggerScanner>();
+builder.Services.AddHostedService<AbandonedCartScanner>();
 // Persist data-protection keys in the database so auth cookies survive redeploys and work across instances.
 builder.Services.AddDataProtection().SetApplicationName("Postlys").PersistKeysToDbContext<AppDbContext>();
 builder.Services.AddControllersWithViews();
@@ -104,6 +105,15 @@ using (var scope = app.Services.CreateScope())
     catch { /* column already exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"AspNetUsers\" ADD COLUMN \"Avatar\" BLOB NULL;"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"AspNetUsers\" ADD COLUMN \"AvatarContentType\" TEXT NULL;"); } catch { /* exists */ }
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"Carts\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Carts\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Email\" TEXT NOT NULL, \"Name\" TEXT NULL, \"Token\" TEXT NOT NULL, " +
+        "\"RecoverUrl\" TEXT NOT NULL, \"ItemsJson\" TEXT NOT NULL, \"ItemCount\" INTEGER NOT NULL, " +
+        "\"TotalMinor\" INTEGER NOT NULL, \"Currency\" TEXT NOT NULL, \"Status\" INTEGER NOT NULL, " +
+        "\"CreatedAt\" TEXT NOT NULL, \"LastActivityAt\" TEXT NOT NULL, \"RecoveryEnqueuedAt\" TEXT NULL, \"RecoveredAt\" TEXT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_Carts_TenantId_Email\" ON \"Carts\" (\"TenantId\", \"Email\");"); } catch { }
+    try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_Carts_Status_LastActivityAt\" ON \"Carts\" (\"Status\", \"LastActivityAt\");"); } catch { }
     db.Database.ExecuteSqlRaw(
         "CREATE TABLE IF NOT EXISTS \"Payments\" (" +
         "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Payments\" PRIMARY KEY AUTOINCREMENT, " +

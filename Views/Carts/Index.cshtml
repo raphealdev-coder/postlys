@@ -1,0 +1,75 @@
+@using MailFlows.Data
+@{
+    Layout = "_AppLayout";
+    var carts = (List<Cart>)ViewBag.Carts;
+    int openCount = ViewBag.OpenCount, recoveredCount = ViewBag.RecoveredCount;
+    long openValue = ViewBag.OpenValueMinor, recoveredRev = ViewBag.RecoveredRevenueMinor;
+    bool hasFlow = ViewBag.HasRecoveryFlow;
+    string cur = ViewBag.DisplayCurrency ?? "USD";
+
+    string Sym(string cur) => (cur ?? "").ToUpper() switch { "NGN" => "₦", "USD" => "$", "GBP" => "£", "EUR" => "€", _ => (cur ?? "") + " " };
+    string Money(string cur, long minor) => $"{Sym(cur)}{(minor / 100.0):N2}";
+    string Badge(CartStatus s) => s switch {
+        CartStatus.Recovered => "bg-emerald-50 text-emerald-700",
+        CartStatus.Lost => "bg-stone-100 text-stone-500",
+        _ => "bg-amber-50 text-amber-700" };
+}
+
+<p class="text-sm text-stone-500">Carts your store reports via the API. Idle carts enter your abandoned-cart recovery automation automatically.</p>
+
+@if (!hasFlow)
+{
+    <div class="mt-4 rounded-lg bg-amber-50 border border-amber-100 text-amber-800 px-4 py-3 text-sm">
+        No active <span class="font-semibold">abandoned-cart recovery</span> automation yet — abandoned carts won't be emailed.
+        <a href="/automations" class="font-semibold underline">Create one</a> (pick the "Abandoned cart" template; use <code>{{recover_url}}</code> in the email).
+    </div>
+}
+
+<div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="rounded-xl bg-white border border-stone-100 p-4"><div class="text-2xl font-extrabold">@openCount.ToString("N0")</div><div class="text-xs font-semibold text-stone-500 mt-0.5">Open carts</div></div>
+    <div class="rounded-xl bg-white border border-stone-100 p-4"><div class="text-2xl font-extrabold">@Money(cur, openValue)</div><div class="text-xs font-semibold text-stone-500 mt-0.5">Value in open carts</div></div>
+    <div class="rounded-xl bg-white border border-stone-100 p-4"><div class="text-2xl font-extrabold">@recoveredCount.ToString("N0")</div><div class="text-xs font-semibold text-stone-500 mt-0.5">Recovered</div></div>
+    <div class="rounded-xl bg-white border border-stone-100 p-4"><div class="text-2xl font-extrabold text-emerald-600">@Money(cur, recoveredRev)</div><div class="text-xs font-semibold text-stone-500 mt-0.5">Recovered revenue</div></div>
+</div>
+
+<div class="mt-4 rounded-xl bg-white border border-stone-100 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-stone-50 text-stone-500 text-xs uppercase">
+                <tr>
+                    <th class="text-left px-4 py-2.5">Shopper</th>
+                    <th class="text-left px-4 py-2.5">Items</th>
+                    <th class="text-right px-4 py-2.5">Value</th>
+                    <th class="text-left px-4 py-2.5">Status</th>
+                    <th class="text-left px-4 py-2.5">Last activity</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var c in carts)
+            {
+                <tr class="border-t border-stone-50">
+                    <td class="px-4 py-2.5">
+                        <div class="font-medium">@(string.IsNullOrWhiteSpace(c.Name) ? c.Email : c.Name)</div>
+                        <div class="text-stone-400 text-xs">@c.Email</div>
+                    </td>
+                    <td class="px-4 py-2.5 text-stone-600">@c.ItemCount</td>
+                    <td class="px-4 py-2.5 text-right font-medium">@Money(c.Currency, c.TotalMinor)</td>
+                    <td class="px-4 py-2.5">
+                        <span class="text-xs px-2 py-0.5 rounded-full @Badge(c.Status)">@c.Status</span>
+                        @if (c.Status == CartStatus.Open && c.RecoveryEnqueuedAt != null) { <span class="text-[11px] text-stone-400 ml-1">recovery sent</span> }
+                    </td>
+                    <td class="px-4 py-2.5 text-stone-400 text-xs cart-time" data-utc="@c.LastActivityAt.ToString("o")">@c.LastActivityAt.ToString("o")</td>
+                </tr>
+            }
+            @if (carts.Count == 0) { <tr><td colspan="5" class="px-4 py-10 text-center text-stone-400">No carts yet. Report them with <code>POST /api/v1/events/cart</code>.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.cart-time').forEach(el => {
+        const d = new Date(el.dataset.utc);
+        if (!isNaN(d)) el.textContent = d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    });
+</script>

@@ -201,12 +201,87 @@ public class V1Controller : ControllerBase
         });
         await _db.SaveChangesAsync();
 
+        // Mark this shopper's open cart(s) as recovered and stop any in-flight recovery series for them.
+        var openCarts = await _db.Carts.Where(c => c.TenantId == TenantId && c.Email == email && c.Status == CartStatus.Open).ToListAsync();
+        if (openCarts.Count > 0)
+        {
+            foreach (var cart in openCarts) { cart.Status = CartStatus.Recovered; cart.RecoveredAt = when; }
+            var cartAutoIds = await _db.Automations.Where(a => a.TenantId == TenantId && a.TriggerType == "cart.abandoned").Select(a => a.Id).ToListAsync();
+            if (cartAutoIds.Count > 0)
+            {
+                var toCancel = await _db.AutomationEnrollments
+                    .Where(e => e.TenantId == TenantId && e.Status == "active" && cartAutoIds.Contains(e.AutomationId)
+                        && _db.Contacts.Any(c => c.Id == e.ContactId && c.Email == email))
+                    .ToListAsync();
+                foreach (var e in toCancel) e.Status = "cancelled";
+            }
+            await _db.SaveChangesAsync();
+        }
+
         // Fire any "purchase"-triggered automations for this contact (post-purchase flows).
         var contactIds = await _db.Contacts.Where(c => c.TenantId == TenantId && c.Email == email).Select(c => c.Id).ToListAsync();
         foreach (var cid in contactIds) await _enroller.EnrollOnTriggerAsync(TenantId, cid, "purchase");
 
         await _webhooks.EnqueueAsync(TenantId, "purchase.created", new { email, amount, currency, orderRef, campaignId, automationId });
         return Ok(new { ok = true, attributed = best != null, campaignId, automationId });
+    }
+
+    /// <summary>Report / update a shopper's cart so Postlys can run abandoned-cart recovery. Accepts form or JSON
+    /// { email, name?, recoverUrl, amount, currency?, itemCount?, items? }. One open cart is kept per email; a later
+    /// call updates it and resets the abandonment timer. Needs an active "cart.abandoned" automation to send.</summary>
+    public record CartIn(string? Email, string? Name, string? RecoverUrl, decimal? Amount, string? Currency, int? ItemCount, System.Text.Json.JsonElement? Items);
+    [HttpPost("events/cart")]
+    public async Task<IActionResult> CartEvent()
+    {
+        string? email, name, recoverUrl, currency, itemsJson = null; decimal amount = 0; int itemCount = 0;
+        if (Request.HasFormContentType)
+        {
+            var f = await Request.ReadFormAsync();
+            email = f["email"]; name = f["name"]; recoverUrl = f["recoverUrl"]; currency = f["currency"];
+            decimal.TryParse(f["amount"], System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out amount);
+            int.TryParse(f["itemCount"], out itemCount);
+            if (!string.IsNullOrWhiteSpace(f["items"])) itemsJson = f["items"];
+        }
+        else
+        {
+            using var reader = new StreamReader(Request.Body);
+            var raw = await reader.ReadToEndAsync();
+            CartIn? j = null;
+            if (!string.IsNullOrWhiteSpace(raw))
+                try { j = System.Text.Json.JsonSerializer.Deserialize<CartIn>(raw, JsonOpts); }
+                catch { return BadRequest(new { error = "Body must be form or JSON { email, recoverUrl, amount, items }." }); }
+            email = j?.Email; name = j?.Name; recoverUrl = j?.RecoverUrl; currency = j?.Currency;
+            amount = j?.Amount ?? 0; itemCount = j?.ItemCount ?? 0;
+            if (j?.Items is System.Text.Json.JsonElement el && el.ValueKind != System.Text.Json.JsonValueKind.Null && el.ValueKind != System.Text.Json.JsonValueKind.Undefined)
+            {
+                itemsJson = el.GetRawText();
+                if (itemCount == 0 && el.ValueKind == System.Text.Json.JsonValueKind.Array) itemCount = el.GetArrayLength();
+            }
+        }
+
+        email = (email ?? "").Trim().ToLower();
+        if (!email.Contains('@')) return BadRequest(new { error = "A valid 'email' is required." });
+        currency = string.IsNullOrWhiteSpace(currency) ? "USD" : currency!.Trim().ToUpper();
+        var totalMinor = (long)Math.Round(Math.Max(0, amount) * 100m);
+        if (string.IsNullOrWhiteSpace(itemsJson)) itemsJson = "[]";
+        var now = DateTime.UtcNow;
+
+        var cart = await _db.Carts.FirstOrDefaultAsync(c => c.TenantId == TenantId && c.Email == email && c.Status == CartStatus.Open);
+        if (cart == null)
+        {
+            cart = new Cart { TenantId = TenantId, Email = email, Token = Guid.NewGuid().ToString("N"), CreatedAt = now };
+            _db.Carts.Add(cart);
+        }
+        cart.Name = string.IsNullOrWhiteSpace(name) ? cart.Name : name!.Trim();
+        cart.RecoverUrl = recoverUrl?.Trim() ?? cart.RecoverUrl;
+        cart.ItemsJson = itemsJson;
+        cart.ItemCount = itemCount;
+        cart.TotalMinor = totalMinor;
+        cart.Currency = currency;
+        cart.LastActivityAt = now;
+        cart.RecoveryEnqueuedAt = null;   // fresh activity → restart the abandonment timer
+        await _db.SaveChangesAsync();
+        return Ok(new { ok = true, token = cart.Token, status = cart.Status.ToString() });
     }
 
     /// <summary>Trigger a send of an existing campaign the client created in the dashboard.</summary>

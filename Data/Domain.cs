@@ -347,6 +347,30 @@ public class Purchase
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+public enum CartStatus { Open = 0, Recovered = 1, Lost = 2 }
+
+/// <summary>A shopper's in-progress cart, reported by the store via the API. When one sits idle past the
+/// abandonment window, <see cref="MailFlows.Services.AbandonedCartScanner"/> enrols the shopper into any
+/// active "cart.abandoned" automation (recovery series). Marked Recovered when a matching purchase lands.</summary>
+public class Cart
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Email { get; set; } = "";
+    public string? Name { get; set; }
+    public string Token { get; set; } = "";          // our opaque id (idempotency + dedupe)
+    public string RecoverUrl { get; set; } = "";       // store URL that restores this cart / checkout
+    public string ItemsJson { get; set; } = "[]";      // [{name, qty, priceMinor}] — for display + merge tags
+    public int ItemCount { get; set; }
+    public long TotalMinor { get; set; }
+    public string Currency { get; set; } = "USD";
+    public CartStatus Status { get; set; } = CartStatus.Open;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime LastActivityAt { get; set; } = DateTime.UtcNow;
+    public DateTime? RecoveryEnqueuedAt { get; set; }  // set once the recovery series has been triggered
+    public DateTime? RecoveredAt { get; set; }
+}
+
 public class SendLog
 {
     public int Id { get; set; }
