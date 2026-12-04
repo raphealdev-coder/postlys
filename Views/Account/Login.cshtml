@@ -10,7 +10,11 @@
             <div asp-validation-summary="All" class="text-sm text-rose-600"></div>
             <div><label class="text-sm font-medium">Email</label>
                 <input asp-for="Email" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-orange-200 outline-none" placeholder="you@company.com"></div>
-            <div><label class="text-sm font-medium">Password</label>
+            <div>
+                <div class="flex items-center justify-between">
+                    <label class="text-sm font-medium">Password</label>
+                    <a href="/account/forgotpassword" class="text-xs font-semibold grad-text">Forgot password?</a>
+                </div>
                 <input asp-for="Password" type="password" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-orange-200 outline-none"></div>
             <button class="w-full btn-grad font-semibold py-2.5 rounded-lg">Log in →</button>
         </form>

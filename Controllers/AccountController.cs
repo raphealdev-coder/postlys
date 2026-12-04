@@ -1,8 +1,10 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text;
 using MailFlows.Data;
 using MailFlows.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace MailFlows.Controllers;
@@ -26,9 +28,10 @@ public class AccountController : Controller
     private readonly UserManager<ApplicationUser> _users;
     private readonly SignInManager<ApplicationUser> _signin;
     private readonly AppDbContext _db;
+    private readonly IEmailSender _email;
 
-    public AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signin, AppDbContext db)
-    { _users = users; _signin = signin; _db = db; }
+    public AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signin, AppDbContext db, IEmailSender email)
+    { _users = users; _signin = signin; _db = db; _email = email; }
 
     [HttpGet] public IActionResult Register() => View();
 
@@ -81,6 +84,80 @@ public class AccountController : Controller
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout() { await _signin.SignOutAsync(); return RedirectToAction("Index", "Home"); }
+
+    // ── Forgot / reset password ──────────────────────────────────────────────────
+    [HttpGet] public IActionResult ForgotPassword() => View();
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ForgotPassword(string email)
+    {
+        email = (email ?? "").Trim();
+        // Always show the same confirmation, whether or not the account exists (don't leak which emails are registered).
+        ViewBag.Sent = true;
+        ViewBag.Email = email;
+        if (!string.IsNullOrWhiteSpace(email) && email.Contains('@'))
+        {
+            var user = await _users.FindByEmailAsync(email);
+            if (user != null)
+            {
+                var token = await _users.GeneratePasswordResetTokenAsync(user);
+                var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+                var link = $"{Request.Scheme}://{Request.Host}/account/resetpassword?email={Uri.EscapeDataString(email)}&code={code}";
+                var html = $@"<div style=""font:15px/1.6 Arial,sans-serif;color:#1c1917"">
+<p>Hi {System.Net.WebUtility.HtmlEncode(user.FullName ?? "there")},</p>
+<p>We got a request to reset your Postlys password. Click below to choose a new one — the link is valid for a little while and can be used once.</p>
+<p><a href=""{link}"" style=""display:inline-block;background:#ea580c;color:#fff;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:8px"">Reset my password</a></p>
+<p style=""color:#78716c;font-size:13px"">If you didn't ask for this, you can safely ignore this email — your password won't change.</p>
+<p style=""color:#a8a29e;font-size:12px"">Or paste this link into your browser:<br>{link}</p>
+</div>";
+                await _email.SendAsync(email, "Reset your Postlys password", html, null, "Postlys");
+            }
+        }
+        return View();
+    }
+
+    [HttpGet]
+    public IActionResult ResetPassword(string? email, string? code)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(code))
+        { ViewBag.Invalid = true; return View(); }
+        ViewBag.Email = email;
+        ViewBag.Code = code;
+        return View();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(string email, string code, string password, string confirmPassword)
+    {
+        ViewBag.Email = email; ViewBag.Code = code;
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(code))
+        { ViewBag.Invalid = true; return View(); }
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
+        { ModelState.AddModelError("", "Password must be at least 8 characters."); return View(); }
+        if (password != confirmPassword)
+        { ModelState.AddModelError("", "The passwords don't match."); return View(); }
+
+        var user = await _users.FindByEmailAsync(email.Trim());
+        if (user == null)   // same generic failure as a bad token — don't reveal the account
+        { ModelState.AddModelError("", "This reset link is invalid or has expired. Request a new one."); return View(); }
+
+        string token;
+        try { token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code)); }
+        catch { ModelState.AddModelError("", "This reset link is invalid or has expired. Request a new one."); return View(); }
+
+        var res = await _users.ResetPasswordAsync(user, token, password);
+        if (!res.Succeeded)
+        {
+            // Token errors come back here too; keep the message generic.
+            var msg = res.Errors.Any(e => e.Code.Contains("Token") || e.Code.Contains("Invalid"))
+                ? "This reset link is invalid or has expired. Request a new one."
+                : string.Join(" ", res.Errors.Select(e => e.Description));
+            ModelState.AddModelError("", msg);
+            return View();
+        }
+        ViewBag.Done = true;
+        return View();
+    }
 
     // ── Accepting a team invite (invitee sets their own password) ────────────────
     [HttpGet]

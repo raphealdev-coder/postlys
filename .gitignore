@@ -10,7 +10,17 @@ obj/
 # Local runtime data (pickup emails, uploads)
 App_Data/
 
-# Logs & scratch files
+# Logs & scratch files (local HTTP-test artifacts land in the repo root)
 *.log
+*.eml
 j.txt
 l.html
+tok*.txt
+ft.txt
+lt*.txt
+rj.txt
+jl*.txt
+rp.html
+done*.html
+prof.html
+det.html
