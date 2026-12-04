@@ -47,8 +47,9 @@ public class AccountController : Controller
         _db.Tenants.Add(tenant);
         await _db.SaveChangesAsync();
 
-        // 2. The owner user (the signup account — controls the team)
-        var user = new ApplicationUser { UserName = vm.Email, Email = vm.Email, EmailConfirmed = true, FullName = vm.FullName, TenantId = tenant.Id, WorkspaceRole = WorkspaceRole.Owner };
+        // 2. The owner user (the signup account — controls the team). Email starts unconfirmed; we send a
+        //    verification link but DON'T block login (a non-blocking banner nudges them to confirm).
+        var user = new ApplicationUser { UserName = vm.Email, Email = vm.Email, EmailConfirmed = false, FullName = vm.FullName, TenantId = tenant.Id, WorkspaceRole = WorkspaceRole.Owner };
         var res = await _users.CreateAsync(user, vm.Password);
         if (!res.Succeeded)
         {
@@ -64,7 +65,48 @@ public class AccountController : Controller
         _db.ContactLists.Add(new ContactList { TenantId = tenant.Id, Name = "Subscribers" });
         await _db.SaveChangesAsync();
 
+        await SendVerificationEmailAsync(user);
         await _signin.SignInAsync(user, isPersistent: true);
+        return RedirectToAction("Index", "Dashboard");
+    }
+
+    private async Task SendVerificationEmailAsync(ApplicationUser user)
+    {
+        try
+        {
+            var token = await _users.GenerateEmailConfirmationTokenAsync(user);
+            var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+            var link = $"{Request.Scheme}://{Request.Host}/account/confirmemail?userId={Uri.EscapeDataString(user.Id)}&code={code}";
+            var html = $@"<div style=""font:15px/1.6 Arial,sans-serif;color:#1c1917"">
+<p>Hi {System.Net.WebUtility.HtmlEncode(user.FullName ?? "there")}, welcome to Postlys!</p>
+<p>Please confirm your email so your sending reputation stays healthy:</p>
+<p><a href=""{link}"" style=""display:inline-block;background:#ea580c;color:#fff;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:8px"">Confirm my email</a></p>
+<p style=""color:#a8a29e;font-size:12px"">Or paste this link:<br>{link}</p></div>";
+            await _email.SendAsync(user.Email ?? "", "Confirm your Postlys email", html, null, "Postlys");
+        }
+        catch { /* non-blocking — signup still succeeds if the email can't be sent */ }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ConfirmEmail(string? userId, string? code)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(code)) { TempData["Err"] = "This confirmation link is invalid."; return RedirectToAction("Index", "Dashboard"); }
+        var user = await _users.FindByIdAsync(userId);
+        if (user == null) { TempData["Err"] = "This confirmation link is invalid."; return RedirectToAction("Index", "Dashboard"); }
+        string token;
+        try { token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code)); }
+        catch { TempData["Err"] = "This confirmation link is invalid or expired."; return RedirectToAction("Index", "Dashboard"); }
+        var res = await _users.ConfirmEmailAsync(user, token);
+        TempData[res.Succeeded ? "Ok" : "Err"] = res.Succeeded ? "Your email is confirmed — thank you!" : "This confirmation link is invalid or expired.";
+        return RedirectToAction("Index", "Dashboard");
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendConfirmation()
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return RedirectToAction(nameof(Login));
+        if (!await _users.IsEmailConfirmedAsync(user)) { await SendVerificationEmailAsync(user); TempData["Ok"] = "Confirmation email sent — check your inbox."; }
         return RedirectToAction("Index", "Dashboard");
     }
 

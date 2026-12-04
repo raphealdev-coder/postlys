@@ -102,6 +102,13 @@
             </a>
         </header>
         <main class="p-8 max-w-5xl">
+            @if (ViewData["EmailConfirmed"] is bool ec && !ec)
+            {
+                <div class="mb-5 rounded-lg bg-amber-50 text-amber-800 border border-amber-100 px-4 py-3 text-sm flex items-center justify-between gap-3 flex-wrap">
+                    <span>Please confirm your email to keep your sending reputation healthy.</span>
+                    <form method="post" action="/account/resendconfirmation">@Html.AntiForgeryToken()<button class="font-semibold underline whitespace-nowrap">Resend confirmation email</button></form>
+                </div>
+            }
             @if (TempData["Ok"] != null) { <div class="mb-5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100 px-4 py-3 text-sm">@TempData["Ok"]</div> }
             @if (TempData["Err"] != null) { <div class="mb-5 rounded-lg bg-rose-50 text-rose-800 border border-rose-100 px-4 py-3 text-sm">@TempData["Err"]</div> }
             @RenderBody()

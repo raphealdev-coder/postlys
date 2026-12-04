@@ -47,6 +47,7 @@ public abstract class AppBaseController : Controller
         ViewData["TenantName"] = TenantName;
         ViewData["UserName"] = user.FullName;
         ViewData["Role"] = Role;
+        ViewData["EmailConfirmed"] = user.EmailConfirmed;
 
         // Ensure this user has a membership row for their active workspace (backfills existing accounts),
         // then load all their workspaces for the sidebar switcher.
