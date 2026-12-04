@@ -88,6 +88,12 @@ public class CampaignsController : AppBaseController
 
         // Revenue & conversions attributed to this campaign (store posts purchases via the API with campaignId).
         var purchases = await Db.Purchases.Where(p => p.CampaignId == id && p.TenantId == TenantId).ToListAsync();
+        // Opens by device bucket (mobile / desktop / proxy).
+        ViewBag.Devices = logs.Where(s => !string.IsNullOrEmpty(s.OpenDevice))
+            .GroupBy(s => s.OpenDevice!)
+            .Select(g => new KeyValuePair<string, int>(g.Key, g.Count()))
+            .OrderByDescending(x => x.Value).ToList();
+
         // Link-click breakdown: which links recipients clicked (first click each), most-clicked first.
         ViewBag.LinkClicks = logs.Where(s => !string.IsNullOrEmpty(s.ClickedUrl))
             .GroupBy(s => s.ClickedUrl!)

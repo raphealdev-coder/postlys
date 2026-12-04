@@ -28,11 +28,23 @@ public class TrackingController : Controller
         var log = await _db.SendLogs.FirstOrDefaultAsync(s => s.Token == token);
         if (log != null && log.OpenedAt == null)
         {
-            log.OpenedAt = DateTime.UtcNow; await _db.SaveChangesAsync();
+            log.OpenedAt = DateTime.UtcNow;
+            log.OpenDevice = DeviceFrom(Request.Headers["User-Agent"].ToString());
+            await _db.SaveChangesAsync();
             await _webhooks.EnqueueAsync(log.TenantId, "email.opened", new { email = log.ToEmail, campaignId = log.CampaignId, automationId = log.AutomationId });
         }
         Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
         return File(Pixel, "image/gif");
+    }
+
+    /// <summary>A coarse device bucket from the open's User-Agent. Many clients proxy image loads (Gmail, Apple MPP),
+    /// so proxies are their own bucket; the rest split mobile vs desktop.</summary>
+    private static string DeviceFrom(string? ua)
+    {
+        ua ??= "";
+        if (ua.Contains("GoogleImageProxy") || ua.Contains("YahooMailProxy") || ua.Contains("Outlook") || ua.Length == 0) return "proxy";
+        if (ua.Contains("Mobi") || ua.Contains("Android") || ua.Contains("iPhone") || ua.Contains("iPad") || ua.Contains("iPod")) return "mobile";
+        return "desktop";
     }
 
     [HttpGet("c/{token}")]
