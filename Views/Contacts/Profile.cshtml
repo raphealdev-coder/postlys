@@ -56,6 +56,15 @@
             }
             else { <p class="mt-2 text-sm text-stone-400">Not in any segment.</p> }
         </div>
+        <div class="rounded-xl bg-white border border-stone-100 p-5">
+            <h3 class="font-bold text-sm">Privacy</h3>
+            <p class="mt-1 text-xs text-stone-400">Honour a data request from this person.</p>
+            <a href="/contacts/exportone/@c.Id" class="mt-3 inline-block text-sm font-semibold px-3 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">Download their data (JSON)</a>
+            <form method="post" action="/contacts/forget" class="mt-2" onsubmit="return confirm('Erase @c.Email and ALL their data (emails, orders, carts, suppression) from this workspace? This cannot be undone.')">
+                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id" />
+                <button class="text-sm font-semibold text-rose-600 hover:text-rose-700">Delete &amp; forget this contact</button>
+            </form>
+        </div>
         @if (enrollments.Any())
         {
             <div class="rounded-xl bg-white border border-stone-100 p-5">

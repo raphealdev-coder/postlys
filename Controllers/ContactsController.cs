@@ -195,6 +195,53 @@ public class ContactsController : AppBaseController
         return RedirectToAction(nameof(Index), new { listId = c?.ListId });
     }
 
+    // ── GDPR: export one contact's data + "right to be forgotten" ────────────────
+    /// <summary>Download everything Postlys holds about one contact as JSON (data-subject access request).</summary>
+    public async Task<IActionResult> ExportOne(int id)
+    {
+        var c = await Db.Contacts.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        var sends = await Db.SendLogs.Where(s => s.TenantId == TenantId && s.ToEmail == c.Email)
+            .OrderByDescending(s => s.SentAt)
+            .Select(s => new { s.SentAt, s.CampaignId, s.AutomationId, s.Ok, s.OpenedAt, s.ClickedAt }).ToListAsync();
+        var orders = await Db.Purchases.Where(p => p.TenantId == TenantId && p.Email == c.Email)
+            .OrderByDescending(p => p.OccurredAt)
+            .Select(p => new { p.AmountMinor, p.Currency, p.OrderRef, p.CampaignId, p.OccurredAt }).ToListAsync();
+        var suppression = await Db.Suppressions.Where(s => s.TenantId == TenantId && s.Email == c.Email)
+            .Select(s => new { s.Reason, s.CreatedAt }).ToListAsync();
+        var data = new
+        {
+            exportedAt = DateTime.UtcNow,
+            contact = new { c.Email, c.Name, c.Subscribed, c.Source, c.Tags, c.CreatedAt, c.UnsubscribedAt, attributes = ContactAttributes.Parse(c.AttributesJson) },
+            emailHistory = sends,
+            orders,
+            suppression
+        };
+        var json = System.Text.Json.JsonSerializer.Serialize(data, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        var safe = new string(c.Email.Where(ch => char.IsLetterOrDigit(ch) || ch is '@' or '.').ToArray());
+        return File(System.Text.Encoding.UTF8.GetBytes(json), "application/json", $"contact-{safe}.json");
+    }
+
+    /// <summary>Right to be forgotten: erase the contact and all PII tied to their email in this workspace
+    /// (sends, orders, carts, enrollments, suppression entries).</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Forget(int id)
+    {
+        if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
+        var c = await Db.Contacts.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        var email = c.Email;
+        Db.SendLogs.RemoveRange(Db.SendLogs.Where(s => s.TenantId == TenantId && s.ToEmail == email));
+        Db.Purchases.RemoveRange(Db.Purchases.Where(p => p.TenantId == TenantId && p.Email == email));
+        Db.Carts.RemoveRange(Db.Carts.Where(x => x.TenantId == TenantId && x.Email == email));
+        Db.Suppressions.RemoveRange(Db.Suppressions.Where(s => s.TenantId == TenantId && s.Email == email));
+        Db.AutomationEnrollments.RemoveRange(Db.AutomationEnrollments.Where(e => e.TenantId == TenantId && e.ContactId == c.Id));
+        Db.Contacts.Remove(c);
+        await Db.SaveChangesAsync();
+        TempData["Ok"] = $"{email} and all their data have been erased from this workspace.";
+        return RedirectToAction(nameof(Index), new { listId = c.ListId });
+    }
+
     // ── CSV export ────────────────────────────────────────────────────────────
     public async Task<IActionResult> Export(int? listId)
     {
