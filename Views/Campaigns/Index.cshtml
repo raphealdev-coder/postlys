@@ -3,6 +3,8 @@
    var camps = (IEnumerable<Campaign>)ViewBag.Campaigns;
    bool showArchived = ViewBag.ShowArchived == true;
    int archivedCount = ViewBag.ArchivedCount ?? 0;
+   var stats = ViewBag.Stats as IDictionary<int, int[]> ?? new Dictionary<int, int[]>();
+   string Pct(int n, int of) => of == 0 ? "0%" : $"{(n * 100.0 / of):0.#}%";
    string Badge(CampaignStatus s) => s switch {
        CampaignStatus.Sent => "bg-emerald-50 text-emerald-700",
        CampaignStatus.Failed => "bg-rose-50 text-rose-700",
@@ -22,7 +24,7 @@
 <div class="mt-5 rounded-xl bg-white border border-stone-100 overflow-hidden">
     <table class="w-full text-sm">
         <thead class="bg-stone-50 text-stone-500 text-xs uppercase">
-            <tr><th class="text-left px-4 py-3">Campaign</th><th class="text-left px-4 py-3">Status</th><th class="text-right px-4 py-3">Sent / Failed</th><th class="px-4 py-3"></th></tr>
+            <tr><th class="text-left px-4 py-3">Campaign</th><th class="text-left px-4 py-3">Status</th><th class="text-right px-4 py-3">Engagement</th><th class="px-4 py-3"></th></tr>
         </thead>
         <tbody>
         @foreach (var c in camps)
@@ -45,7 +47,20 @@
                         <div class="text-[11px] text-stone-400 mt-1 sched-time" data-utc="@c.ScheduledAt.Value.ToString("o")">@c.ScheduledAt.Value.ToString("o")</div>
                     }
                 </td>
-                <td class="px-4 py-3 text-right text-stone-600">@c.Sent / @c.Failed</td>
+                <td class="px-4 py-3 text-right text-stone-600 whitespace-nowrap">
+                    @{ var st = stats.TryGetValue(c.Id, out var sv) ? sv : null; }
+                    @if (st != null && st[0] > 0)
+                    {
+                        <div class="inline-flex items-center gap-3 text-xs">
+                            <span title="Delivered"><span class="font-semibold text-stone-700">@st[0].ToString("N0")</span> <span class="text-stone-400">delivered</span></span>
+                            <span title="Opened"><span class="font-semibold text-sky-600">@Pct(st[1], st[0])</span> <span class="text-stone-400">open</span></span>
+                            <span title="Clicked"><span class="font-semibold text-violet-600">@Pct(st[2], st[0])</span> <span class="text-stone-400">click</span></span>
+                        </div>
+                    }
+                    else if (c.Status == CampaignStatus.Sent || c.Status == CampaignStatus.Sending)
+                    { <span class="text-xs text-stone-400">@c.Sent sent · @c.Failed failed</span> }
+                    else { <span class="text-xs text-stone-300">—</span> }
+                </td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
                     @if (c.Status == CampaignStatus.Sent || c.Status == CampaignStatus.Sending || c.Status == CampaignStatus.Testing)
                     {

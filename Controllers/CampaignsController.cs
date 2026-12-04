@@ -19,8 +19,18 @@ public class CampaignsController : AppBaseController
         ViewData["Title"] = "Campaigns";
         ViewBag.ShowArchived = archived;
         ViewBag.ArchivedCount = await Db.Campaigns.CountAsync(c => c.TenantId == TenantId && c.Archived);
-        ViewBag.Campaigns = await Db.Campaigns.Where(c => c.TenantId == TenantId && c.Archived == archived)
+        var camps = await Db.Campaigns.Where(c => c.TenantId == TenantId && c.Archived == archived)
             .OrderByDescending(c => c.CreatedAt).ToListAsync();
+        ViewBag.Campaigns = camps;
+
+        // Per-campaign engagement for the list (delivered / opened / clicked), in one grouped query.
+        var ids = camps.Select(c => c.Id).ToList();
+        var stats = await Db.SendLogs.Where(s => s.TenantId == TenantId && ids.Contains(s.CampaignId))
+            .GroupBy(s => s.CampaignId)
+            .Select(g => new { Id = g.Key, Delivered = g.Count(x => x.Ok), Opened = g.Count(x => x.OpenedAt != null), Clicked = g.Count(x => x.ClickedAt != null) })
+            .ToListAsync();
+        // int[] (not an anonymous type) so the view's dynamic ViewBag reads it cross-assembly.
+        ViewBag.Stats = stats.ToDictionary(x => x.Id, x => new[] { x.Delivered, x.Opened, x.Clicked });
         return View();
     }
 
