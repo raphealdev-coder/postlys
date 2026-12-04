@@ -79,6 +79,26 @@ public class DashboardController : AppBaseController
         ViewBag.Plan = tenant?.Plan ?? "Free";
 
         ViewBag.ApiKey = await Db.ApiKeys.Where(k => k.TenantId == TenantId && !k.Revoked).Select(k => k.Key).FirstOrDefaultAsync();
+
+        // Onboarding checklist — real setup progress; the view hides it once every step is done.
+        bool hasIdentity = !string.IsNullOrWhiteSpace(tenant?.PostalAddress);
+        bool hasContacts = (subscribed + unsubscribed) > 0;
+        bool hasCampaign = await Db.Campaigns.AnyAsync(c => c.TenantId == TenantId);
+        bool hasSent = await Db.Campaigns.AnyAsync(c => c.TenantId == TenantId && c.Status == CampaignStatus.Sent);
+        bool hasIntegration = await Db.ApiKeys.AnyAsync(k => k.TenantId == TenantId && k.LastUsedAt != null)
+            || await Db.Contacts.AnyAsync(c => c.TenantId == TenantId && (c.Source == "api" || c.Source == "form"))
+            || await Db.SignupForms.AnyAsync(f => f.TenantId == TenantId);
+        ViewBag.Onboarding = new List<OnboardingStep>
+        {
+            new("Set your sender identity (name + address)", hasIdentity, "/settings"),
+            new("Add your contacts", hasContacts, "/contacts"),
+            new("Connect your store or site", hasIntegration, "/connect"),
+            new("Create your first campaign", hasCampaign, "/campaigns/create"),
+            new("Send a campaign", hasSent, "/campaigns"),
+        };
         return View();
     }
 }
+
+/// <summary>One getting-started step shown on the dashboard until it's complete.</summary>
+public record OnboardingStep(string Label, bool Done, string Url);
