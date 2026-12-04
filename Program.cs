@@ -3,11 +3,37 @@ using MailFlows.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
+// Npgsql: accept DateTime values without strict Kind enforcement (we store UTC everywhere).
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
 var builder = WebApplication.CreateBuilder(args);
 
-// ── Database (SQLite — zero-setup, file lives next to the app) ───────────────────
-var conn = builder.Configuration.GetConnectionString("Default") ?? "Data Source=mailflows.db";
-builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(conn));
+// ── Database — SQLite for local dev, PostgreSQL in production (AWS RDS etc.) ─────────
+// Pick the provider from the connection string: a Postgres URL or "Host=..." → Npgsql, else SQLite.
+var rawConn = builder.Configuration.GetConnectionString("Default")
+    ?? Environment.GetEnvironmentVariable("DATABASE_URL")
+    ?? "Data Source=mailflows.db";
+var (usePostgres, conn) = ResolveDb(rawConn);
+builder.Services.AddDbContext<AppDbContext>(o =>
+{
+    if (usePostgres) o.UseNpgsql(conn);
+    else o.UseSqlite(conn);
+});
+
+static (bool pg, string conn) ResolveDb(string raw)
+{
+    raw = raw.Trim();
+    if (raw.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) || raw.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+    {
+        var uri = new Uri(raw);
+        var ui = uri.UserInfo.Split(':', 2);
+        var db = uri.AbsolutePath.Trim('/');
+        var npg = $"Host={uri.Host};Port={(uri.Port > 0 ? uri.Port : 5432)};Database={db};Username={Uri.UnescapeDataString(ui[0])};Password={Uri.UnescapeDataString(ui.Length > 1 ? ui[1] : "")};SSL Mode=Require;Trust Server Certificate=true";
+        return (true, npg);
+    }
+    if (raw.Contains("Host=", StringComparison.OrdinalIgnoreCase)) return (true, raw);
+    return (false, raw);
+}
 
 // ── Identity (customers + platform admins share the user table; roles separate them) ──
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
@@ -57,7 +83,11 @@ using (var scope = app.Services.CreateScope())
     var sp = scope.ServiceProvider;
     var db = sp.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
-    // EnsureCreated() won't add new tables/columns to an existing DB, so patch them in idempotently.
+    // EnsureCreated builds the full current schema from the model (used as-is on a fresh Postgres DB).
+    // On the long-lived local SQLite dev DB, patch in later tables/columns idempotently. This block is
+    // SQLite-specific syntax (AUTOINCREMENT, "ADD COLUMN", etc.), so it only runs under SQLite.
+    if (db.Database.IsSqlite())
+    {
     db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"PlatformSettings\" (\"Key\" TEXT NOT NULL CONSTRAINT \"PK_PlatformSettings\" PRIMARY KEY, \"Value\" TEXT NOT NULL);");
     db.Database.ExecuteSqlRaw(
         "CREATE TABLE IF NOT EXISTS \"TeamInvites\" (" +
@@ -152,6 +182,7 @@ using (var scope = app.Services.CreateScope())
         "\"TenantId\" INTEGER NOT NULL, \"Domain\" TEXT NOT NULL, \"SpfInclude\" TEXT NOT NULL, \"DkimSelector\" TEXT NOT NULL, " +
         "\"DkimPublicKey\" TEXT NOT NULL, \"DkimPrivateKey\" TEXT NOT NULL, \"SpfVerified\" INTEGER NOT NULL, " +
         "\"DkimVerified\" INTEGER NOT NULL, \"DmarcVerified\" INTEGER NOT NULL, \"LastCheckedAt\" TEXT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    }  // end SQLite-only schema patches
 
     var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();
     foreach (var r in new[] { "Admin", "Customer" })
