@@ -10,7 +10,9 @@ public class TrackingController : Controller
 {
     private readonly AppDbContext _db;
     private readonly MailFlows.Services.IWebhookDispatcher _webhooks;
-    public TrackingController(AppDbContext db, MailFlows.Services.IWebhookDispatcher webhooks) { _db = db; _webhooks = webhooks; }
+    private readonly MailFlows.Services.IAutomationEnroller _enroller;
+    public TrackingController(AppDbContext db, MailFlows.Services.IWebhookDispatcher webhooks, MailFlows.Services.IAutomationEnroller enroller)
+    { _db = db; _webhooks = webhooks; _enroller = enroller; }
 
     // A 1×1 transparent GIF.
     private static readonly byte[] Pixel =
@@ -44,7 +46,12 @@ public class TrackingController : Controller
             log.OpenedAt ??= DateTime.UtcNow;   // a click implies an open
             await _db.SaveChangesAsync();
             if (firstClick)
+            {
                 await _webhooks.EnqueueAsync(log.TenantId, "email.clicked", new { email = log.ToEmail, campaignId = log.CampaignId, automationId = log.AutomationId, url = u });
+                // Enrol the clicker into any active "email.clicked"-triggered automation (once per contact).
+                var contactIds = await _db.Contacts.Where(x => x.TenantId == log.TenantId && x.Email == log.ToEmail).Select(x => x.Id).ToListAsync();
+                foreach (var cid in contactIds) await _enroller.EnrollOnTriggerAsync(log.TenantId, cid, "email.clicked");
+            }
         }
         if (!string.IsNullOrWhiteSpace(u) && (u.StartsWith("http://") || u.StartsWith("https://")))
             return Redirect(u);
