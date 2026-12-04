@@ -1,10 +1,13 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace MailFlows.Data;
 
-public class AppDbContext : IdentityDbContext<ApplicationUser>
+public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionKeyContext
 {
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
@@ -26,6 +29,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<SendingDomain> SendingDomains => Set<SendingDomain>();
     public DbSet<Webhook> Webhooks => Set<Webhook>();
     public DbSet<ContentTemplate> ContentTemplates => Set<ContentTemplate>();
+    public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -49,6 +53,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         b.Entity<SendingDomain>().HasIndex(d => new { d.TenantId, d.Domain });
         b.Entity<Webhook>().HasIndex(w => w.TenantId);
         b.Entity<ContentTemplate>().HasIndex(t => t.TenantId);
+        b.Entity<WorkspaceMembership>().HasIndex(m => new { m.UserId, m.TenantId }).IsUnique();
         b.Entity<WebhookDelivery>().HasIndex(x => new { x.Status, x.NextAttemptAt });
     }
 }

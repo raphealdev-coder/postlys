@@ -3,8 +3,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.EntityFrameworkCore;
 
 namespace MailFlows.Controllers;
+
+/// <summary>One workspace a user can switch to (for the sidebar switcher).</summary>
+public class WorkspaceItem { public int Id { get; set; } public string Name { get; set; } = ""; public bool Active { get; set; } }
 
 /// <summary>Base for the customer workspace. Resolves the signed-in user's TenantId and scopes all data to it.</summary>
 [Authorize(Roles = "Customer")]
@@ -34,6 +38,19 @@ public abstract class AppBaseController : Controller
         ViewData["TenantName"] = TenantName;
         ViewData["UserName"] = user.FullName;
         ViewData["Role"] = Role;
+
+        // Ensure this user has a membership row for their active workspace (backfills existing accounts),
+        // then load all their workspaces for the sidebar switcher.
+        if (!await Db.WorkspaceMemberships.AnyAsync(m => m.UserId == user.Id && m.TenantId == TenantId))
+        {
+            Db.WorkspaceMemberships.Add(new WorkspaceMembership { UserId = user.Id, TenantId = TenantId, Role = Role });
+            await Db.SaveChangesAsync();
+        }
+        var tids = await Db.WorkspaceMemberships.Where(m => m.UserId == user.Id).Select(m => m.TenantId).ToListAsync();
+        ViewData["Workspaces"] = await Db.Tenants.Where(t => tids.Contains(t.Id))
+            .OrderBy(t => t.Name)
+            .Select(t => new WorkspaceItem { Id = t.Id, Name = t.Name, Active = t.Id == TenantId }).ToListAsync();
+
         await next();
     }
 

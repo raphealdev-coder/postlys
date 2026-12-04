@@ -1,5 +1,6 @@
 using MailFlows.Data;
 using MailFlows.Services;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -73,6 +74,8 @@ builder.Services.AddScoped<IAutomationEnroller, AutomationEnroller>();
 builder.Services.AddHostedService<AutomationRunner>();
 builder.Services.AddHostedService<CampaignScheduler>();
 builder.Services.AddHostedService<AutomationTriggerScanner>();
+// Persist data-protection keys in the database so auth cookies survive redeploys and work across instances.
+builder.Services.AddDataProtection().SetApplicationName("Postlys").PersistKeysToDbContext<AppDbContext>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -89,6 +92,9 @@ using (var scope = app.Services.CreateScope())
     if (db.Database.IsSqlite())
     {
     db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"PlatformSettings\" (\"Key\" TEXT NOT NULL CONSTRAINT \"PK_PlatformSettings\" PRIMARY KEY, \"Value\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"DataProtectionKeys\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_DataProtectionKeys\" PRIMARY KEY AUTOINCREMENT, \"FriendlyName\" TEXT NULL, \"Xml\" TEXT NULL);");
+    db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"WorkspaceMemberships\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_WorkspaceMemberships\" PRIMARY KEY AUTOINCREMENT, \"UserId\" TEXT NOT NULL, \"TenantId\" INTEGER NOT NULL, \"Role\" INTEGER NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_WorkspaceMemberships_UserId_TenantId\" ON \"WorkspaceMemberships\" (\"UserId\", \"TenantId\");"); } catch { }
     db.Database.ExecuteSqlRaw(
         "CREATE TABLE IF NOT EXISTS \"TeamInvites\" (" +
         "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_TeamInvites\" PRIMARY KEY AUTOINCREMENT, " +

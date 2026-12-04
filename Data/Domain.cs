@@ -157,6 +157,17 @@ public class ApplicationUser : IdentityUser
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>A user's access to a workspace. A user can belong to several and switch between them; the one
+/// currently active is <see cref="ApplicationUser.TenantId"/>.</summary>
+public class WorkspaceMembership
+{
+    public int Id { get; set; }
+    public string UserId { get; set; } = "";
+    public int TenantId { get; set; }
+    public WorkspaceRole Role { get; set; } = WorkspaceRole.Owner;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>A pending invitation to join a workspace. The invitee sets their password via the token link.</summary>
 public class TeamInvite
 {
