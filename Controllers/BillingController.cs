@@ -9,8 +9,39 @@ namespace MailFlows.Controllers;
 public class BillingController : AppBaseController
 {
     private readonly ISquadPayments _squad;
-    public BillingController(AppDbContext db, UserManager<ApplicationUser> users, ISquadPayments squad)
-        : base(db, users) { _squad = squad; }
+    private readonly IQuotaService _quota;
+    public BillingController(AppDbContext db, UserManager<ApplicationUser> users, ISquadPayments squad, IQuotaService quota)
+        : base(db, users) { _squad = squad; _quota = quota; }
+
+    /// <summary>Customer billing home: current plan, send-usage this month, and payment/receipt history.</summary>
+    [HttpGet("/billing")]
+    [HttpGet("/billing/history")]
+    public async Task<IActionResult> History()
+    {
+        ViewData["Title"] = "Billing";
+        var t = await Db.Tenants.FindAsync(TenantId);
+        ViewBag.Tenant = t;
+        ViewBag.Plan = t?.Plan ?? "Free";
+        ViewBag.PlanPriceUsd = PlanLimits.PriceUsd(t?.Plan ?? "Free");
+        var (used, limit, _) = await _quota.MonthAsync(TenantId);
+        ViewBag.Used = used; ViewBag.Limit = limit;
+        ViewBag.Payments = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            Db.Payments.Where(p => p.TenantId == TenantId).OrderByDescending(p => p.CreatedAt));
+        ViewBag.IsOwner = IsOwner;
+        return View();
+    }
+
+    /// <summary>A printable receipt for one confirmed payment.</summary>
+    [HttpGet("/billing/receipt/{id:int}")]
+    public async Task<IActionResult> Receipt(int id)
+    {
+        var p = await Db.Payments.FindAsync(id);
+        if (p == null || p.TenantId != TenantId) return NotFound();
+        ViewData["Title"] = "Receipt";
+        ViewBag.Payment = p;
+        ViewBag.Tenant = await Db.Tenants.FindAsync(TenantId);
+        return View();
+    }
 
     [HttpGet("/billing/subscribe")]
     public async Task<IActionResult> Subscribe(string plan)

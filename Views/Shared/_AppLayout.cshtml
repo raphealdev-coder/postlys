@@ -73,6 +73,7 @@
             @if (Perm.CanManageKeys(role)) { @Html.Raw(Nav("Domains","Domains","globe")) }
             @if (Perm.CanManageKeys(role)) { @Html.Raw(Nav("Webhooks","Webhooks","webhook")) }
             @if (Perm.CanManageTeam(role)) { @Html.Raw(Nav("Team","Team","shield")) }
+            @if (Perm.CanManageKeys(role)) { @Html.Raw(Nav("Billing","Billing","dollar")) }
             @if (Perm.CanManageKeys(role)) { @Html.Raw(Nav("Settings","Settings","settings")) }
         </nav>
         <div class="p-3 border-t border-stone-100">

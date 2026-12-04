@@ -1,0 +1,55 @@
+@using MailFlows.Data
+@{
+    Layout = "_AppLayout";
+    var p = (Payment)ViewBag.Payment;
+    var t = (Tenant)ViewBag.Tenant;
+    string Sym(string cur) => (cur ?? "").ToUpper() switch { "NGN" => "₦", "USD" => "$", "GBP" => "£", "EUR" => "€", _ => (cur ?? "") + " " };
+    string Money(string cur, long minor) => $"{Sym(cur)}{(minor / 100.0):N2}";
+}
+
+<div class="flex items-center justify-between no-print">
+    <a href="/billing" class="text-sm text-stone-400 hover:text-stone-700">← Billing</a>
+    <button onclick="window.print()" class="text-sm font-semibold px-4 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">Print / Save PDF</button>
+</div>
+
+<div class="mt-4 max-w-xl rounded-xl bg-white border border-stone-100 p-8">
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 font-extrabold text-lg"><span class="grad w-7 h-7 rounded-lg inline-flex items-center justify-center text-white text-sm">✦</span> Postlys</div>
+        <div class="text-right">
+            <div class="font-bold">Receipt</div>
+            <div class="text-xs text-stone-400">#@p.Id</div>
+        </div>
+    </div>
+
+    <div class="mt-6 grid grid-cols-2 gap-4 text-sm">
+        <div>
+            <div class="text-xs uppercase tracking-wider text-stone-400">Billed to</div>
+            <div class="font-medium mt-1">@(t?.Name ?? "Your workspace")</div>
+        </div>
+        <div class="text-right">
+            <div class="text-xs uppercase tracking-wider text-stone-400">Date</div>
+            <div class="font-medium mt-1 rc-date" data-utc="@p.CreatedAt.ToString("o")">@p.CreatedAt.ToString("o")</div>
+        </div>
+    </div>
+
+    <table class="w-full text-sm mt-6 border-t border-stone-100">
+        <thead><tr class="text-stone-400 text-xs uppercase"><th class="text-left py-2">Description</th><th class="text-right py-2">Amount</th></tr></thead>
+        <tbody>
+            <tr class="border-t border-stone-50"><td class="py-2.5">Postlys @p.Plan plan — subscription</td><td class="py-2.5 text-right">@Money(p.Currency, p.AmountMinor)</td></tr>
+        </tbody>
+        <tfoot>
+            <tr class="border-t border-stone-200 font-bold"><td class="py-2.5">Total paid</td><td class="py-2.5 text-right">@Money(p.Currency, p.AmountMinor)</td></tr>
+        </tfoot>
+    </table>
+
+    <div class="mt-6 text-xs text-stone-400">
+        <p>Payment reference: @p.Reference</p>
+        <p>Status: @p.Status</p>
+        <p class="mt-3">Thank you for using Postlys.</p>
+    </div>
+</div>
+
+<style>@@media print { .no-print { display:none } body { background:#fff } aside, header { display:none !important } .ml-64 { margin-left:0 !important } }</style>
+<script>
+    document.querySelectorAll('.rc-date').forEach(el => { const d = new Date(el.dataset.utc); if (!isNaN(d)) el.textContent = d.toLocaleDateString([], { dateStyle: 'long' }); });
+</script>
