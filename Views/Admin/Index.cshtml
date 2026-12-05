@@ -13,6 +13,7 @@
     <div class="font-extrabold flex items-center gap-2"><span class="grad w-7 h-7 rounded-lg inline-flex items-center justify-center text-sm">✦</span>Postlys <span class="text-xs font-medium text-orange-300 ml-1">Platform Admin</span></div>
     <div class="flex items-center gap-5">
         <a href="/admin" class="text-sm text-stone-300 hover:text-white font-medium">Workspaces</a>
+        <a href="/admin/deliverability" class="text-sm text-stone-300 hover:text-white font-medium">Deliverability</a>
         <a href="/admin/email" class="text-sm text-stone-300 hover:text-white font-medium">Email relay</a>
         <a href="/admin/billing" class="text-sm text-stone-300 hover:text-white font-medium">Payments</a>
         <a href="/admin/account" class="text-sm text-stone-300 hover:text-white font-medium">My account</a>
@@ -20,13 +21,44 @@
     </div>
 </header>
 <main class="max-w-6xl mx-auto px-6 py-8">
-    <div class="grid sm:grid-cols-3 gap-4">
+    @{
+        var gl = (string[])ViewBag.GrowthLabels; var gv = (int[])ViewBag.GrowthValues;
+        var breakdown = ViewBag.PlanBreakdown as List<KeyValuePair<string,int>> ?? new();
+        int W = 520, H = 90; int mx = Math.Max(1, gv.DefaultIfEmpty(0).Max());
+        Func<int,double> X = i => gv.Length <= 1 ? 0 : (double)i/(gv.Length-1)*W;
+        Func<int,double> Y = v => H - (double)v/mx*(H-8);
+        var pts = string.Join(" ", gv.Select((v,i) => $"{X(i):0.#},{Y(v):0.#}"));
+    }
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
         <div class="rounded-xl bg-white border border-stone-100 p-5"><div class="text-2xl font-extrabold">@ViewBag.TotalTenants</div><div class="text-xs text-stone-400">Workspaces</div></div>
-        <div class="rounded-xl bg-white border border-stone-100 p-5"><div class="text-2xl font-extrabold">@ViewBag.TotalContacts</div><div class="text-xs text-stone-400">Total contacts</div></div>
-        <div class="rounded-xl bg-white border border-stone-100 p-5"><div class="text-2xl font-extrabold">@ViewBag.TotalSends</div><div class="text-xs text-stone-400">Emails delivered</div></div>
+        <div class="rounded-xl bg-white border border-stone-100 p-5"><div class="text-2xl font-extrabold">@ViewBag.ActiveTenants</div><div class="text-xs text-stone-400">Active</div></div>
+        <div class="rounded-xl bg-white border border-stone-100 p-5"><div class="text-2xl font-extrabold">@ViewBag.NewThisMonth</div><div class="text-xs text-stone-400">New this month</div></div>
+        <div class="rounded-xl bg-white border border-stone-100 p-5"><div class="text-2xl font-extrabold">@(((int)ViewBag.Sends30d).ToString("N0"))</div><div class="text-xs text-stone-400">Sends (30d)</div></div>
+        <div class="rounded-xl bg-white border border-stone-100 p-5"><div class="text-2xl font-extrabold">$@(((int)ViewBag.MrrUsd).ToString("N0"))</div><div class="text-xs text-stone-400">Est. MRR</div></div>
     </div>
 
-    <h2 class="mt-8 font-bold">Workspaces</h2>
+    <div class="mt-4 grid md:grid-cols-3 gap-4">
+        <div class="md:col-span-2 rounded-xl bg-white border border-stone-100 p-5">
+            <div class="text-xs text-stone-400 mb-2">Workspace growth (12 months)</div>
+            <svg viewBox="0 0 @W @H" class="w-full" style="height:90px" preserveAspectRatio="none">
+                <polyline points="@pts" fill="none" stroke="#ea580c" stroke-width="2" />
+            </svg>
+            <div class="flex justify-between text-[10px] text-stone-400 mt-1">@foreach (var l in gl) { <span>@l</span> }</div>
+        </div>
+        <div class="rounded-xl bg-white border border-stone-100 p-5">
+            <div class="text-xs text-stone-400 mb-2">By plan</div>
+            @if (breakdown.Count == 0) { <p class="text-sm text-stone-400">No workspaces yet.</p> }
+            @foreach (var b in breakdown)
+            {
+                <div class="flex items-center justify-between text-sm py-0.5"><span class="font-medium">@b.Key</span><span class="text-stone-500">@b.Value</span></div>
+            }
+        </div>
+    </div>
+
+    <div class="mt-8 flex items-center justify-between gap-3 flex-wrap">
+        <h2 class="font-bold">Workspaces</h2>
+        <form method="get" action="/admin"><input name="q" value="@ViewBag.Query" placeholder="Search name or owner email…" class="border border-stone-200 rounded-lg px-3 py-1.5 text-sm w-64" /></form>
+    </div>
     <div class="mt-3 rounded-xl bg-white border border-stone-100 overflow-hidden">
         <table class="w-full text-sm">
             <thead class="bg-stone-50 text-xs uppercase text-stone-500">

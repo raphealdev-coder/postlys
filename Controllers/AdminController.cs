@@ -7,6 +7,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MailFlows.Controllers;
 
+/// <summary>One row in the platform deliverability/abuse monitor.</summary>
+public class DeliverabilityRow
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public bool Active { get; set; }
+    public int Delivered { get; set; }
+    public double BounceRate { get; set; }
+    public double ComplaintRate { get; set; }
+}
+
 [Authorize(Roles = "Admin")]
 public class AdminController : Controller
 {
@@ -130,10 +141,14 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? q)
     {
         ViewData["Title"] = "Admin";
-        ViewBag.Tenants = await _db.Tenants
+        var now = DateTime.UtcNow;
+        q = (q ?? "").Trim();
+        ViewBag.Query = q;
+
+        var tenants = await _db.Tenants
             .Select(t => new
             {
                 t.Id, t.Name, t.Plan, t.CreatedAt, t.IsActive,
@@ -143,9 +158,59 @@ public class AdminController : Controller
                 Owner = _db.Users.Where(u => u.TenantId == t.Id).Select(u => u.Email).FirstOrDefault()
             })
             .OrderByDescending(t => t.CreatedAt).ToListAsync();
+        if (q.Length > 0)
+            tenants = tenants.Where(t => (t.Name ?? "").Contains(q, StringComparison.OrdinalIgnoreCase)
+                || (t.Owner ?? "").Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+        ViewBag.Tenants = tenants;
+
         ViewBag.TotalTenants = await _db.Tenants.CountAsync();
         ViewBag.TotalContacts = await _db.Contacts.CountAsync();
         ViewBag.TotalSends = await _db.SendLogs.CountAsync(s => s.Ok);
+        ViewBag.ActiveTenants = await _db.Tenants.CountAsync(t => t.IsActive);
+        var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        ViewBag.NewThisMonth = await _db.Tenants.CountAsync(t => t.CreatedAt >= monthStart);
+        ViewBag.Sends30d = await _db.SendLogs.CountAsync(s => s.Ok && s.SentAt >= now.AddDays(-30));
+
+        // Estimated MRR = sum of current plan prices across all workspaces (USD).
+        var plans = await _db.Tenants.Select(t => t.Plan).ToListAsync();
+        ViewBag.MrrUsd = plans.Sum(p => PlanLimits.PriceUsd(p));
+        // Plan breakdown.
+        ViewBag.PlanBreakdown = plans.GroupBy(p => string.IsNullOrWhiteSpace(p) ? "Free" : p)
+            .Select(g => new KeyValuePair<string, int>(g.Key, g.Count()))
+            .OrderByDescending(x => x.Value).ToList();
+
+        // Signups per month, last 12 months (cumulative) for a simple growth line.
+        var created = await _db.Tenants.Select(t => t.CreatedAt).ToListAsync();
+        var start = monthStart.AddMonths(-11);
+        int cum = created.Count(d => d < start);
+        var labels = new string[12]; var values = new int[12];
+        for (int i = 0; i < 12; i++) { var m = start.AddMonths(i); cum += created.Count(d => d >= m && d < m.AddMonths(1)); labels[i] = m.ToString("MMM"); values[i] = cum; }
+        ViewBag.GrowthLabels = labels; ViewBag.GrowthValues = values;
+        return View();
+    }
+
+    // ── Deliverability & abuse monitor (protects the shared sending reputation) ───
+    public async Task<IActionResult> Deliverability()
+    {
+        ViewData["Title"] = "Deliverability";
+        var since = DateTime.UtcNow.AddDays(-30);
+        var tenants = await _db.Tenants.Select(t => new { t.Id, t.Name, t.IsActive }).ToListAsync();
+        var rows = new List<DeliverabilityRow>();
+        foreach (var t in tenants)
+        {
+            var delivered = await _db.SendLogs.CountAsync(s => s.TenantId == t.Id && s.Ok && s.SentAt >= since);
+            if (delivered == 0) continue;
+            var bounces = await _db.Suppressions.CountAsync(s => s.TenantId == t.Id && s.Reason == "bounce" && s.CreatedAt >= since);
+            var complaints = await _db.Suppressions.CountAsync(s => s.TenantId == t.Id && s.Reason == "complaint" && s.CreatedAt >= since);
+            rows.Add(new DeliverabilityRow
+            {
+                Id = t.Id, Name = t.Name, Active = t.IsActive, Delivered = delivered,
+                BounceRate = Math.Round(100.0 * bounces / delivered, 2),
+                ComplaintRate = Math.Round(100.0 * complaints / delivered, 2)
+            });
+        }
+        // Worst offenders first (high complaint, then bounce).
+        ViewBag.Rows = rows.OrderByDescending(r => r.ComplaintRate).ThenByDescending(r => r.BounceRate).ToList();
         return View();
     }
 

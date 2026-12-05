@@ -1,0 +1,53 @@
+@using MailFlows.Controllers
+@{ Layout = null; var rows = (List<DeliverabilityRow>)ViewBag.Rows; }
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ea580c'/><text x='50' y='72' font-size='62' text-anchor='middle' fill='white'>%E2%9C%A6</text></svg>">
+<title>Deliverability · Postlys Admin</title>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{font-family:'Plus Jakarta Sans',system-ui,sans-serif}.grad{background:linear-gradient(135deg,#fb923c,#ea580c 45%,#c2410c)}</style>
+</head><body class="bg-stone-50 text-stone-900">
+<header class="h-16 bg-[#2a130c] text-white flex items-center justify-between px-6">
+    <div class="font-extrabold flex items-center gap-2"><span class="grad w-7 h-7 rounded-lg inline-flex items-center justify-center text-sm">✦</span>Postlys <span class="text-xs font-medium text-orange-300 ml-1">Platform Admin</span></div>
+    <div class="flex items-center gap-5">
+        <a href="/admin" class="text-sm text-stone-300 hover:text-white font-medium">Workspaces</a>
+        <a href="/admin/deliverability" class="text-sm text-white font-semibold">Deliverability</a>
+        <a href="/admin/email" class="text-sm text-stone-300 hover:text-white font-medium">Email relay</a>
+        <a href="/admin/billing" class="text-sm text-stone-300 hover:text-white font-medium">Payments</a>
+        <a href="/admin/account" class="text-sm text-stone-300 hover:text-white font-medium">My account</a>
+        <form method="post" action="/account/logout">@Html.AntiForgeryToken()<button class="text-sm text-stone-300 hover:text-white">Log out</button></form>
+    </div>
+</header>
+<main class="max-w-5xl mx-auto px-6 py-8">
+    <h1 class="font-bold text-lg">Deliverability & abuse monitor</h1>
+    <p class="text-sm text-stone-500 mt-1">Per-workspace bounce & complaint rates over the last 30 days. High rates threaten the whole platform's sending reputation — suspend offenders. Thresholds: complaints &gt; <b>0.1%</b>, bounces &gt; <b>5%</b>.</p>
+
+    <div class="mt-5 rounded-xl bg-white border border-stone-100 overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-stone-50 text-xs uppercase text-stone-500">
+                <tr><th class="text-left px-4 py-3">Workspace</th><th class="text-right px-4 py-3">Delivered (30d)</th><th class="text-right px-4 py-3">Bounce %</th><th class="text-right px-4 py-3">Complaint %</th><th class="text-left px-4 py-3">Flags</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var r in rows)
+            {
+                var hiBounce = r.BounceRate > 5; var hiComplaint = r.ComplaintRate > 0.1;
+                <tr class="border-t border-stone-50 @((hiBounce || hiComplaint) ? "bg-rose-50/40" : "")">
+                    <td class="px-4 py-3 font-semibold"><a href="/admin/workspace/@r.Id" class="hover:text-orange-600">@r.Name</a> @(r.Active ? "" : "· suspended")</td>
+                    <td class="px-4 py-3 text-right">@r.Delivered.ToString("N0")</td>
+                    <td class="px-4 py-3 text-right @(hiBounce ? "text-rose-600 font-bold" : "")">@r.BounceRate%</td>
+                    <td class="px-4 py-3 text-right @(hiComplaint ? "text-rose-600 font-bold" : "")">@r.ComplaintRate%</td>
+                    <td class="px-4 py-3">
+                        @if (hiComplaint) { <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">high complaints</span> }
+                        @if (hiBounce) { <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">high bounces</span> }
+                        @if (!hiComplaint && !hiBounce) { <span class="text-[11px] text-emerald-600">healthy</span> }
+                    </td>
+                </tr>
+            }
+            @if (rows.Count == 0) { <tr><td colspan="5" class="px-4 py-12 text-center text-stone-400">No sending activity in the last 30 days yet.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</main>
+</body></html>
