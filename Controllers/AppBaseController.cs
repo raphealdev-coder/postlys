@@ -49,6 +49,13 @@ public abstract class AppBaseController : Controller
         ViewData["Role"] = Role;
         ViewData["EmailConfirmed"] = user.EmailConfirmed;
 
+        // Monthly send usage, shown in the top bar on every page (like the reference product's meter).
+        var monthStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var usageLimit = tenant?.MonthlySendLimit is int ml and > 0 ? ml : 2000;
+        var usageUsed = await Db.SendLogs.CountAsync(s => s.TenantId == TenantId && s.Ok && s.SentAt >= monthStart);
+        ViewData["UsageUsed"] = usageUsed;
+        ViewData["UsageLimit"] = usageLimit;
+
         // Ensure this user has a membership row for their active workspace (backfills existing accounts),
         // then load all their workspaces for the sidebar switcher.
         if (!await Db.WorkspaceMemberships.AnyAsync(m => m.UserId == user.Id && m.TenantId == TenantId))

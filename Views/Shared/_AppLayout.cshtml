@@ -89,6 +89,17 @@
         <header class="h-16 bg-white border-b border-stone-100 flex items-center justify-between px-8">
             <h1 class="font-bold text-lg">@ViewData["Title"]</h1>
             @{
+                int usageUsed = ViewData["UsageUsed"] is int uu ? uu : 0;
+                int usageLimit = ViewData["UsageLimit"] is int ul && ul > 0 ? ul : 2000;
+                var usagePct = Math.Min(100, (int)Math.Round(usageUsed * 100.0 / usageLimit));
+                var usageColor = usagePct >= 90 ? "#e11d48" : usagePct >= 70 ? "#d97706" : "#16a34a";
+            }
+            <div class="flex items-center gap-4">
+                <a href="/billing/usage" class="hidden md:flex flex-col items-end group" title="Emails sent this month">
+                    <span class="text-[11px] text-stone-500 group-hover:text-stone-700">@usageUsed.ToString("N0") / @usageLimit.ToString("N0") emails · this month</span>
+                    <span class="mt-1 w-40 h-1.5 rounded-full bg-stone-100 overflow-hidden"><span style="width:@(usagePct)%;background:@usageColor" class="block h-full rounded-full"></span></span>
+                </a>
+            @{
                 var uname = ViewData["UserName"]?.ToString() ?? "";
                 var uinit = string.Join("", uname.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpper(w[0])));
                 if (string.IsNullOrEmpty(uinit)) { uinit = "?"; }
@@ -101,6 +112,7 @@
                          onload="this.classList.remove('hidden');this.previousElementSibling.classList.add('hidden');" onerror="this.remove();" />
                 </span>
             </a>
+            </div>
         </header>
         <main class="p-8 max-w-5xl">
             @if (User.HasClaim(c => c.Type == "ImpersonatorAdminId"))

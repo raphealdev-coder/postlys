@@ -31,6 +31,34 @@ public class BillingController : AppBaseController
         return View();
     }
 
+    /// <summary>Account Usage: a detailed breakdown of this month's sending, contacts and team seats against
+    /// the plan's limits, plus when the allowance resets.</summary>
+    [HttpGet("/billing/usage")]
+    public async Task<IActionResult> Usage()
+    {
+        ViewData["Title"] = "Account usage";
+        var t = await Db.Tenants.FindAsync(TenantId);
+        ViewBag.Tenant = t;
+        var now = DateTime.UtcNow;
+        var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var nextReset = monthStart.AddMonths(1);
+        var logs = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            Db.SendLogs.Where(s => s.TenantId == TenantId && s.Ok && s.SentAt >= monthStart));
+        ViewBag.Used = logs.Count;
+        ViewBag.Limit = t?.MonthlySendLimit is int ml && ml > 0 ? ml : 2000;
+        ViewBag.FromCampaigns = logs.Count(s => s.CampaignId > 0);
+        ViewBag.FromAutomations = logs.Count(s => s.AutomationId != null);
+        ViewBag.FromTransactional = logs.Count(s => s.CampaignId == 0 && s.AutomationId == null);
+        ViewBag.Contacts = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(Db.Contacts.Where(c => c.TenantId == TenantId));
+        ViewBag.Subscribed = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(Db.Contacts.Where(c => c.TenantId == TenantId && c.Subscribed));
+        ViewBag.SeatsUsed = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(Db.WorkspaceMemberships.Where(m => m.TenantId == TenantId));
+        ViewBag.SeatsTotal = PlanLimits.TeamSeats(t?.Plan) + 1;   // +1 for the owner
+        ViewBag.Plan = t?.Plan ?? "Free";
+        ViewBag.NextReset = nextReset;
+        ViewBag.DaysLeft = (int)Math.Ceiling((nextReset - now).TotalDays);
+        return View();
+    }
+
     /// <summary>A printable receipt for one confirmed payment.</summary>
     [HttpGet("/billing/receipt/{id:int}")]
     public async Task<IActionResult> Receipt(int id)
