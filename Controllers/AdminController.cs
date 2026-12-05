@@ -1,6 +1,7 @@
 using MailFlows.Data;
 using MailFlows.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,9 +13,121 @@ public class AdminController : Controller
     private readonly AppDbContext _db;
     private readonly IPlatformSettings _settings;
     private readonly IEmailSender _email;
-    public AdminController(AppDbContext db, IPlatformSettings settings, IEmailSender email)
+    private readonly UserManager<ApplicationUser> _users;
+    private readonly SignInManager<ApplicationUser> _signin;
+    public AdminController(AppDbContext db, IPlatformSettings settings, IEmailSender email,
+        UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signin)
     {
-        _db = db; _settings = settings; _email = email;
+        _db = db; _settings = settings; _email = email; _users = users; _signin = signin;
+    }
+
+    // ── Admin's own account (change password / email) ────────────────────────────
+    public async Task<IActionResult> Account()
+    {
+        ViewData["Title"] = "My account";
+        ViewBag.Admin = await _users.GetUserAsync(User);
+        return View();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(string currentPassword, string newPassword, string confirmPassword)
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return RedirectToAction("Login", "Account");
+        if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 8)
+        { TempData["AcctErr"] = "New password must be at least 8 characters."; return RedirectToAction(nameof(Account)); }
+        if (newPassword != confirmPassword)
+        { TempData["AcctErr"] = "The new passwords don't match."; return RedirectToAction(nameof(Account)); }
+        var res = await _users.ChangePasswordAsync(user, currentPassword ?? "", newPassword);
+        if (!res.Succeeded) { TempData["AcctErr"] = string.Join(" ", res.Errors.Select(e => e.Description)); return RedirectToAction(nameof(Account)); }
+        await _signin.RefreshSignInAsync(user);
+        TempData["AcctOk"] = "Your password has been changed.";
+        return RedirectToAction(nameof(Account));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeAdminEmail(string email)
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return RedirectToAction("Login", "Account");
+        email = (email ?? "").Trim();
+        if (!email.Contains('@')) { TempData["AcctErr"] = "Enter a valid email."; return RedirectToAction(nameof(Account)); }
+        if (await _users.FindByEmailAsync(email) is { } ex && ex.Id != user.Id)
+        { TempData["AcctErr"] = "That email is already in use."; return RedirectToAction(nameof(Account)); }
+        user.Email = email; user.UserName = email;
+        var res = await _users.UpdateAsync(user);
+        if (!res.Succeeded) { TempData["AcctErr"] = string.Join(" ", res.Errors.Select(e => e.Description)); return RedirectToAction(nameof(Account)); }
+        await _signin.RefreshSignInAsync(user);
+        TempData["AcctOk"] = "Your sign-in email has been updated.";
+        return RedirectToAction(nameof(Account));
+    }
+
+    // ── Workspace detail + per-user management ───────────────────────────────────
+    public async Task<IActionResult> Workspace(int id)
+    {
+        var t = await _db.Tenants.FindAsync(id);
+        if (t == null) return NotFound();
+        ViewData["Title"] = t.Name;
+        ViewBag.Tenant = t;
+        ViewBag.Users = await _db.Users.Where(u => u.TenantId == id)
+            .Select(u => new { u.Id, u.Email, u.FullName, u.WorkspaceRole, u.EmailConfirmed, u.CreatedAt })
+            .ToListAsync();
+        ViewBag.Contacts = await _db.Contacts.CountAsync(c => c.TenantId == id);
+        ViewBag.Campaigns = await _db.Campaigns.CountAsync(c => c.TenantId == id);
+        ViewBag.Sends = await _db.SendLogs.CountAsync(s => s.TenantId == id && s.Ok);
+        return View();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetUserPassword(int tenantId, string userId, string newPassword)
+    {
+        var u = await _db.Users.FirstOrDefaultAsync(x => x.Id == userId && x.TenantId == tenantId);
+        if (u == null) { TempData["WsErr"] = "User not found."; return RedirectToAction(nameof(Workspace), new { id = tenantId }); }
+        if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 8)
+        { TempData["WsErr"] = "Password must be at least 8 characters."; return RedirectToAction(nameof(Workspace), new { id = tenantId }); }
+        var token = await _users.GeneratePasswordResetTokenAsync(u);
+        var res = await _users.ResetPasswordAsync(u, token, newPassword);
+        TempData[res.Succeeded ? "WsOk" : "WsErr"] = res.Succeeded ? $"Password reset for {u.Email}." : string.Join(" ", res.Errors.Select(e => e.Description));
+        return RedirectToAction(nameof(Workspace), new { id = tenantId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteWorkspace(int id, string confirm)
+    {
+        var t = await _db.Tenants.FindAsync(id);
+        if (t == null) return NotFound();
+        if (!string.Equals(confirm?.Trim(), t.Name, StringComparison.Ordinal))
+        { TempData["WsErr"] = "Type the workspace name exactly to confirm deletion."; return RedirectToAction(nameof(Workspace), new { id }); }
+
+        // Erase all data owned by the tenant, then its users, then the tenant.
+        _db.InboxMessages.RemoveRange(_db.InboxMessages.Where(x => x.TenantId == id));
+        _db.InboxThreads.RemoveRange(_db.InboxThreads.Where(x => x.TenantId == id));
+        _db.AuditEntries.RemoveRange(_db.AuditEntries.Where(x => x.TenantId == id));
+        _db.Carts.RemoveRange(_db.Carts.Where(x => x.TenantId == id));
+        _db.WebhookDeliveries.RemoveRange(_db.WebhookDeliveries.Where(x => x.TenantId == id));
+        _db.Webhooks.RemoveRange(_db.Webhooks.Where(x => x.TenantId == id));
+        _db.Purchases.RemoveRange(_db.Purchases.Where(x => x.TenantId == id));
+        _db.SendLogs.RemoveRange(_db.SendLogs.Where(x => x.TenantId == id));
+        _db.AutomationEnrollments.RemoveRange(_db.AutomationEnrollments.Where(x => x.TenantId == id));
+        _db.Automations.RemoveRange(_db.Automations.Where(x => x.TenantId == id));
+        _db.Campaigns.RemoveRange(_db.Campaigns.Where(x => x.TenantId == id));
+        _db.ContentTemplates.RemoveRange(_db.ContentTemplates.Where(x => x.TenantId == id));
+        _db.Segments.RemoveRange(_db.Segments.Where(x => x.TenantId == id));
+        _db.SignupForms.RemoveRange(_db.SignupForms.Where(x => x.TenantId == id));
+        _db.ContactFields.RemoveRange(_db.ContactFields.Where(x => x.TenantId == id));
+        _db.Suppressions.RemoveRange(_db.Suppressions.Where(x => x.TenantId == id));
+        _db.SendingDomains.RemoveRange(_db.SendingDomains.Where(x => x.TenantId == id));
+        _db.Contacts.RemoveRange(_db.Contacts.Where(x => x.TenantId == id));
+        _db.ContactLists.RemoveRange(_db.ContactLists.Where(x => x.TenantId == id));
+        _db.ApiKeys.RemoveRange(_db.ApiKeys.Where(x => x.TenantId == id));
+        _db.TeamInvites.RemoveRange(_db.TeamInvites.Where(x => x.TenantId == id));
+        _db.Payments.RemoveRange(_db.Payments.Where(x => x.TenantId == id));
+        _db.WorkspaceMemberships.RemoveRange(_db.WorkspaceMemberships.Where(x => x.TenantId == id));
+        _db.Users.RemoveRange(_db.Users.Where(x => x.TenantId == id));
+        _db.Tenants.Remove(t);
+        await _db.SaveChangesAsync();
+        TempData["EmailMsg"] = $"Workspace “{t.Name}” and all its data were deleted.";
+        return RedirectToAction(nameof(Index));
     }
 
     public async Task<IActionResult> Index()
