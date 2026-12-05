@@ -7,6 +7,7 @@
     var recentCampaigns = (System.Collections.IEnumerable)ViewBag.RecentCampaigns;
     var revenue = (List<KeyValuePair<string,long>>)ViewBag.Revenue;
     var audit = (System.Collections.IEnumerable)ViewBag.Audit;
+    var payments = (System.Collections.IEnumerable)ViewBag.Payments;
     int sentThisMonth = ViewBag.SentThisMonth, sendLimit = ViewBag.SendLimit;
     int usagePct = sendLimit > 0 ? Math.Min(100, (int)Math.Round(100.0 * sentThisMonth / sendLimit)) : 0;
     string Sym(string c) => (c ?? "").ToUpper() switch { "NGN" => "₦", "USD" => "$", "GBP" => "£", "EUR" => "€", _ => (c ?? "") + " " };
@@ -71,6 +72,12 @@
         <form method="post" action="/admin/toggletenant">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@t.Id">
             <button class="text-sm font-semibold px-4 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">@(t.IsActive ? "Suspend workspace" : "Reactivate workspace")</button>
         </form>
+        <form method="post" action="/admin/setsendlimit" class="flex items-center gap-2">
+            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@t.Id">
+            <label class="text-xs font-semibold text-stone-500">Monthly send limit</label>
+            <input name="limit" type="number" min="0" value="@t.MonthlySendLimit" class="border border-stone-200 rounded-lg px-2 py-1.5 text-sm w-28" />
+            <button class="text-sm font-semibold px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50">Set</button>
+        </form>
     </div>
 
     <!-- Recent campaigns -->
@@ -107,12 +114,18 @@
                     <td class="px-4 py-2.5"><div class="font-medium">@u.Email @(u.EmailConfirmed ? "" : "⚠")</div><div class="text-xs text-stone-400">@u.FullName</div></td>
                     <td class="px-4 py-2.5 text-stone-500">@u.WorkspaceRole</td>
                     <td class="px-4 py-2.5">
-                        <form method="post" action="/admin/resetuserpassword" class="flex items-center gap-2" onsubmit="return confirm('Set a new password for @u.Email?')">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="tenantId" value="@t.Id"><input type="hidden" name="userId" value="@u.Id">
-                            <input name="newPassword" type="text" placeholder="new password" class="border border-stone-200 rounded-lg px-2 py-1 text-xs w-40" />
-                            <button class="text-xs font-semibold px-3 py-1 rounded-lg border border-stone-200 hover:bg-stone-50">Reset</button>
-                        </form>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <form method="post" action="/admin/resetuserpassword" class="flex items-center gap-2" onsubmit="return confirm('Set a new password for @u.Email?')">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="tenantId" value="@t.Id"><input type="hidden" name="userId" value="@u.Id">
+                                <input name="newPassword" type="text" placeholder="new password" class="border border-stone-200 rounded-lg px-2 py-1 text-xs w-36" />
+                                <button class="text-xs font-semibold px-3 py-1 rounded-lg border border-stone-200 hover:bg-stone-50">Reset</button>
+                            </form>
+                            <form method="post" action="/admin/impersonate" onsubmit="return confirm('Sign in as @u.Email to view their workspace?')">
+                                @Html.AntiForgeryToken()<input type="hidden" name="tenantId" value="@t.Id"><input type="hidden" name="userId" value="@u.Id">
+                                <button class="text-xs font-semibold px-3 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">👁 View as</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
             }
@@ -146,6 +159,26 @@
                 </tr>
             }
             @if (!audit.Cast<object>().Any()) { <tr><td class="px-4 py-8 text-center text-stone-400">No activity recorded yet.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Payments -->
+    <div class="rounded-xl bg-white border border-stone-100 overflow-hidden">
+        <div class="px-4 py-3 border-b border-stone-50 text-sm font-semibold">Payments</div>
+        <table class="w-full text-sm">
+            <thead class="bg-stone-50 text-xs uppercase text-stone-500"><tr><th class="text-left px-4 py-2.5">Date</th><th class="text-left px-4 py-2.5">Plan</th><th class="text-right px-4 py-2.5">Amount</th><th class="text-left px-4 py-2.5">Status</th></tr></thead>
+            <tbody>
+            @foreach (dynamic p in payments)
+            {
+                <tr class="border-t border-stone-50">
+                    <td class="px-4 py-2.5 text-stone-500">@(((DateTime)p.CreatedAt).ToString("d MMM yyyy"))</td>
+                    <td class="px-4 py-2.5 font-medium">@p.Plan</td>
+                    <td class="px-4 py-2.5 text-right">@Money((string)p.Currency, (long)p.AmountMinor)</td>
+                    <td class="px-4 py-2.5"><span class="text-xs px-2 py-0.5 rounded-full @((((string)p.Status) ?? "").ToLower() is "success" or "paid" ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-500")">@p.Status</span></td>
+                </tr>
+            }
+            @if (!payments.Cast<object>().Any()) { <tr><td colspan="4" class="px-4 py-8 text-center text-stone-400">No payments yet (Free plan or not upgraded).</td></tr> }
             </tbody>
         </table>
     </div>

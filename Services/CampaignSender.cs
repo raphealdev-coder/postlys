@@ -63,11 +63,13 @@ public class CampaignSender : ICampaignSender
         }
         int sent = 0, failed = 0;
         var preheaderPrefix = PreheaderBlock(c.Preheader);
-        var trackBase = await TrackingBaseAsync(c.TenantId, ct);
+        var tenant = await _db.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == c.TenantId, ct);
+        var trackBase = tenant != null && tenant.TrackingReady ? $"https://{tenant.TrackingDomain}" : null;
+        var utm = Utm.Build(tenant, c.Name);
         foreach (var r in list)
         {
             var html = Personalization.Apply(preheaderPrefix + c.BodyHtml, r);
-            var (token, tracked) = _tracker.Prepare(html, trackBase);
+            var (token, tracked) = _tracker.Prepare(html, trackBase, utm);
             var body = await _footer.AppendAsync(tracked, c.TenantId, token, ct);   // compliance footer + unsubscribe link
             var (ok, err) = await _email.SendAsync(r.Email, subject, body, c.FromEmail, c.FromName, _footer.UnsubHeaders(token), c.TenantId, ct);
             _db.SendLogs.Add(new SendLog { TenantId = c.TenantId, CampaignId = c.Id, ToEmail = r.Email, Ok = ok, Error = err, Token = token, Variant = variant });
@@ -75,13 +77,6 @@ public class CampaignSender : ICampaignSender
             await Task.Delay(60, ct);   // gentle pacing on a shared relay
         }
         return (sent, failed);
-    }
-
-    /// <summary>The base URL for tracking links: the tenant's verified custom tracking domain, else null (config base).</summary>
-    private async Task<string?> TrackingBaseAsync(int tenantId, CancellationToken ct)
-    {
-        var t = await _db.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == tenantId, ct);
-        return t != null && t.TrackingReady ? $"https://{t.TrackingDomain}" : null;
     }
 
     /// <summary>A hidden preview-text block for the top of the email body (shown after the subject in inboxes),

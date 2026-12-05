@@ -24,6 +24,9 @@ public class Tenant
     public string TrackingDomain { get; set; } = "";
     public bool TrackingDomainVerified { get; set; }
     public bool TrackingReady => TrackingDomainVerified && !string.IsNullOrWhiteSpace(TrackingDomain);
+    // Auto-append UTM parameters to links in campaign/automation emails (for the customer's own analytics + attribution).
+    public bool UtmTracking { get; set; } = true;
+    public string UtmSource { get; set; } = "";   // utm_source value; falls back to "postlys" when blank
 }
 
 /// <summary>A member's role inside a workspace. Owner = the signup account (only one, controls the team).</summary>

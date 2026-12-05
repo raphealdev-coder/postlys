@@ -130,6 +130,19 @@ public class AccountController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout() { await _signin.SignOutAsync(); return RedirectToAction("Index", "Home"); }
 
+    /// <summary>End an admin impersonation session and sign back in as the original admin.</summary>
+    [Microsoft.AspNetCore.Authorization.Authorize]
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> StopImpersonating()
+    {
+        var adminId = User.FindFirst("ImpersonatorAdminId")?.Value;
+        if (string.IsNullOrEmpty(adminId)) return RedirectToAction("Index", "Dashboard");
+        var admin = await _users.FindByIdAsync(adminId);
+        if (admin == null) { await _signin.SignOutAsync(); return RedirectToAction(nameof(Login)); }
+        await _signin.SignInAsync(admin, isPersistent: true);
+        return Redirect("/admin");
+    }
+
     // ── Two-factor login step (after the password is accepted) ────────────────────
     [HttpGet]
     public async Task<IActionResult> LoginTwoFactor(bool useRecovery = false)

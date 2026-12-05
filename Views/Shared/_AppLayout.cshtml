@@ -103,6 +103,13 @@
             </a>
         </header>
         <main class="p-8 max-w-5xl">
+            @if (User.HasClaim(c => c.Type == "ImpersonatorAdminId"))
+            {
+                <div class="mb-5 rounded-lg bg-indigo-600 text-white px-4 py-3 text-sm flex items-center justify-between gap-3 flex-wrap">
+                    <span>👁 You're viewing <b>@ViewData["TenantName"]</b> as a customer (admin impersonation).</span>
+                    <form method="post" action="/account/stopimpersonating">@Html.AntiForgeryToken()<button class="font-semibold underline whitespace-nowrap">Stop &amp; return to admin</button></form>
+                </div>
+            }
             @if (ViewData["EmailConfirmed"] is bool ec && !ec)
             {
                 <div class="mb-5 rounded-lg bg-amber-50 text-amber-800 border border-amber-100 px-4 py-3 text-sm flex items-center justify-between gap-3 flex-wrap">

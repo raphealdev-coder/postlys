@@ -121,6 +121,21 @@ public class SettingsController : AppBaseController
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveUtm(bool utmTracking, string? utmSource)
+    {
+        if (Require(Perm.CanManageKeys(Role)) is { } deny) return deny;
+        var t = await Db.Tenants.FindAsync(TenantId);
+        if (t != null)
+        {
+            t.UtmTracking = utmTracking;
+            t.UtmSource = (utmSource ?? "").Trim();
+            await Db.SaveChangesAsync();
+            TempData["Ok"] = utmTracking ? "UTM link tracking is on — campaign links now carry UTM tags." : "UTM link tracking turned off.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Suppress(string email)
     {
         if (Require(Perm.CanManageKeys(Role)) is { } deny) return deny;

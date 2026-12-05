@@ -163,7 +163,8 @@ using (var scope = app.Services.CreateScope())
     try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_Suppressions_TenantId_Email\" ON \"Suppressions\" (\"TenantId\", \"Email\");"); } catch { }
     foreach (var col in new[] { "\"OrgName\" TEXT NOT NULL DEFAULT ''", "\"PostalAddress\" TEXT NOT NULL DEFAULT ''",
         "\"AiProvider\" TEXT NOT NULL DEFAULT ''", "\"AiKey\" TEXT NOT NULL DEFAULT ''", "\"AiModel\" TEXT NOT NULL DEFAULT ''",
-        "\"TrackingDomain\" TEXT NOT NULL DEFAULT ''", "\"TrackingDomainVerified\" INTEGER NOT NULL DEFAULT 0" })
+        "\"TrackingDomain\" TEXT NOT NULL DEFAULT ''", "\"TrackingDomainVerified\" INTEGER NOT NULL DEFAULT 0",
+        "\"UtmTracking\" INTEGER NOT NULL DEFAULT 1", "\"UtmSource\" TEXT NOT NULL DEFAULT ''" })
     { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Tenants\" ADD COLUMN {col};"); } catch { /* exists */ } }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"UnsubscribedAt\" TEXT NULL;"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"ConfirmToken\" TEXT NULL;"); } catch { /* exists */ }

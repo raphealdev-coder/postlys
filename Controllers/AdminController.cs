@@ -127,7 +127,37 @@ public class AdminController : Controller
         ViewBag.Audit = await _db.AuditEntries.Where(a => a.TenantId == id)
             .OrderByDescending(a => a.CreatedAt).Take(12)
             .Select(a => new { a.Detail, a.UserEmail, a.CreatedAt }).ToListAsync();
+
+        // Payments / billing history.
+        ViewBag.Payments = await _db.Payments.Where(p => p.TenantId == id)
+            .OrderByDescending(p => p.CreatedAt).Take(20)
+            .Select(p => new { p.Plan, p.AmountMinor, p.Currency, p.Status, p.Reference, p.CreatedAt }).ToListAsync();
         return View();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetSendLimit(int id, int limit)
+    {
+        var t = await _db.Tenants.FindAsync(id);
+        if (t == null) return NotFound();
+        t.MonthlySendLimit = Math.Max(0, limit);
+        await _db.SaveChangesAsync();
+        TempData["WsOk"] = $"Monthly send limit set to {t.MonthlySendLimit:N0}.";
+        return RedirectToAction(nameof(Workspace), new { id });
+    }
+
+    /// <summary>Sign in as a customer user to see their workspace exactly as they do (for support). A claim records
+    /// who's impersonating; a banner + "stop" returns to the admin account.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Impersonate(int tenantId, string userId)
+    {
+        var target = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.TenantId == tenantId);
+        if (target == null) { TempData["WsErr"] = "User not found."; return RedirectToAction(nameof(Workspace), new { id = tenantId }); }
+        var admin = await _users.GetUserAsync(User);
+        if (admin == null) return RedirectToAction("Login", "Account");
+        await _signin.SignInWithClaimsAsync(target, isPersistent: false,
+            new[] { new System.Security.Claims.Claim("ImpersonatorAdminId", admin.Id) });
+        return Redirect("/dashboard");
     }
 
     [HttpPost, ValidateAntiForgeryToken]
