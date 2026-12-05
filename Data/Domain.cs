@@ -27,6 +27,36 @@ public class Tenant
     // Auto-append UTM parameters to links in campaign/automation emails (for the customer's own analytics + attribution).
     public bool UtmTracking { get; set; } = true;
     public string UtmSource { get; set; } = "";   // utm_source value; falls back to "postlys" when blank
+
+    // --- Branding: applied to every campaign/automation email (logo header + colours + fonts + social footer). ---
+    public string BrandLogoUrl { get; set; } = "";       // hosted logo URL (shown at the top of emails); set automatically when a logo is uploaded
+    public byte[]? BrandLogoBytes { get; set; }          // uploaded logo, served publicly at /settings/logo/{tenantId}
+    public string BrandLogoType { get; set; } = "";      // content-type of the uploaded logo
+    public string BrandPrimary { get; set; } = "#ea580c"; // buttons / links / accents
+    public string BrandSecondary { get; set; } = "#1c1917"; // header & footer bar
+    public string BrandEmailBg { get; set; } = "#f5f5f4";  // email canvas background
+    public string BrandHeadingFont { get; set; } = "Helvetica, Arial, sans-serif";
+    public string BrandBodyFont { get; set; } = "Helvetica, Arial, sans-serif";
+    public string BrandSocialJson { get; set; } = "";     // JSON array of {network,url}
+
+    // --- Currency & time zone (reporting + money formatting). ---
+    public string DisplayCurrency { get; set; } = "NGN";  // ISO code used to format revenue/reports
+    public string TimeZoneId { get; set; } = "Africa/Lagos"; // IANA tz for report day-boundaries & displayed times
+
+    // --- Conversion attribution tuning (defaults mirror the old hard-coded 7-day click-beats-open rule). ---
+    public int AttributionWindowDays { get; set; } = 7;
+    public bool AttributeOnOpen { get; set; } = true;     // count an opened email as a touchpoint
+    public bool AttributeOnClick { get; set; } = true;    // count a clicked email as a touchpoint (beats open)
+    public bool AttributeLastTouch { get; set; } = true;  // true = last message in window, false = first message
+    public bool AttributePrioritizeAutomation { get; set; } = false; // when both match, credit the automation
+
+    // --- Deliverability guardrails. ---
+    public string BlockedDomainsCsv { get; set; } = "";   // comma/newline list of recipient domains to never send to
+    public bool BounceProtection { get; set; } = true;    // auto-suppress hard bounces & complaints (Email Health)
+
+    // --- WhatsApp (lead/connection state; real sending is a future add-on). ---
+    public string WhatsAppNumber { get; set; } = "";
+    public bool WhatsAppRequested { get; set; }           // customer asked to enable WhatsApp
 }
 
 /// <summary>A member's role inside a workspace. Owner = the signup account (only one, controls the team).</summary>

@@ -183,13 +183,34 @@ public class V1Controller : ControllerBase
             if (dup != null) return Ok(new { ok = true, duplicate = true, campaignId = dup.CampaignId, automationId = dup.AutomationId });
         }
 
-        // Attribution: last engaged email (clicked beats opened) within 7 days before the order.
-        var windowStart = when.AddDays(-7);
+        // Attribution: credit the email the shopper engaged within the workspace's configured window.
+        // The window length, which touchpoints count (open/click), first-vs-last touch, and whether to
+        // prefer automations are all set in Settings → Attribution (defaults mirror the old 7-day rule).
+        var tnt = await _db.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == TenantId);
+        int windowDays = tnt?.AttributionWindowDays is int wd and > 0 ? wd : 7;
+        bool useOpen = tnt?.AttributeOnOpen ?? true;
+        bool useClick = tnt?.AttributeOnClick ?? true;
+        if (!useOpen && !useClick) useClick = true;   // never attribute on nothing
+        bool lastTouch = tnt?.AttributeLastTouch ?? true;
+        bool preferAuto = tnt?.AttributePrioritizeAutomation ?? false;
+        var windowStart = when.AddDays(-windowDays);
         var logs = await _db.SendLogs
             .Where(s => s.TenantId == TenantId && s.ToEmail == email && s.Ok)
             .ToListAsync();
-        var best = logs.Where(l => l.ClickedAt != null && l.ClickedAt >= windowStart && l.ClickedAt <= when).OrderByDescending(l => l.ClickedAt).FirstOrDefault()
-                 ?? logs.Where(l => l.OpenedAt != null && l.OpenedAt >= windowStart && l.OpenedAt <= when).OrderByDescending(l => l.OpenedAt).FirstOrDefault();
+
+        // Build the pool of in-window touchpoints, each with the timestamp that counts for it.
+        var touches = new List<(SendLog log, DateTime at)>();
+        foreach (var l in logs)
+        {
+            if (useClick && l.ClickedAt is DateTime c && c >= windowStart && c <= when) touches.Add((l, c));
+            else if (useOpen && l.OpenedAt is DateTime o && o >= windowStart && o <= when) touches.Add((l, o));
+        }
+        // Order by recency (last-touch) or earliest (first-touch) within the window.
+        var ordered = lastTouch ? touches.OrderByDescending(x => x.at) : touches.OrderBy(x => x.at);
+        // Optionally prefer an automation touch over a campaign one when both fall in the window.
+        var best = (preferAuto ? ordered.FirstOrDefault(x => x.log.AutomationId != null).log
+                                 ?? ordered.FirstOrDefault().log
+                              : ordered.FirstOrDefault().log);
         int? campaignId = best != null && best.CampaignId > 0 ? best.CampaignId : null;
         int? automationId = best?.AutomationId;
 

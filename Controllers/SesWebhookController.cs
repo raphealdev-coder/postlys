@@ -57,6 +57,10 @@ public class SesWebhookController : ControllerBase
         var tenantId = await ResolveTenantAsync(m, ct);
         if (tenantId == null) { _log.LogWarning("SES webhook: couldn't map {Type} to a tenant", nt); return Ok(); }
 
+        // Email Health Protection: a workspace can opt out of auto-suppressing bounces/complaints (Settings → Email).
+        var protect = await _db.Tenants.Where(x => x.Id == tenantId.Value).Select(x => (bool?)x.BounceProtection).FirstOrDefaultAsync(ct) ?? true;
+        if (!protect) { _log.LogInformation("SES webhook: {Type} for tenant {Tid} ignored (Email Health Protection off)", nt, tenantId); return Ok(); }
+
         if (nt == "Bounce" && m.TryGetProperty("bounce", out var b))
         {
             // Only permanent (hard) bounces suppress; transient ones are temporary.

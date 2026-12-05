@@ -47,7 +47,10 @@ public class CampaignSender : ICampaignSender
                 .ToListAsync(ct);
         }
         var blocked = await _suppress.BlockedSetAsync(c.TenantId, marketing: true, ct);
-        return candidates.Where(x => x.Subscribed && !blocked.Contains(x.Email)).ToList();
+        var tenant = await _db.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == c.TenantId, ct);
+        var blockedDomains = Compliance.ParseBlockedDomains(tenant?.BlockedDomainsCsv);
+        return candidates.Where(x => x.Subscribed && !blocked.Contains(x.Email)
+            && !Compliance.IsDomainBlocked(x.Email, blockedDomains)).ToList();
     }
 
     /// <summary>The actual send loop for a set of recipients with a given subject + optional A/B variant tag.</summary>
@@ -68,7 +71,7 @@ public class CampaignSender : ICampaignSender
         var utm = Utm.Build(tenant, c.Name);
         foreach (var r in list)
         {
-            var html = Personalization.Apply(preheaderPrefix + c.BodyHtml, r);
+            var html = preheaderPrefix + Branding.Wrap(Personalization.Apply(c.BodyHtml, r), tenant);
             var (token, tracked) = _tracker.Prepare(html, trackBase, utm);
             var body = await _footer.AppendAsync(tracked, c.TenantId, token, ct);   // compliance footer + unsubscribe link
             var (ok, err) = await _email.SendAsync(r.Email, subject, body, c.FromEmail, c.FromName, _footer.UnsubHeaders(token), c.TenantId, ct);

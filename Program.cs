@@ -164,7 +164,19 @@ using (var scope = app.Services.CreateScope())
     foreach (var col in new[] { "\"OrgName\" TEXT NOT NULL DEFAULT ''", "\"PostalAddress\" TEXT NOT NULL DEFAULT ''",
         "\"AiProvider\" TEXT NOT NULL DEFAULT ''", "\"AiKey\" TEXT NOT NULL DEFAULT ''", "\"AiModel\" TEXT NOT NULL DEFAULT ''",
         "\"TrackingDomain\" TEXT NOT NULL DEFAULT ''", "\"TrackingDomainVerified\" INTEGER NOT NULL DEFAULT 0",
-        "\"UtmTracking\" INTEGER NOT NULL DEFAULT 1", "\"UtmSource\" TEXT NOT NULL DEFAULT ''" })
+        "\"UtmTracking\" INTEGER NOT NULL DEFAULT 1", "\"UtmSource\" TEXT NOT NULL DEFAULT ''",
+        "\"BrandLogoUrl\" TEXT NOT NULL DEFAULT ''", "\"BrandLogoBytes\" BLOB NULL", "\"BrandLogoType\" TEXT NOT NULL DEFAULT ''",
+        "\"BrandPrimary\" TEXT NOT NULL DEFAULT '#ea580c'",
+        "\"BrandSecondary\" TEXT NOT NULL DEFAULT '#1c1917'", "\"BrandEmailBg\" TEXT NOT NULL DEFAULT '#f5f5f4'",
+        "\"BrandHeadingFont\" TEXT NOT NULL DEFAULT 'Helvetica, Arial, sans-serif'",
+        "\"BrandBodyFont\" TEXT NOT NULL DEFAULT 'Helvetica, Arial, sans-serif'",
+        "\"BrandSocialJson\" TEXT NOT NULL DEFAULT ''",
+        "\"DisplayCurrency\" TEXT NOT NULL DEFAULT 'NGN'", "\"TimeZoneId\" TEXT NOT NULL DEFAULT 'Africa/Lagos'",
+        "\"AttributionWindowDays\" INTEGER NOT NULL DEFAULT 7", "\"AttributeOnOpen\" INTEGER NOT NULL DEFAULT 1",
+        "\"AttributeOnClick\" INTEGER NOT NULL DEFAULT 1", "\"AttributeLastTouch\" INTEGER NOT NULL DEFAULT 1",
+        "\"AttributePrioritizeAutomation\" INTEGER NOT NULL DEFAULT 0",
+        "\"BlockedDomainsCsv\" TEXT NOT NULL DEFAULT ''", "\"BounceProtection\" INTEGER NOT NULL DEFAULT 1",
+        "\"WhatsAppNumber\" TEXT NOT NULL DEFAULT ''", "\"WhatsAppRequested\" INTEGER NOT NULL DEFAULT 0" })
     { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Tenants\" ADD COLUMN {col};"); } catch { /* exists */ } }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"UnsubscribedAt\" TEXT NULL;"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"ConfirmToken\" TEXT NULL;"); } catch { /* exists */ }
@@ -230,6 +242,27 @@ using (var scope = app.Services.CreateScope())
         "\"DkimPublicKey\" TEXT NOT NULL, \"DkimPrivateKey\" TEXT NOT NULL, \"SpfVerified\" INTEGER NOT NULL, " +
         "\"DkimVerified\" INTEGER NOT NULL, \"DmarcVerified\" INTEGER NOT NULL, \"LastCheckedAt\" TEXT NULL, \"CreatedAt\" TEXT NOT NULL);");
     }  // end SQLite-only schema patches
+    else if (db.Database.IsNpgsql())
+    {
+        // Prod Postgres: EnsureCreated() only builds schema on an EMPTY database, so columns added to the
+        // model AFTER the DB was first created are missing. Patch them in idempotently (Postgres supports
+        // ADD COLUMN IF NOT EXISTS). Add every NEW Tenant column here whenever one is added to the model,
+        // or the next deploy 500s on the first Tenant query. Harmless if the column already exists.
+        foreach (var col in new[] {
+            "\"BrandLogoUrl\" text NOT NULL DEFAULT ''", "\"BrandLogoBytes\" bytea NULL", "\"BrandLogoType\" text NOT NULL DEFAULT ''",
+            "\"BrandPrimary\" text NOT NULL DEFAULT '#ea580c'",
+            "\"BrandSecondary\" text NOT NULL DEFAULT '#1c1917'", "\"BrandEmailBg\" text NOT NULL DEFAULT '#f5f5f4'",
+            "\"BrandHeadingFont\" text NOT NULL DEFAULT 'Helvetica, Arial, sans-serif'",
+            "\"BrandBodyFont\" text NOT NULL DEFAULT 'Helvetica, Arial, sans-serif'",
+            "\"BrandSocialJson\" text NOT NULL DEFAULT ''",
+            "\"DisplayCurrency\" text NOT NULL DEFAULT 'NGN'", "\"TimeZoneId\" text NOT NULL DEFAULT 'Africa/Lagos'",
+            "\"AttributionWindowDays\" integer NOT NULL DEFAULT 7", "\"AttributeOnOpen\" boolean NOT NULL DEFAULT true",
+            "\"AttributeOnClick\" boolean NOT NULL DEFAULT true", "\"AttributeLastTouch\" boolean NOT NULL DEFAULT true",
+            "\"AttributePrioritizeAutomation\" boolean NOT NULL DEFAULT false",
+            "\"BlockedDomainsCsv\" text NOT NULL DEFAULT ''", "\"BounceProtection\" boolean NOT NULL DEFAULT true",
+            "\"WhatsAppNumber\" text NOT NULL DEFAULT ''", "\"WhatsAppRequested\" boolean NOT NULL DEFAULT false" })
+        { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Tenants\" ADD COLUMN IF NOT EXISTS {col};"); } catch { /* exists */ } }
+    }
 
     var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();
     foreach (var r in new[] { "Admin", "Customer" })

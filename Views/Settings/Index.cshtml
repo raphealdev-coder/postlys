@@ -1,10 +1,15 @@
 @using MailFlows.Data
+@using MailFlows.Services
 @{
     Layout = "_AppLayout";
     var t = (Tenant?)ViewBag.Tenant;
     bool canEdit = ViewBag.CanEdit == true;
     var sup = (IEnumerable<Suppression>)ViewBag.Suppressions;
     int supCount = ViewBag.SuppressionCount;
+    string tab = (string)(ViewBag.Tab ?? "account");
+    var domains = (List<SendingDomain>)(ViewBag.Domains ?? new List<SendingDomain>());
+    var socials = (List<Branding.Social>)(ViewBag.Socials ?? new List<Branding.Social>());
+    string cnameTarget = ViewBag.TrackingCnameTarget ?? "app.postlys.com";
     bool missingAddress = string.IsNullOrWhiteSpace(t?.PostalAddress);
     string ReasonBadge(string r) => r switch
     {
@@ -13,6 +18,12 @@
         "manual" => "bg-stone-100 text-stone-600",
         _ => "bg-orange-50 text-orange-700",
     };
+    (string key, string label)[] tabs = {
+        ("account","Account"), ("branding","Branding"), ("email","Email"),
+        ("attribution","Attribution"), ("whatsapp","WhatsApp"),
+    };
+    var currencies = new[] { "NGN","USD","GBP","EUR","GHS","KES","ZAR","CAD","AUD" };
+    var zones = new[] { "Africa/Lagos","Africa/Accra","Africa/Nairobi","Africa/Johannesburg","Europe/London","Europe/Paris","America/New_York","America/Chicago","America/Los_Angeles","Asia/Dubai","Asia/Kolkata" };
 }
 
 @if (!canEdit)
@@ -23,81 +34,109 @@
     return;
 }
 
-@if (missingAddress)
-{
-    <div class="mb-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-5 py-4 text-sm flex items-start gap-3">
-        <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-        <div><b>Add a postal address to stay compliant.</b> Anti-spam law (CAN-SPAM / CASL) requires a real mailing address in every marketing email. Mailbox providers are more likely to inbox you when it's present.</div>
-    </div>
-}
-
-<!-- Sender identity -->
-<div class="rounded-xl bg-white border border-stone-100 p-6">
-    <h2 class="font-bold">Sender identity</h2>
-    <p class="text-sm text-stone-500 mt-1">This appears in the footer of every marketing email you send, next to the unsubscribe link.</p>
-    <form method="post" action="/settings/saveidentity" class="mt-5 space-y-4 max-w-xl">
-        @Html.AntiForgeryToken()
-        <div>
-            <label class="text-xs font-semibold text-stone-500">Organization name</label>
-            <input name="orgName" value="@(t?.OrgName)" placeholder="@(t?.Name)" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
-            <p class="text-xs text-stone-400 mt-1">The name your subscribers recognize. Defaults to your workspace name (@(t?.Name)).</p>
-        </div>
-        <div>
-            <label class="text-xs font-semibold text-stone-500">Postal address <span class="text-rose-500">*</span></label>
-            <textarea name="postalAddress" rows="2" placeholder="123 Market St, Lagos, Nigeria" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm">@(t?.PostalAddress)</textarea>
-            <p class="text-xs text-stone-400 mt-1">A real mailing address (a registered office or PO box is fine). Required by law in marketing email.</p>
-        </div>
-        <button class="grad text-white font-semibold px-5 py-2 rounded-lg">Save identity</button>
-    </form>
-</div>
-
-<!-- AI assistant (bring your own key) -->
-<div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
-    <div class="flex items-center justify-between flex-wrap gap-2">
-        <div>
-            <h2 class="font-bold">AI assistant</h2>
-            <p class="text-sm text-stone-500 mt-1">Connect your own Anthropic or OpenAI key to generate subject lines. Your key is used only for your workspace.</p>
-        </div>
-        @if (t?.AiEnabled == true) { <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Connected · @t.AiProvider</span> }
-        else { <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-100 text-stone-500">Not connected</span> }
-    </div>
-    <form method="post" action="/settings/saveai" class="mt-5 space-y-3 max-w-xl">
-        @Html.AntiForgeryToken()
-        <div class="grid sm:grid-cols-2 gap-3">
-            <div><label class="text-xs font-semibold text-stone-500">Provider</label>
-                <select name="provider" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white">
-                    <option value="" selected="@(string.IsNullOrEmpty(t?.AiProvider))">None (disconnect)</option>
-                    <option value="anthropic" selected="@(t?.AiProvider == "anthropic")">Anthropic (Claude)</option>
-                    <option value="openai" selected="@(t?.AiProvider == "openai")">OpenAI</option>
-                </select></div>
-            <div><label class="text-xs font-semibold text-stone-500">Model <span class="text-stone-400">(optional)</span></label>
-                <input name="model" value="@(t?.AiModel)" placeholder="default per provider" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
-        </div>
-        <div><label class="text-xs font-semibold text-stone-500">API key</label>
-            <input name="key" type="password" autocomplete="off" placeholder="@(t?.AiEnabled == true ? "•••••••• (saved — enter to replace)" : "sk-ant-… or sk-…")" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm font-mono" />
-            <p class="text-xs text-stone-400 mt-1">Get a key from your <a href="https://console.anthropic.com" target="_blank" class="text-orange-600 font-semibold">Anthropic</a> or <a href="https://platform.openai.com" target="_blank" class="text-orange-600 font-semibold">OpenAI</a> dashboard. Stored for your workspace only.</p>
-        </div>
-        <button class="grad text-white font-semibold px-5 py-2 rounded-lg">Save AI settings</button>
-    </form>
-</div>
-
-<!-- Custom tracking domain -->
-@{ string cnameTarget = ViewBag.TrackingCnameTarget ?? "app.postlys.com"; }
-<div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
-    <div class="flex items-center justify-between flex-wrap gap-2">
-        <h2 class="font-bold">Tracking domain</h2>
-        @if (t != null && t.TrackingReady) { <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Verified</span> }
-        else if (t != null && !string.IsNullOrWhiteSpace(t.TrackingDomain)) { <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Pending</span> }
-    </div>
-    <p class="mt-1 text-sm text-stone-500">Send open &amp; click links from your own subdomain instead of the default — better deliverability and branding.</p>
-    @if (canEdit)
+<!-- Tab bar -->
+<div class="flex gap-1 border-b border-stone-200 mb-6 overflow-x-auto">
+    @foreach (var (key, label) in tabs)
     {
+        var on = tab == key;
+        <a href="/settings?tab=@key" class="px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px @(on ? "border-orange-500 text-orange-600" : "border-transparent text-stone-500 hover:text-stone-800")">@label</a>
+    }
+</div>
+
+@* ─────────────────────────── ACCOUNT ─────────────────────────── *@
+@if (tab == "account")
+{
+    <div class="grid sm:grid-cols-3 gap-3 mb-6">
+        <a href="/profile" class="rounded-xl border border-stone-200 bg-white p-4 hover:border-orange-300 transition">
+            <div class="font-semibold text-sm">Personal</div><div class="text-xs text-stone-500 mt-1">Your name, email, password & 2FA</div></a>
+        <a href="/team" class="rounded-xl border border-stone-200 bg-white p-4 hover:border-orange-300 transition">
+            <div class="font-semibold text-sm">Users</div><div class="text-xs text-stone-500 mt-1">Invite teammates & set roles</div></a>
+        <a href="/billing/history" class="rounded-xl border border-stone-200 bg-white p-4 hover:border-orange-300 transition">
+            <div class="font-semibold text-sm">Billing & credits</div><div class="text-xs text-stone-500 mt-1">Plan, usage & payment history</div></a>
+    </div>
+
+    @if (missingAddress)
+    {
+        <div class="mb-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-5 py-4 text-sm flex items-start gap-3">
+            <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+            <div><b>Add a postal address to stay compliant.</b> Anti-spam law (CAN-SPAM / CASL) requires a real mailing address in every marketing email.</div>
+        </div>
+    }
+
+    <!-- Organization / sender identity -->
+    <div class="rounded-xl bg-white border border-stone-100 p-6">
+        <h2 class="font-bold">Organization</h2>
+        <p class="text-sm text-stone-500 mt-1">This appears in the footer of every marketing email, next to the unsubscribe link.</p>
+        <form method="post" action="/settings/saveidentity" class="mt-5 space-y-4 max-w-xl">
+            @Html.AntiForgeryToken()
+            <div>
+                <label class="text-xs font-semibold text-stone-500">Organization name</label>
+                <input name="orgName" value="@(t?.OrgName)" placeholder="@(t?.Name)" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+                <label class="text-xs font-semibold text-stone-500">Postal address <span class="text-rose-500">*</span></label>
+                <textarea name="postalAddress" rows="2" placeholder="123 Market St, Lagos, Nigeria" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm">@(t?.PostalAddress)</textarea>
+            </div>
+            <button class="grad text-white font-semibold px-5 py-2 rounded-lg">Save identity</button>
+        </form>
+    </div>
+
+    <!-- Currency & time zone -->
+    <div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
+        <h2 class="font-bold">Currency & Time Zone</h2>
+        <p class="text-sm text-stone-500 mt-1">How revenue is formatted in reports, and the time zone used for daily report boundaries and displayed times.</p>
+        <form method="post" action="/settings/savelocale" class="mt-5 grid sm:grid-cols-2 gap-3 max-w-xl">
+            @Html.AntiForgeryToken()
+            <div><label class="text-xs font-semibold text-stone-500">Reporting currency</label>
+                <select name="currency" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white">
+                    @foreach (var c in currencies) { <option value="@c" selected="@(t?.DisplayCurrency == c)">@c</option> }
+                </select></div>
+            <div><label class="text-xs font-semibold text-stone-500">Time zone</label>
+                <select name="timeZoneId" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white">
+                    @foreach (var z in zones) { <option value="@z" selected="@(t?.TimeZoneId == z)">@z</option> }
+                </select></div>
+            <div class="sm:col-span-2"><button class="grad text-white font-semibold px-5 py-2 rounded-lg">Save</button></div>
+        </form>
+    </div>
+
+    <!-- AI assistant -->
+    <div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+            <div><h2 class="font-bold">AI assistant</h2>
+                <p class="text-sm text-stone-500 mt-1">Connect your own Anthropic or OpenAI key to generate subject lines.</p></div>
+            @if (t?.AiEnabled == true) { <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Connected · @t.AiProvider</span> }
+            else { <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-100 text-stone-500">Not connected</span> }
+        </div>
+        <form method="post" action="/settings/saveai" class="mt-5 space-y-3 max-w-xl">
+            @Html.AntiForgeryToken()
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="text-xs font-semibold text-stone-500">Provider</label>
+                    <select name="provider" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white">
+                        <option value="" selected="@(string.IsNullOrEmpty(t?.AiProvider))">None (disconnect)</option>
+                        <option value="anthropic" selected="@(t?.AiProvider == "anthropic")">Anthropic (Claude)</option>
+                        <option value="openai" selected="@(t?.AiProvider == "openai")">OpenAI</option>
+                    </select></div>
+                <div><label class="text-xs font-semibold text-stone-500">Model <span class="text-stone-400">(optional)</span></label>
+                    <input name="model" value="@(t?.AiModel)" placeholder="default per provider" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
+            </div>
+            <div><label class="text-xs font-semibold text-stone-500">API key</label>
+                <input name="key" type="password" autocomplete="off" placeholder="@(t?.AiEnabled == true ? "•••••••• (saved — enter to replace)" : "sk-ant-… or sk-…")" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm font-mono" /></div>
+            <button class="grad text-white font-semibold px-5 py-2 rounded-lg">Save AI settings</button>
+        </form>
+    </div>
+
+    <!-- Tracking domain -->
+    <div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="font-bold">Tracking domain</h2>
+            @if (t != null && t.TrackingReady) { <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Verified</span> }
+            else if (t != null && !string.IsNullOrWhiteSpace(t.TrackingDomain)) { <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Pending</span> }
+        </div>
+        <p class="mt-1 text-sm text-stone-500">Send open &amp; click links from your own subdomain — better deliverability and branding.</p>
         <form method="post" action="/settings/savetrackingdomain" class="mt-3 flex flex-wrap items-end gap-2">
             @Html.AntiForgeryToken()
-            <div class="flex-1 min-w-[240px]">
-                <label class="text-xs font-semibold text-stone-500">Tracking subdomain</label>
-                <input name="domain" value="@t?.TrackingDomain" placeholder="click.yourbrand.com" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
-            </div>
+            <div class="flex-1 min-w-[240px]"><label class="text-xs font-semibold text-stone-500">Tracking subdomain</label>
+                <input name="domain" value="@t?.TrackingDomain" placeholder="click.yourbrand.com" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
             <button class="text-sm font-semibold px-4 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">Save</button>
         </form>
         @if (t != null && !string.IsNullOrWhiteSpace(t.TrackingDomain))
@@ -108,87 +147,319 @@
                 <form method="post" action="/settings/verifytrackingdomain" class="mt-2">@Html.AntiForgeryToken()<button class="grad text-white text-xs font-semibold px-3 py-1.5 rounded-lg">@(t.TrackingReady ? "Re-verify" : "Verify")</button></form>
             </div>
         }
-    }
-    else { <p class="mt-2 text-sm text-stone-400">Only owners &amp; admins can change this.</p> }
-</div>
+    </div>
 
-<!-- UTM link tracking -->
-<div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
-    <h2 class="font-bold">Link tracking (UTM)</h2>
-    <p class="mt-1 text-sm text-stone-500">Automatically add UTM tags to every link in your campaigns and automations, so your own analytics (Google Analytics, your store) can attribute visits and sales to the right campaign.</p>
-    @if (canEdit)
-    {
+    <!-- UTM -->
+    <div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
+        <h2 class="font-bold">Link tracking (UTM)</h2>
+        <p class="mt-1 text-sm text-stone-500">Automatically add UTM tags to every link in your campaigns and automations, so your own analytics can attribute visits and sales.</p>
         <form method="post" action="/settings/saveutm" class="mt-3 space-y-3">
             @Html.AntiForgeryToken()
             <label class="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="utmTracking" value="true" @(t?.UtmTracking == true ? "checked" : "") class="rounded"> Add UTM tags to campaign &amp; automation links</label>
-            <div class="max-w-xs">
-                <label class="text-xs font-semibold text-stone-500">utm_source</label>
-                <input name="utmSource" value="@t?.UtmSource" placeholder="postlys" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
-                <p class="text-[11px] text-stone-400 mt-1">Default <code>postlys</code> if blank. Links get <code>?utm_source=&lt;this&gt;&amp;utm_medium=email&amp;utm_campaign=&lt;campaign name&gt;</code>.</p>
-            </div>
+            <div class="max-w-xs"><label class="text-xs font-semibold text-stone-500">utm_source</label>
+                <input name="utmSource" value="@t?.UtmSource" placeholder="postlys" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
             <button class="text-sm font-semibold px-4 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">Save</button>
         </form>
-    }
-    else { <p class="mt-2 text-sm text-stone-400">Only owners &amp; admins can change this.</p> }
-</div>
+    </div>
 
-<!-- Suppression list -->
-<div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
-    <div class="flex items-center justify-between flex-wrap gap-3">
+    <!-- Suppression list -->
+    <div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
+        <h2 class="font-bold">Suppression list</h2>
+        <p class="text-sm text-stone-500 mt-1">Addresses that are never emailed — unsubscribed, complained, or bounced. @supCount total.</p>
+        <form method="post" action="/settings/suppress" class="mt-4 flex flex-col sm:flex-row gap-2 items-stretch sm:items-end max-w-xl">
+            @Html.AntiForgeryToken()
+            <div class="flex-1"><label class="text-xs font-semibold text-stone-500">Manually suppress an address</label>
+                <input name="email" type="email" required placeholder="someone@example.com" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
+            <button class="border border-stone-200 hover:bg-stone-50 font-semibold px-5 py-2 rounded-lg text-sm">Suppress</button>
+        </form>
+        <div class="mt-5 overflow-hidden rounded-lg border border-stone-100">
+            @if (!sup.Any()) { <div class="px-4 py-8 text-center text-sm text-stone-400">No suppressed addresses yet.</div> }
+            else
+            {
+                <table class="w-full text-sm">
+                    <thead class="bg-stone-50 text-stone-500 text-xs"><tr>
+                        <th class="text-left font-semibold px-4 py-2.5">Email</th><th class="text-left font-semibold px-4 py-2.5">Reason</th>
+                        <th class="text-left font-semibold px-4 py-2.5">Date</th><th class="px-4 py-2.5"></th></tr></thead>
+                    <tbody>
+                    @foreach (var s in sup)
+                    {
+                        bool hard = s.Reason is "complaint" or "bounce";
+                        <tr class="border-t border-stone-50">
+                            <td class="px-4 py-2.5 font-medium text-stone-700">@s.Email</td>
+                            <td class="px-4 py-2.5"><span class="text-xs font-semibold px-2 py-0.5 rounded-full @ReasonBadge(s.Reason)">@s.Reason</span></td>
+                            <td class="px-4 py-2.5 text-stone-400 text-xs">@s.CreatedAt.ToString("d MMM yyyy")</td>
+                            <td class="px-4 py-2.5 text-right">
+                                @if (hard) { <span class="text-xs text-stone-300" title="Bounces and complaints can't be re-enabled by hand.">Locked</span> }
+                                else
+                                {
+                                    <form method="post" action="/settings/unsuppress" class="inline" onsubmit="return confirm('Allow @s.Email to receive email again?')">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="email" value="@s.Email" />
+                                        <button class="text-xs text-orange-600 hover:text-orange-800 font-semibold">Re-enable</button></form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+}
+
+@* ─────────────────────────── BRANDING ─────────────────────────── *@
+@if (tab == "branding")
+{
+    var primary = string.IsNullOrWhiteSpace(t?.BrandPrimary) ? "#ea580c" : t!.BrandPrimary;
+    var secondary = string.IsNullOrWhiteSpace(t?.BrandSecondary) ? "#1c1917" : t!.BrandSecondary;
+    var emailBg = string.IsNullOrWhiteSpace(t?.BrandEmailBg) ? "#f5f5f4" : t!.BrandEmailBg;
+    var hasLogo = !string.IsNullOrWhiteSpace(t?.BrandLogoUrl);
+    <div class="grid lg:grid-cols-2 gap-6">
         <div>
-            <h2 class="font-bold">Suppression list</h2>
-            <p class="text-sm text-stone-500 mt-1">Addresses that are never emailed — people who unsubscribed, complained, or bounced. @supCount total.</p>
-        </div>
-    </div>
+            <div class="rounded-xl bg-white border border-stone-100 p-6">
+                <h2 class="font-bold">Logo</h2>
+                <p class="text-sm text-stone-500 mt-1">Shown at the top of every branded email. PNG / JPG, under 2 MB.</p>
+                <div class="mt-4 flex items-center gap-4">
+                    <div class="w-28 h-20 rounded-lg border border-dashed border-stone-300 flex items-center justify-center bg-stone-50 overflow-hidden">
+                        @if (hasLogo) { <img src="@t!.BrandLogoUrl" alt="logo" class="max-h-16 max-w-24 object-contain" /> }
+                        else { <span class="text-xs text-stone-400">No logo</span> }
+                    </div>
+                    <div class="space-y-2">
+                        <form method="post" action="/settings/uploadlogo" enctype="multipart/form-data" class="flex items-center gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="file" name="file" accept="image/*" required class="text-xs" />
+                            <button class="text-sm font-semibold px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50">Upload</button>
+                        </form>
+                        @if (t?.BrandLogoBytes != null)
+                        {
+                            <form method="post" action="/settings/removelogo">@Html.AntiForgeryToken()<button class="text-xs text-rose-600 font-semibold hover:underline">Remove logo</button></form>
+                        }
+                    </div>
+                </div>
+            </div>
 
-    <form method="post" action="/settings/suppress" class="mt-4 flex flex-col sm:flex-row gap-2 items-stretch sm:items-end max-w-xl">
-        @Html.AntiForgeryToken()
-        <div class="flex-1">
-            <label class="text-xs font-semibold text-stone-500">Manually suppress an address</label>
-            <input name="email" type="email" required placeholder="someone@example.com" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <button class="border border-stone-200 hover:bg-stone-50 font-semibold px-5 py-2 rounded-lg text-sm">Suppress</button>
-    </form>
-
-    <div class="mt-5 overflow-hidden rounded-lg border border-stone-100">
-        @if (!sup.Any())
-        {
-            <div class="px-4 py-8 text-center text-sm text-stone-400">No suppressed addresses yet.</div>
-        }
-        else
-        {
-            <table class="w-full text-sm">
-                <thead class="bg-stone-50 text-stone-500 text-xs"><tr>
-                    <th class="text-left font-semibold px-4 py-2.5">Email</th>
-                    <th class="text-left font-semibold px-4 py-2.5">Reason</th>
-                    <th class="text-left font-semibold px-4 py-2.5">Date</th>
-                    <th class="px-4 py-2.5"></th>
-                </tr></thead>
-                <tbody>
-                @foreach (var s in sup)
+            <form method="post" action="/settings/savebranding" class="mt-6 rounded-xl bg-white border border-stone-100 p-6 space-y-5">
+                @Html.AntiForgeryToken()
+                @if (t?.BrandLogoBytes == null)
                 {
-                    bool hard = s.Reason is "complaint" or "bounce";
-                    <tr class="border-t border-stone-50">
-                        <td class="px-4 py-2.5 font-medium text-stone-700">@s.Email</td>
-                        <td class="px-4 py-2.5"><span class="text-xs font-semibold px-2 py-0.5 rounded-full @ReasonBadge(s.Reason)">@s.Reason</span></td>
-                        <td class="px-4 py-2.5 text-stone-400 text-xs">@s.CreatedAt.ToString("d MMM yyyy")</td>
-                        <td class="px-4 py-2.5 text-right">
-                            @if (hard)
-                            {
-                                <span class="text-xs text-stone-300" title="Bounces and complaints can't be re-enabled by hand.">Locked</span>
-                            }
-                            else
-                            {
-                                <form method="post" action="/settings/unsuppress" class="inline" onsubmit="return confirm('Allow @s.Email to receive email again?')">
-                                    @Html.AntiForgeryToken()<input type="hidden" name="email" value="@s.Email" />
-                                    <button class="text-xs text-orange-600 hover:text-orange-800 font-semibold">Re-enable</button>
-                                </form>
-                            }
-                        </td>
-                    </tr>
+                    <div><label class="text-xs font-semibold text-stone-500">Logo URL <span class="text-stone-400">(or upload above)</span></label>
+                        <input name="logoUrl" value="@t?.BrandLogoUrl" placeholder="https://yourbrand.com/logo.png" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
                 }
-                </tbody>
-            </table>
-        }
+                <div>
+                    <div class="text-xs font-semibold text-stone-500 mb-2">Colors</div>
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="text-xs text-stone-500">Primary
+                            <input type="color" name="primary" value="@primary" class="mt-1 w-full h-10 rounded-lg border border-stone-200 cursor-pointer" oninput="plPrev()" /></label>
+                        <label class="text-xs text-stone-500">Secondary
+                            <input type="color" name="secondary" value="@secondary" class="mt-1 w-full h-10 rounded-lg border border-stone-200 cursor-pointer" oninput="plPrev()" /></label>
+                        <label class="text-xs text-stone-500">Email background
+                            <input type="color" name="emailBg" value="@emailBg" class="mt-1 w-full h-10 rounded-lg border border-stone-200 cursor-pointer" oninput="plPrev()" /></label>
+                    </div>
+                </div>
+                <div>
+                    <div class="text-xs font-semibold text-stone-500 mb-2">Fonts</div>
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <label class="text-xs text-stone-500">Headings
+                            <select name="headingFont" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white" onchange="plPrev()" id="pl-head">
+                                @foreach (var f in new[]{"Helvetica, Arial, sans-serif","Georgia, serif","'Times New Roman', serif","'Trebuchet MS', sans-serif","Verdana, sans-serif","'Courier New', monospace"})
+                                { <option value="@f" selected="@(t?.BrandHeadingFont == f)">@f.Split(',')[0].Trim('\'')</option> }
+                            </select></label>
+                        <label class="text-xs text-stone-500">Paragraph &amp; footnotes
+                            <select name="bodyFont" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white" onchange="plPrev()" id="pl-body">
+                                @foreach (var f in new[]{"Helvetica, Arial, sans-serif","Georgia, serif","'Times New Roman', serif","'Trebuchet MS', sans-serif","Verdana, sans-serif","'Courier New', monospace"})
+                                { <option value="@f" selected="@(t?.BrandBodyFont == f)">@f.Split(',')[0].Trim('\'')</option> }
+                            </select></label>
+                    </div>
+                </div>
+                <div>
+                    <div class="text-xs font-semibold text-stone-500 mb-2">Social links</div>
+                    <div id="pl-socials" class="space-y-2">
+                        @foreach (var s in socials)
+                        {
+                            <div class="flex gap-2 pl-social">
+                                <select name="socialNetwork" class="border border-stone-200 rounded-lg px-2 py-2 text-sm bg-white">
+                                    @foreach (var n in new[]{"facebook","instagram","twitter","tiktok","youtube","linkedin","whatsapp","website"})
+                                    { <option value="@n" selected="@(s.Network == n)">@n</option> }
+                                </select>
+                                <input name="socialUrl" value="@s.Url" placeholder="https://…" class="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+                                <button type="button" onclick="this.closest('.pl-social').remove()" class="text-stone-400 hover:text-rose-600 px-2">✕</button>
+                            </div>
+                        }
+                    </div>
+                    <button type="button" onclick="plAddSocial()" class="mt-2 text-xs font-semibold text-orange-600 hover:underline">+ Add social link</button>
+                </div>
+                <button class="grad text-white font-semibold px-5 py-2 rounded-lg">Save branding</button>
+            </form>
+        </div>
+
+        <!-- Live preview -->
+        <div class="rounded-xl bg-white border border-stone-100 p-6">
+            <div class="text-xs font-semibold text-stone-500 mb-3">Live preview</div>
+            <div id="pl-canvas" style="background:@emailBg;padding:20px;border-radius:10px;">
+                <div style="max-width:100%;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden;">
+                    <div id="pl-headbar" style="background:@secondary;text-align:center;padding:16px;">
+                        @if (hasLogo) { <img src="@t!.BrandLogoUrl" style="max-height:36px;max-width:160px;" /> }
+                        else { <span style="color:#fff;font-size:12px;opacity:.8">Your logo</span> }
+                    </div>
+                    <div style="padding:22px;">
+                        <h3 id="pl-h" style="margin:0 0 10px;font-family:@t?.BrandHeadingFont;font-size:20px;">This is your heading</h3>
+                        <p id="pl-p" style="margin:0 0 14px;font-family:@t?.BrandBodyFont;font-size:14px;line-height:1.6;color:#44403c;">Your paragraph text looks like this. Make sure the fonts read well across headlines and body copy.</p>
+                        <a id="pl-link" href="#" style="font-family:@t?.BrandBodyFont;font-size:14px;color:@primary;">This is your link style</a>
+                        <div style="margin-top:16px;"><span id="pl-btn" style="display:inline-block;background:@primary;color:#fff;padding:9px 18px;border-radius:8px;font-size:14px;font-weight:600;">Shop now</span></div>
+                    </div>
+                    <div id="pl-foot" style="background:@secondary;color:#fff;text-align:center;padding:14px;font-size:12px;">
+                        You received this because you subscribed to @(t?.OrgName ?? t?.Name).<br/>Unsubscribe · Manage preferences
+                    </div>
+                </div>
+            </div>
+            <p class="text-xs text-stone-400 mt-3">This is roughly how your branded emails will look. The compliance footer (address + unsubscribe) is added automatically.</p>
+        </div>
     </div>
-</div>
+    <script>
+        function plPrev(){
+            var g=function(n){var e=document.querySelector('[name="'+n+'"]');return e?e.value:'';};
+            var p=g('primary'),s=g('secondary'),b=g('emailBg'),hf=g('headingFont'),bf=g('bodyFont');
+            document.getElementById('pl-canvas').style.background=b;
+            document.getElementById('pl-headbar').style.background=s;
+            document.getElementById('pl-foot').style.background=s;
+            document.getElementById('pl-link').style.color=p;
+            document.getElementById('pl-btn').style.background=p;
+            document.getElementById('pl-h').style.fontFamily=hf;
+            document.getElementById('pl-p').style.fontFamily=bf;
+            document.getElementById('pl-link').style.fontFamily=bf;
+        }
+        function plAddSocial(){
+            var nets=["facebook","instagram","twitter","tiktok","youtube","linkedin","whatsapp","website"];
+            var row=document.createElement('div'); row.className='flex gap-2 pl-social';
+            var opts=nets.map(n=>'<option value="'+n+'">'+n+'</option>').join('');
+            row.innerHTML='<select name="socialNetwork" class="border border-stone-200 rounded-lg px-2 py-2 text-sm bg-white">'+opts+'</select>'+
+                '<input name="socialUrl" placeholder="https://…" class="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-sm" />'+
+                '<button type="button" class="text-stone-400 hover:text-rose-600 px-2">✕</button>';
+            row.querySelector('button').onclick=function(){row.remove();};
+            document.getElementById('pl-socials').appendChild(row);
+        }
+    </script>
+}
+
+@* ─────────────────────────── EMAIL ─────────────────────────── *@
+@if (tab == "email")
+{
+    <!-- Sending domains -->
+    <div class="rounded-xl bg-white border border-stone-100 p-6">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+            <div><h2 class="font-bold">Mail domains</h2>
+                <p class="text-sm text-stone-500 mt-1">Verify a domain (SPF + DKIM + DMARC) so you can send from your own address and land in the inbox.</p></div>
+            <a href="/domains" class="text-sm font-semibold px-4 py-2 rounded-lg grad text-white">Manage domains</a>
+        </div>
+        <div class="mt-4 overflow-hidden rounded-lg border border-stone-100">
+            @if (domains.Count == 0) { <div class="px-4 py-8 text-center text-sm text-stone-400">No domains yet. <a href="/domains" class="text-orange-600 font-semibold">Add one →</a></div> }
+            else
+            {
+                <table class="w-full text-sm">
+                    <thead class="bg-stone-50 text-stone-500 text-xs"><tr>
+                        <th class="text-left font-semibold px-4 py-2.5">Domain</th><th class="text-left font-semibold px-4 py-2.5">Verification</th><th class="px-4 py-2.5"></th></tr></thead>
+                    <tbody>
+                    @foreach (var d in domains)
+                    {
+                        <tr class="border-t border-stone-50">
+                            <td class="px-4 py-2.5 font-medium text-stone-700">@d.Domain</td>
+                            <td class="px-4 py-2.5">@if (d.FullyVerified) { <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Verified</span> } else { <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Pending</span> }</td>
+                            <td class="px-4 py-2.5 text-right"><a href="/domains/detail/@d.Id" class="text-xs text-orange-600 font-semibold hover:underline">View DNS</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+
+    <!-- Blocked domains -->
+    <div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
+        <h2 class="font-bold">Blocked domains</h2>
+        <p class="text-sm text-stone-500 mt-1">Recipient domains you never want to email (competitors, test inboxes, role addresses). One per line or comma-separated.</p>
+        <form method="post" action="/settings/saveblockeddomains" class="mt-4 max-w-xl space-y-3">
+            @Html.AntiForgeryToken()
+            <textarea name="domains" rows="4" placeholder="example.com&#10;test.local" class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm font-mono">@(t?.BlockedDomainsCsv?.Replace(",", "\n"))</textarea>
+            <button class="grad text-white font-semibold px-5 py-2 rounded-lg">Save blocked domains</button>
+        </form>
+    </div>
+
+    <!-- Email Health Protection -->
+    <div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+            <div><h2 class="font-bold">Email Health Protection</h2>
+                <p class="text-sm text-stone-500 mt-1">Automatically stop sending to addresses that hard-bounce or mark you as spam. Protects your sender reputation. Strongly recommended.</p></div>
+            @if (t?.BounceProtection == true) { <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">On</span> } else { <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-100 text-stone-500">Off</span> }
+        </div>
+        <form method="post" action="/settings/saveemailhealth" class="mt-4 space-y-3">
+            @Html.AntiForgeryToken()
+            <label class="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="bounceProtection" value="true" @(t?.BounceProtection == true ? "checked" : "") class="rounded"> Auto-suppress hard bounces &amp; spam complaints</label>
+            <button class="text-sm font-semibold px-4 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">Save</button>
+        </form>
+    </div>
+}
+
+@* ─────────────────────────── ATTRIBUTION ─────────────────────────── *@
+@if (tab == "attribution")
+{
+    <div class="rounded-xl bg-white border border-stone-100 p-6 max-w-2xl">
+        <h2 class="font-bold">Conversion Attribution Settings</h2>
+        <p class="text-sm text-stone-500 mt-1">Customize how sales reported through the API are credited to your campaigns and automations.</p>
+        <form method="post" action="/settings/saveattribution" class="mt-6 space-y-7">
+            @Html.AntiForgeryToken()
+            <div>
+                <div class="font-semibold text-sm">Attribution window</div>
+                <p class="text-xs text-stone-500 mt-0.5">The period before a sale during which an email engagement can be credited.</p>
+                <div class="mt-2 flex items-center gap-2">
+                    <input type="number" name="windowDays" min="1" max="90" value="@(t?.AttributionWindowDays ?? 7)" class="w-24 border border-stone-200 rounded-lg px-3 py-2 text-sm" />
+                    <span class="text-sm text-stone-500">days</span>
+                </div>
+            </div>
+            <div>
+                <div class="font-semibold text-sm">Attribution touchpoints</div>
+                <p class="text-xs text-stone-500 mt-0.5">Which engagements count. A click always beats an open when both happen.</p>
+                <div class="mt-2 space-y-2">
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="attributeOnOpen" value="true" @(t?.AttributeOnOpen == true ? "checked" : "") class="rounded"> Opened email</label>
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="attributeOnClick" value="true" @(t?.AttributeOnClick != false ? "checked" : "") class="rounded"> Clicked email</label>
+                </div>
+            </div>
+            <div>
+                <div class="font-semibold text-sm">Attribution priority</div>
+                <p class="text-xs text-stone-500 mt-0.5">Which message to credit when several match in the window.</p>
+                <div class="mt-2 space-y-2">
+                    <label class="flex items-start gap-2 text-sm"><input type="radio" name="priority" value="first" @(t?.AttributeLastTouch == false ? "checked" : "") class="mt-1">
+                        <span><b>First message</b><br/><span class="text-xs text-stone-500">Credit the first engaged message in the window</span></span></label>
+                    <label class="flex items-start gap-2 text-sm"><input type="radio" name="priority" value="last" @(t?.AttributeLastTouch != false ? "checked" : "") class="mt-1">
+                        <span><b>Last message</b><br/><span class="text-xs text-stone-500">Credit the last engaged message in the window</span></span></label>
+                </div>
+            </div>
+            <div>
+                <div class="font-semibold text-sm">Message type priority</div>
+                <div class="mt-2"><label class="flex items-start gap-2 text-sm"><input type="checkbox" name="prioritizeAutomation" value="true" @(t?.AttributePrioritizeAutomation == true ? "checked" : "") class="mt-1 rounded">
+                    <span><b>Prioritize automation</b><br/><span class="text-xs text-stone-500">When both a campaign and an automation match, credit the automation</span></span></label></div>
+            </div>
+            <button class="grad text-white font-semibold px-5 py-2 rounded-lg">Save changes</button>
+        </form>
+    </div>
+}
+
+@* ─────────────────────────── WHATSAPP ─────────────────────────── *@
+@if (tab == "whatsapp")
+{
+    <div class="rounded-xl bg-white border border-stone-100 p-8 max-w-2xl">
+        <h2 class="text-2xl font-extrabold">Connect with your customers on WhatsApp</h2>
+        <p class="text-sm text-stone-600 mt-3">Adding WhatsApp unlocks higher engagement across your flows and campaigns — business messages on WhatsApp see open rates as high as 98%.</p>
+        @if (t?.WhatsAppRequested == true)
+        {
+            <div class="mt-5 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 px-4 py-3 text-sm">
+                ✓ Your WhatsApp request is in@(string.IsNullOrWhiteSpace(t?.WhatsAppNumber) ? "" : $" for {t!.WhatsAppNumber}"). We'll reach out to finish setup.
+            </div>
+        }
+        <form method="post" action="/settings/requestwhatsapp" class="mt-5 flex flex-wrap items-end gap-2">
+            @Html.AntiForgeryToken()
+            <div class="flex-1 min-w-[220px]"><label class="text-xs font-semibold text-stone-500">Your WhatsApp Business number</label>
+                <input name="number" value="@t?.WhatsAppNumber" placeholder="+234 801 234 5678" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
+            <button class="grad text-white font-semibold px-5 py-2.5 rounded-lg">@(t?.WhatsAppRequested == true ? "Update request" : "Begin WhatsApp setup")</button>
+        </form>
+        <p class="text-xs text-stone-400 mt-3">WhatsApp sending is a managed add-on. Submitting this lets us provision your account — you're not charged yet.</p>
+    </div>
+}

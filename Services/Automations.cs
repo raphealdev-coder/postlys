@@ -216,7 +216,7 @@ public class AutomationRunner : BackgroundService
         var tnt = await db.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == a.TenantId, ct);
         var trackBase = tnt != null && tnt.TrackingReady ? $"https://{tnt.TrackingDomain}" : null;
         var utm = Utm.Build(tnt, a.Name);
-        var (token, tracked) = tracker.Prepare(Personalization.Apply(html, contact), trackBase, utm);
+        var (token, tracked) = tracker.Prepare(Branding.Wrap(Personalization.Apply(html, contact), tnt), trackBase, utm);
         var body = await footer.AppendAsync(tracked, a.TenantId, token, ct);   // compliance footer + unsubscribe link
         var (ok, err) = await email.SendAsync(contact.Email, subject, body, null, null, footer.UnsubHeaders(token), a.TenantId, ct);
         db.SendLogs.Add(new SendLog { TenantId = a.TenantId, CampaignId = 0, AutomationId = a.Id, ToEmail = contact.Email, Ok = ok, Error = err, Token = token });

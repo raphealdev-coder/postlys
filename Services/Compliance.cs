@@ -3,6 +3,27 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MailFlows.Services;
 
+/// <summary>Stateless deliverability helpers shared across the send paths.</summary>
+public static class Compliance
+{
+    /// <summary>Parse the workspace's blocked-domains CSV into a lower-cased set.</summary>
+    public static HashSet<string> ParseBlockedDomains(string? csv) =>
+        string.IsNullOrWhiteSpace(csv)
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : csv.Split(new[] { ',', ';', '\n', '\r', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                 .Select(d => d.ToLowerInvariant().TrimStart('@')).Where(d => d.Length > 0)
+                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>True when an email's domain is in the blocked set (never send to it).</summary>
+    public static bool IsDomainBlocked(string? email, HashSet<string> blockedDomains)
+    {
+        if (blockedDomains.Count == 0 || string.IsNullOrWhiteSpace(email)) return false;
+        var at = email.LastIndexOf('@');
+        if (at < 0 || at == email.Length - 1) return false;
+        return blockedDomains.Contains(email[(at + 1)..].Trim().ToLowerInvariant());
+    }
+}
+
 // ── Compliance footer ────────────────────────────────────────────────────────
 
 /// <summary>Builds the CAN-SPAM / GDPR compliance footer (sender identity, postal address and a one-click
