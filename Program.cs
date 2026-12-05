@@ -249,6 +249,12 @@ using (var scope = app.Services.CreateScope())
         // ADD COLUMN IF NOT EXISTS). Add every NEW Tenant column here whenever one is added to the model,
         // or the next deploy 500s on the first Tenant query. Harmless if the column already exists.
         foreach (var col in new[] {
+            // Columns from earlier sessions that may predate this DB's creation (e.g. Utm* shipped in v5 with no
+            // Postgres patch path, so they're missing on prod). All IF NOT EXISTS → harmless where already present.
+            "\"OrgName\" text NOT NULL DEFAULT ''", "\"PostalAddress\" text NOT NULL DEFAULT ''",
+            "\"AiProvider\" text NOT NULL DEFAULT ''", "\"AiKey\" text NOT NULL DEFAULT ''", "\"AiModel\" text NOT NULL DEFAULT ''",
+            "\"TrackingDomain\" text NOT NULL DEFAULT ''", "\"TrackingDomainVerified\" boolean NOT NULL DEFAULT false",
+            "\"UtmTracking\" boolean NOT NULL DEFAULT true", "\"UtmSource\" text NOT NULL DEFAULT ''",
             "\"BrandLogoUrl\" text NOT NULL DEFAULT ''", "\"BrandLogoBytes\" bytea NULL", "\"BrandLogoType\" text NOT NULL DEFAULT ''",
             "\"BrandPrimary\" text NOT NULL DEFAULT '#ea580c'",
             "\"BrandSecondary\" text NOT NULL DEFAULT '#1c1917'", "\"BrandEmailBg\" text NOT NULL DEFAULT '#f5f5f4'",
