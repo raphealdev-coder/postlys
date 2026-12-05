@@ -162,6 +162,66 @@ curl app.postlys.com/api/v1/contacts \
     </div>
 </section>
 
+<!-- Compare strip -->
+<section class="max-w-6xl mx-auto px-5 pt-4 pb-8">
+    <div class="card p-6 sm:p-8 text-center">
+        <p class="eyebrow grad-text">Switching?</p>
+        <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">Everything you love, without the price shock</h2>
+        <p class="mt-2 text-stone-600 max-w-xl mx-auto text-sm">See how Postlys compares to the tool you're on — and migrate for free.</p>
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+            @foreach (var c in MailFlows.Models.Marketing.CompareList)
+            {
+                <a href="/compare/@c.Slug" class="text-sm font-semibold px-4 py-2 rounded-full border border-stone-200 hover:border-orange-300 hover:text-orange-700 transition">vs @c.Name</a>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Pricing teaser -->
+<section class="max-w-6xl mx-auto px-5 py-16">
+    <div class="text-center max-w-xl mx-auto"><p class="eyebrow grad-text">Simple pricing</p><h2 class="mt-3 text-4xl font-extrabold tracking-tight">Start free. Scale when you're ready.</h2></div>
+    <div class="mt-10 grid md:grid-cols-3 gap-5">
+        @foreach (var p in new[]{("Free","0","2,000 sends/mo","Everything to launch — editor, forms, automations, API.",false),("Starter","19","25,000 sends/mo","For growing stores — more volume and a teammate seat.",true),("Growth","49","100,000 sends/mo","Scale campaigns and automations across your team.",false)})
+        {
+            <div class="card p-7 @(p.Item5 ? "ring-2 ring-orange-300" : "")">
+                @if (p.Item5) { <span class="text-[11px] font-bold uppercase tracking-wider grad text-white px-2 py-0.5 rounded-full">Most popular</span> }
+                <h3 class="mt-3 font-bold text-lg">@p.Item1</h3>
+                <p class="mt-2"><span class="text-4xl font-extrabold">$@p.Item2</span><span class="text-stone-400 text-sm">/mo</span></p>
+                <p class="mt-1 text-sm font-semibold grad-text">@p.Item3</p>
+                <p class="mt-3 text-sm text-stone-600 leading-relaxed">@p.Item4</p>
+                <a href="/account/register" class="mt-5 block text-center font-semibold px-5 py-2.5 rounded-full @(p.Item5 ? "btn-dark text-white" : "border border-stone-300 hover:bg-stone-50")">Get started</a>
+            </div>
+        }
+    </div>
+    <div class="mt-6 text-center"><a href="/pricing" class="font-semibold grad-text">See full pricing →</a></div>
+</section>
+
+<!-- FAQ (SEO rich result) -->
+@{
+    var faqs = new (string Q, string A)[]{
+        ("Is there really a free plan?","Yes — 2,000 sends a month, forever, with no credit card. You get the editor, forms, segments, automations and the API on the free plan."),
+        ("Can I send transactional and marketing email together?","Yes. Postlys handles marketing campaigns, lifecycle automations and transactional email (receipts, confirmations) from one platform and one API key."),
+        ("How do I connect my store or site?","One line: POST a contact or a transactional send to the Postlys API with your key. We have ready guides for WordPress, WooCommerce, Shopify and custom stacks."),
+        ("Will my emails land in the inbox?","Postlys is built on Amazon SES with per-domain DKIM, one-click unsubscribe and automatic suppression of bounces and complaints to protect your sender reputation."),
+        ("Can I migrate from my current tool?","Yes — import your contacts by CSV, rebuild your key flows from templates, and we'll help you move for free. See our migration pages."),
+    };
+}
+<section class="max-w-3xl mx-auto px-5 pb-8">
+    <h2 class="text-3xl font-extrabold tracking-tight text-center">Frequently asked</h2>
+    <div class="mt-8 space-y-3">
+        @foreach (var q in faqs)
+        {
+            <details class="card p-5 group">
+                <summary class="list-none cursor-pointer flex items-center justify-between font-semibold">@q.Q<span class="text-stone-400 group-open:rotate-45 transition text-xl leading-none">+</span></summary>
+                <p class="mt-3 text-stone-600 text-sm leading-relaxed">@q.A</p>
+            </details>
+        }
+    </div>
+</section>
+<script type="application/ld+json">
+{"@@context":"https://schema.org","@@type":"FAQPage","mainEntity":[@Html.Raw(string.Join(",", faqs.Select(q => $"{{\"@type\":\"Question\",\"name\":{System.Text.Json.JsonSerializer.Serialize(q.Q)},\"acceptedAnswer\":{{\"@type\":\"Answer\",\"text\":{System.Text.Json.JsonSerializer.Serialize(q.A)}}}}}")))]}
+</script>
+
 <!-- Testimonials -->
 <section class="max-w-6xl mx-auto px-5 py-20">
     <div class="text-center max-w-xl mx-auto"><p class="eyebrow grad-text">Loved by senders</p><h2 class="mt-3 text-3xl font-extrabold tracking-tight">Teams switch and never look back</h2></div>

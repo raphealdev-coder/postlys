@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a130c"/><stop offset="1" stop-color="#3d140a"/>
+    </linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fb923c"/><stop offset="0.6" stop-color="#ea580c"/><stop offset="1" stop-color="#c2410c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <g transform="translate(90,250)">
+    <rect width="86" height="86" rx="22" fill="url(#g)"/>
+    <text x="43" y="62" font-size="52" text-anchor="middle" fill="#fff" font-family="Georgia, serif">✦</text>
+  </g>
+  <text x="196" y="312" font-size="66" font-weight="700" fill="#faf6f0" font-family="Georgia, 'Times New Roman', serif">Postlys</text>
+  <text x="92" y="420" font-size="54" font-weight="700" fill="#faf6f0" font-family="Georgia, serif">One platform for every email</text>
+  <text x="92" y="482" font-size="30" fill="#e8c9b4" font-family="Arial, sans-serif">Marketing, lifecycle &amp; transactional — connect any site with one API key.</text>
+  <rect x="0" y="606" width="1200" height="24" fill="url(#g)"/>
+</svg>

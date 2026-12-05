@@ -1,0 +1,29 @@
+User-agent: *
+Allow: /
+
+# App & account areas (require login — keep out of the index)
+Disallow: /account/
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /settings
+Disallow: /profile
+Disallow: /billing
+Disallow: /contacts
+Disallow: /segments
+Disallow: /forms
+Disallow: /campaigns
+Disallow: /automations
+Disallow: /inbox
+Disallow: /content
+Disallow: /carts
+Disallow: /revenue
+Disallow: /connect
+Disallow: /domains
+Disallow: /webhooks
+Disallow: /team
+Disallow: /api/
+Disallow: /t/
+Disallow: /u/
+Disallow: /f/
+
+Sitemap: https://postlys.com/sitemap.xml

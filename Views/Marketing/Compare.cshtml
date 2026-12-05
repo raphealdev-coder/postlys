@@ -1,0 +1,25 @@
+@using MailFlows.Models
+
+<section class="max-w-4xl mx-auto px-5 pt-16 pb-8 text-center">
+    <p class="eyebrow grad-text">Compare</p>
+    <h1 class="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.05] text-balance">How Postlys compares</h1>
+    <p class="mt-5 max-w-2xl mx-auto text-lg text-stone-600 leading-relaxed">One platform for marketing, lifecycle and transactional email — with a genuine free tier and a one-line API. See how we stack up against the tools you're weighing.</p>
+</section>
+
+<section class="max-w-5xl mx-auto px-5 py-10">
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        @foreach (var c in Marketing.CompareList)
+        {
+            var logo = Brand.Logo(c.LogoKey);
+            <a href="/compare/@c.Slug" class="card p-6 hover:-translate-y-1 transition block">
+                <div class="flex items-center gap-3">
+                    @if (logo != null) { <img src="@logo" alt="@c.Name" class="w-8 h-8" /> }
+                    else { <span class="w-9 h-9 rounded-lg bg-stone-100 text-stone-600 inline-flex items-center justify-center font-bold">@c.Name[0]</span> }
+                    <div><p class="font-bold">Postlys vs @c.Name</p><p class="text-xs text-stone-500">@c.Category</p></div>
+                </div>
+                <p class="mt-4 text-sm text-stone-600 leading-relaxed">@c.Pitch</p>
+                <p class="mt-4 text-sm font-semibold grad-text">Compare →</p>
+            </a>
+        }
+    </div>
+</section>

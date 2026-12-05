@@ -1,0 +1,61 @@
+@using MailFlows.Models
+@{ var f = (FeaturePage)ViewBag.Feature; }
+
+<section class="relative overflow-hidden">
+    <div class="absolute inset-0 -z-10">
+        <div class="absolute -top-28 left-[12%] w-[460px] h-[460px] rounded-full blur-3xl opacity-20" style="background:radial-gradient(circle,#fdba74,transparent 60%)"></div>
+    </div>
+    <div class="max-w-4xl mx-auto px-5 pt-16 pb-10 text-center">
+        <p class="eyebrow grad-text">@f.Eyebrow</p>
+        <h1 class="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.05] text-balance">
+            @f.Headline
+            @if (f.Badge != null) { <span class="align-middle ml-2 text-xs font-bold uppercase tracking-wider grad text-white px-2 py-1 rounded-full">@f.Badge</span> }
+        </h1>
+        <p class="mt-5 max-w-2xl mx-auto text-lg text-stone-600 leading-relaxed">@f.Sub</p>
+        <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+            <a href="/account/register" class="btn-dark font-semibold px-6 py-3.5 rounded-full text-center">Start for free</a>
+            <a href="/features" class="font-semibold px-6 py-3.5 rounded-full border border-stone-300 hover:bg-white transition text-center">All features</a>
+        </div>
+        <p class="mt-4 text-xs text-stone-400">Free forever · 2,000 sends/mo · no card required</p>
+    </div>
+</section>
+
+<section class="max-w-5xl mx-auto px-5 py-12">
+    <div class="grid md:grid-cols-2 gap-5">
+        @foreach (var p in f.Points)
+        {
+            <div class="card p-6">
+                <div class="w-11 h-11 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(f.Icon)</div>
+                <h3 class="mt-4 font-bold text-lg">@p.Title</h3>
+                <p class="mt-2 text-stone-600 text-sm leading-relaxed">@p.Body</p>
+            </div>
+        }
+    </div>
+</section>
+
+@if (f.Faq.Length > 0)
+{
+    <section class="max-w-3xl mx-auto px-5 py-10">
+        <h2 class="text-3xl font-extrabold tracking-tight text-center">Questions, answered</h2>
+        <div class="mt-8 space-y-3">
+            @foreach (var q in f.Faq)
+            {
+                <details class="card p-5 group">
+                    <summary class="list-none cursor-pointer flex items-center justify-between font-semibold">@q.Q
+                        <span class="text-stone-400 group-open:rotate-45 transition text-xl leading-none">+</span>
+                    </summary>
+                    <p class="mt-3 text-stone-600 text-sm leading-relaxed">@q.A</p>
+                </details>
+            }
+        </div>
+    </section>
+}
+
+@section Scripts {
+<script type="application/ld+json">
+{
+  "@@context":"https://schema.org","@@type":"FAQPage",
+  "mainEntity":[@Html.Raw(string.Join(",", f.Faq.Select(q => $"{{\"@type\":\"Question\",\"name\":{System.Text.Json.JsonSerializer.Serialize(q.Q)},\"acceptedAnswer\":{{\"@type\":\"Answer\",\"text\":{System.Text.Json.JsonSerializer.Serialize(q.A)}}}}}")))]
+}
+</script>
+}

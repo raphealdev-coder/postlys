@@ -1,0 +1,35 @@
+@using MailFlows.Models
+@{ var p = (BlogPost)ViewBag.Post; }
+
+<article class="max-w-2xl mx-auto px-5 pt-16 pb-10">
+    <a href="/blog" class="text-sm font-semibold text-stone-500 hover:text-stone-800">← Blog</a>
+    <p class="mt-6 text-[11px] font-bold uppercase tracking-wider grad-text">@p.Category</p>
+    <h1 class="mt-2 text-4xl font-semibold tracking-tight leading-[1.08] text-balance">@p.Title</h1>
+    <p class="mt-3 text-xs text-stone-400">@DateTime.Parse(p.Date).ToString("d MMMM yyyy") · @p.ReadMins min read</p>
+    <div class="prose-sl mt-8">@Html.Raw(p.BodyHtml)</div>
+    <div class="mt-12 card p-6 text-center">
+        <p class="font-bold text-lg">Put this into practice</p>
+        <p class="mt-1 text-sm text-stone-600">Everything above is built into Postlys — start free in minutes.</p>
+        <a href="/account/register" class="mt-4 inline-block btn-dark font-semibold px-6 py-3 rounded-full">Start for free</a>
+    </div>
+</article>
+
+<style>
+.prose-sl{color:#44403c;line-height:1.75;font-size:16px}
+.prose-sl h2{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:600;margin:1.8rem 0 .6rem;color:#231a15}
+.prose-sl p{margin:0 0 1rem}
+.prose-sl a{color:#ea580c;text-decoration:underline;text-underline-offset:2px}
+.prose-sl code{background:#f5f0e8;padding:.1em .4em;border-radius:5px;font-size:.9em}
+.prose-sl strong{color:#231a15}
+</style>
+
+@section Scripts {
+<script type="application/ld+json">
+{"@@context":"https://schema.org","@@type":"Article",
+"headline":@Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.Title)),
+"description":@Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.Excerpt)),
+"datePublished":"@p.Date","author":{"@@type":"Organization","name":"Postlys"},
+"publisher":{"@@type":"Organization","name":"Postlys"},
+"mainEntityOfPage":"https://postlys.com/blog/@p.Slug"}
+</script>
+}

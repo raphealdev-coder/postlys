@@ -1,0 +1,44 @@
+@using MailFlows.Models
+@{ var c = ViewBag.Competitor as Competitor; var from = c?.Name ?? "any email platform"; var logo = c != null ? Brand.Logo(c.LogoKey) : null; }
+
+<section class="max-w-4xl mx-auto px-5 pt-16 pb-8 text-center">
+    <p class="eyebrow grad-text">Free migration</p>
+    <h1 class="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.05] text-balance">
+        Migrate from @from to <span class="grad-text">Postlys</span>
+    </h1>
+    <p class="mt-5 max-w-2xl mx-auto text-lg text-stone-600 leading-relaxed">
+        Bring your contacts, templates and flows across — and keep your sending reputation intact. It's a calm afternoon, not a scary project. Need a hand? We'll do it with you, at no cost.
+    </p>
+    <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="/account/register" class="btn-dark font-semibold px-6 py-3.5 rounded-full text-center">Start your migration</a>
+        <a href="/support" class="font-semibold px-6 py-3.5 rounded-full border border-stone-300 hover:bg-white transition text-center">Get migration help</a>
+    </div>
+</section>
+
+<section class="max-w-3xl mx-auto px-5 py-10">
+    <ol class="space-y-4">
+        @{
+            var steps = new (string, string)[]{
+                ("Export your contacts", $"Download your contacts from {from} as a CSV, including subscribed/unsubscribed status and any custom fields."),
+                ("Recreate custom fields", "Add the fields that matter for your segments in Postlys before importing, so your data maps cleanly."),
+                ("Import in minutes", "Upload the CSV in Contacts → Import. We de-dupe by email and preserve consent status."),
+                ("Rebuild your key flows", "Start with welcome, abandoned cart and post-purchase — our templates get you most of the way."),
+                ("Authenticate your domain", "Add the SPF/DKIM/DMARC records Postlys generates, so your reputation moves with you."),
+                ("Switch over", "Run both in parallel for a few days, confirm sending and tracking, then turn the old tool off."),
+            };
+            int i = 1;
+        }
+        @foreach (var s in steps)
+        {
+            <li class="card p-5 flex items-start gap-4">
+                <span class="w-8 h-8 rounded-full grad text-white inline-flex items-center justify-center font-bold shrink-0">@i</span>
+                <div><p class="font-bold">@s.Item1</p><p class="mt-1 text-stone-600 text-sm leading-relaxed">@s.Item2</p></div>
+            </li>
+            i++;
+        }
+    </ol>
+    <div class="mt-10 text-center">
+        <a href="/account/register" class="btn-dark font-semibold px-7 py-3.5 rounded-full inline-block">Create your free account</a>
+        @if (c != null) { <p class="mt-3 text-sm text-stone-500">Comparing first? <a href="/compare/@c.Slug" class="grad-text font-semibold">Postlys vs @c.Name →</a></p> }
+    </div>
+</section>

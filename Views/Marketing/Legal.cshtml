@@ -1,0 +1,72 @@
+@{ string doc = ViewBag.Doc; string title = ViewBag.LegalTitle; var updated = "5 December 2026"; }
+
+<article class="max-w-2xl mx-auto px-5 pt-16 pb-16">
+    <h1 class="text-4xl font-semibold tracking-tight">@title</h1>
+    <p class="mt-2 text-sm text-stone-400">Last updated @updated</p>
+    <div class="prose-sl mt-8">
+        <p class="rounded-lg bg-amber-50 border border-amber-100 text-amber-800 text-sm px-4 py-3 not-prose">This is a standard policy template provided for convenience. Please have it reviewed by legal counsel for your jurisdiction before relying on it.</p>
+
+        @if (doc == "privacy")
+        {
+            <p>Postlys ("we", "us") provides an email marketing platform. This policy explains what we collect and how we use it.</p>
+            <h2>Information we collect</h2>
+            <p>Account data you give us (name, email, company, billing details) and the contact data you upload or send through the platform. We also collect usage and device data to operate and secure the service.</p>
+            <h2>How we use it</h2>
+            <p>To provide the service, send the email you ask us to send, process payments, prevent abuse, and improve Postlys. We do not sell your data or your subscribers' data.</p>
+            <h2>Your subscribers' data</h2>
+            <p>You are the controller of the contacts you upload; we process them on your behalf to deliver your campaigns, honor unsubscribes and maintain deliverability. Every marketing email includes a one-click unsubscribe.</p>
+            <h2>Sharing</h2>
+            <p>We share data only with subprocessors needed to run the service (for example our cloud host and email-delivery provider) under appropriate agreements, or where required by law.</p>
+            <h2>Retention & security</h2>
+            <p>We keep data for as long as your account is active or as needed to provide the service, and apply industry-standard security. You can request export or deletion of your data at any time.</p>
+            <h2>Your rights</h2>
+            <p>Depending on where you live you may have rights to access, correct, export or delete your personal data. Contact <a href="mailto:privacy@@postlys.com">privacy@@postlys.com</a>.</p>
+            <h2>Contact</h2>
+            <p>Questions? Email <a href="mailto:privacy@@postlys.com">privacy@@postlys.com</a>.</p>
+        }
+        else if (doc == "terms")
+        {
+            <p>These Terms govern your access to and use of Postlys. By creating an account you agree to them.</p>
+            <h2>Your account</h2>
+            <p>You're responsible for your account, keeping your credentials secure, and the content you send. You must be able to form a binding contract to use Postlys.</p>
+            <h2>Acceptable use</h2>
+            <p>You agree to our <a href="/acceptable-use">Acceptable Use Policy</a>. Sending unsolicited email (spam) is prohibited and may result in suspension.</p>
+            <h2>Plans & billing</h2>
+            <p>Paid plans renew automatically until cancelled. Fees are charged in advance and are non-refundable except where required by law. We may change pricing with notice.</p>
+            <h2>Your content</h2>
+            <p>You retain ownership of your content and contacts. You grant us the limited rights needed to host and deliver them on your behalf.</p>
+            <h2>Availability & changes</h2>
+            <p>We work to keep Postlys available but don't guarantee uninterrupted service. We may update features and these Terms; continued use means acceptance.</p>
+            <h2>Liability</h2>
+            <p>The service is provided "as is". To the extent permitted by law, our liability is limited to the fees you paid in the prior 12 months.</p>
+            <h2>Termination</h2>
+            <p>You may cancel anytime. We may suspend or terminate accounts that violate these Terms or the Acceptable Use Policy.</p>
+            <h2>Contact</h2>
+            <p>Email <a href="mailto:hello@@postlys.com">hello@@postlys.com</a>.</p>
+        }
+        else
+        {
+            <p>This Acceptable Use Policy keeps Postlys deliverable and trusted for everyone. By using Postlys you agree to it.</p>
+            <h2>Permission-based sending only</h2>
+            <p>Only email people who have given you clear consent to contact them. No purchased, rented, scraped or third-party lists.</p>
+            <h2>Honor opt-outs</h2>
+            <p>Every marketing email must let recipients unsubscribe in one click (Postlys adds this automatically), and you must not email anyone who has opted out, hard-bounced or complained.</p>
+            <h2>Accurate identity</h2>
+            <p>Use a truthful From name and a valid physical mailing address. No deceptive subject lines or headers.</p>
+            <h2>Prohibited content</h2>
+            <p>No illegal, hateful, fraudulent, or malicious content; no malware or phishing. Certain high-risk categories may be restricted to protect shared deliverability.</p>
+            <h2>Enforcement</h2>
+            <p>We monitor complaint and bounce rates. Accounts that generate excessive complaints or violate this policy may be throttled or suspended.</p>
+            <h2>Report abuse</h2>
+            <p>See something wrong? Email <a href="mailto:abuse@@postlys.com">abuse@@postlys.com</a>.</p>
+        }
+    </div>
+</article>
+
+<style>
+.prose-sl{color:#44403c;line-height:1.75;font-size:16px}
+.prose-sl h2{font-family:'Fraunces',serif;font-size:1.35rem;font-weight:600;margin:1.8rem 0 .5rem;color:#231a15}
+.prose-sl p{margin:0 0 1rem}
+.prose-sl a{color:#ea580c;text-decoration:underline;text-underline-offset:2px}
+.prose-sl .not-prose{color:inherit}
+</style>

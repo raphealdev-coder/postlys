@@ -1,0 +1,33 @@
+@using MailFlows.Models
+
+<section class="max-w-4xl mx-auto px-5 pt-16 pb-6 text-center">
+    <p class="eyebrow grad-text">Resources</p>
+    <h1 class="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.05] text-balance">Everything to grow with email</h1>
+    <p class="mt-4 max-w-xl mx-auto text-stone-600">Guides, checklists and free tools to help you send better and sell more.</p>
+</section>
+
+<section class="max-w-5xl mx-auto px-5 py-10">
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        @{
+            var items = new (string Icon,string Title,string Desc,string Url)[]{
+                ("file","Blog","No-fluff email marketing advice.","/blog"),
+                ("shield","Deliverability checklist","Land in the inbox, not spam.","/blog/email-deliverability-checklist"),
+                ("book","Guides","Connect your platform step by step.","/guides"),
+                ("terminal","Docs & API","Developer reference for the Postlys API.","/docs"),
+                ("dollar","ROI calculator","Estimate your email program's return.","/tools/roi-calculator"),
+                ("chart","Revenue calculator","How much your list could earn monthly.","/tools/email-revenue-calculator"),
+                ("users","List growth calculator","Project your subscribers a year out.","/tools/list-growth-calculator"),
+                ("mail","Subject line generator","High-open-rate subject ideas in seconds.","/tools/subject-line-generator"),
+                ("plug","What's new","The latest Postlys features.","/changelog"),
+            };
+        }
+        @foreach (var it in items)
+        {
+            <a href="@it.Url" class="card p-6 hover:-translate-y-1 transition block">
+                <div class="w-11 h-11 rounded-xl grad text-white inline-flex items-center justify-center">@Icons.Svg(it.Icon)</div>
+                <h2 class="mt-4 font-bold">@it.Title</h2>
+                <p class="mt-1 text-sm text-stone-600">@it.Desc</p>
+            </a>
+        }
+    </div>
+</section>

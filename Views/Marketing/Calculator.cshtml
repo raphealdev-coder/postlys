@@ -1,0 +1,114 @@
+@{ string tool = ViewBag.Tool ?? "roi"; }
+
+<section class="max-w-3xl mx-auto px-5 pt-16 pb-6 text-center">
+    <p class="eyebrow grad-text">Free tool</p>
+    <h1 class="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.05] text-balance" id="calc-title">Calculator</h1>
+    <p class="mt-4 max-w-xl mx-auto text-stone-600" id="calc-sub"></p>
+</section>
+
+<section class="max-w-3xl mx-auto px-5 pb-16">
+    <div class="card p-6 sm:p-8">
+        <div id="calc-inputs" class="grid sm:grid-cols-2 gap-5"></div>
+        <div class="mt-7 pt-6 border-t border-stone-100 grid sm:grid-cols-3 gap-4" id="calc-outputs"></div>
+    </div>
+    <div class="mt-8 text-center">
+        <p class="text-stone-600">Ready to earn this with your own list?</p>
+        <a href="/account/register" class="mt-3 inline-block btn-dark font-semibold px-7 py-3.5 rounded-full">Start free with Postlys</a>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+(function(){
+    var TOOL = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(tool));
+    var cfg = {
+        roi: {
+            title: "Email ROI Calculator",
+            sub: "Estimate the return on your email program — then see how much more you could make.",
+            fields: [
+                {k:"list", label:"Subscribers", v:5000, step:100},
+                {k:"sends", label:"Campaigns / month", v:4, step:1},
+                {k:"open", label:"Open rate (%)", v:35, step:1},
+                {k:"ctr", label:"Click rate (%)", v:3, step:0.5},
+                {k:"conv", label:"Click→buy conversion (%)", v:8, step:1},
+                {k:"aov", label:"Average order value (₦)", v:15000, step:500},
+                {k:"cost", label:"Monthly email cost (₦)", v:20000, step:1000}
+            ],
+            compute: function(x){
+                var orders = x.list * x.sends * (x.open/100) * (x.ctr/100) * (x.conv/100);
+                var rev = orders * x.aov;
+                var roi = x.cost>0 ? ((rev - x.cost)/x.cost)*100 : 0;
+                return [
+                    {label:"Est. monthly revenue", val: money(rev)},
+                    {label:"Orders / month", val: Math.round(orders).toLocaleString()},
+                    {label:"ROI", val: Math.round(roi).toLocaleString()+"%"}
+                ];
+            }
+        },
+        revenue: {
+            title: "Email Revenue Calculator",
+            sub: "See how much revenue your list could generate every month.",
+            fields: [
+                {k:"list", label:"Subscribers", v:5000, step:100},
+                {k:"sends", label:"Campaigns / month", v:4, step:1},
+                {k:"open", label:"Open rate (%)", v:35, step:1},
+                {k:"ctr", label:"Click rate (%)", v:3, step:0.5},
+                {k:"conv", label:"Click→buy conversion (%)", v:8, step:1},
+                {k:"aov", label:"Average order value (₦)", v:15000, step:500}
+            ],
+            compute: function(x){
+                var orders = x.list * x.sends * (x.open/100) * (x.ctr/100) * (x.conv/100);
+                var rev = orders * x.aov;
+                return [
+                    {label:"Revenue / month", val: money(rev)},
+                    {label:"Revenue / year", val: money(rev*12)},
+                    {label:"Revenue per email sent", val: money((x.list*x.sends)>0 ? rev/(x.list*x.sends) : 0)}
+                ];
+            }
+        },
+        growth: {
+            title: "List Growth Calculator",
+            sub: "Project your subscriber list a year out from your traffic and signup rate.",
+            fields: [
+                {k:"start", label:"Current subscribers", v:2000, step:100},
+                {k:"visitors", label:"Monthly website visitors", v:10000, step:500},
+                {k:"signup", label:"Visitor→signup rate (%)", v:2, step:0.5},
+                {k:"churn", label:"Monthly unsubscribe rate (%)", v:1, step:0.5}
+            ],
+            compute: function(x){
+                var list = x.start;
+                for (var m=0;m<12;m++){ list = list*(1 - x.churn/100) + x.visitors*(x.signup/100); }
+                var net = list - x.start;
+                return [
+                    {label:"Subscribers in 12 months", val: Math.round(list).toLocaleString()},
+                    {label:"Net new", val: Math.round(net).toLocaleString()},
+                    {label:"New / month (avg)", val: Math.round(net/12).toLocaleString()}
+                ];
+            }
+        }
+    };
+    function money(n){ return "₦" + Math.round(n||0).toLocaleString('en-NG'); }
+    var c = cfg[TOOL] || cfg.roi;
+    document.getElementById('calc-title').textContent = c.title;
+    document.getElementById('calc-sub').textContent = c.sub;
+    var inWrap = document.getElementById('calc-inputs'), outWrap = document.getElementById('calc-outputs');
+    c.fields.forEach(function(f){
+        var d = document.createElement('div');
+        d.innerHTML = '<label class="text-xs font-semibold text-stone-500">'+f.label+'</label>'+
+            '<input type="number" step="'+(f.step||1)+'" value="'+f.v+'" data-k="'+f.k+'" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-orange-400" />';
+        inWrap.appendChild(d);
+    });
+    function recalc(){
+        var x = {}; inWrap.querySelectorAll('input').forEach(function(i){ x[i.dataset.k] = parseFloat(i.value)||0; });
+        var res = c.compute(x);
+        outWrap.innerHTML = res.map(function(r,idx){
+            return '<div class="rounded-xl '+(idx===0?'grad text-white':'bg-stone-50 border border-stone-100')+' p-4 text-center">'+
+                '<p class="text-[11px] '+(idx===0?'text-white/80':'text-stone-400')+' font-semibold uppercase tracking-wide">'+r.label+'</p>'+
+                '<p class="mt-1 text-2xl font-extrabold">'+r.val+'</p></div>';
+        }).join('');
+    }
+    inWrap.addEventListener('input', recalc);
+    recalc();
+})();
+</script>
+}
