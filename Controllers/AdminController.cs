@@ -78,14 +78,55 @@ public class AdminController : Controller
     {
         var t = await _db.Tenants.FindAsync(id);
         if (t == null) return NotFound();
+        var now = DateTime.UtcNow;
+        var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
         ViewData["Title"] = t.Name;
         ViewBag.Tenant = t;
+
         ViewBag.Users = await _db.Users.Where(u => u.TenantId == id)
             .Select(u => new { u.Id, u.Email, u.FullName, u.WorkspaceRole, u.EmailConfirmed, u.CreatedAt })
             .ToListAsync();
+        ViewBag.PendingInvites = await _db.TeamInvites.Where(i => i.TenantId == id && !i.Accepted)
+            .Select(i => new { i.Email, i.Role, i.CreatedAt }).ToListAsync();
+
         ViewBag.Contacts = await _db.Contacts.CountAsync(c => c.TenantId == id);
-        ViewBag.Campaigns = await _db.Campaigns.CountAsync(c => c.TenantId == id);
+        ViewBag.Subscribed = await _db.Contacts.CountAsync(c => c.TenantId == id && c.Subscribed);
+        ViewBag.Automations = await _db.Automations.CountAsync(a => a.TenantId == id);
+        ViewBag.Forms = await _db.SignupForms.CountAsync(f => f.TenantId == id);
         ViewBag.Sends = await _db.SendLogs.CountAsync(s => s.TenantId == id && s.Ok);
+
+        // Email usage this calendar month vs plan limit.
+        ViewBag.SentThisMonth = await _db.SendLogs.CountAsync(s => s.TenantId == id && s.Ok && s.SentAt >= monthStart);
+        ViewBag.SendLimit = t.MonthlySendLimit;
+
+        // Recent campaigns with per-campaign engagement.
+        var camps = await _db.Campaigns.Where(c => c.TenantId == id)
+            .OrderByDescending(c => c.CreatedAt).Take(10)
+            .Select(c => new { c.Id, c.Name, c.Status, c.SentAt, c.CreatedAt }).ToListAsync();
+        var cids = camps.Select(c => c.Id).ToList();
+        var stats = await _db.SendLogs.Where(s => s.TenantId == id && cids.Contains(s.CampaignId))
+            .GroupBy(s => s.CampaignId)
+            .Select(g => new { Id = g.Key, Delivered = g.Count(x => x.Ok), Opened = g.Count(x => x.OpenedAt != null), Clicked = g.Count(x => x.ClickedAt != null) })
+            .ToListAsync();
+        var statMap = stats.ToDictionary(x => x.Id, x => new[] { x.Delivered, x.Opened, x.Clicked });
+        ViewBag.RecentCampaigns = camps.Select(c => new {
+            c.Name, c.Status, c.SentAt,
+            Delivered = statMap.TryGetValue(c.Id, out var s1) ? s1[0] : 0,
+            Opened = statMap.TryGetValue(c.Id, out var s2) ? s2[1] : 0,
+            Clicked = statMap.TryGetValue(c.Id, out var s3) ? s3[2] : 0
+        }).ToList();
+
+        // Conversions & revenue.
+        var purchases = await _db.Purchases.Where(p => p.TenantId == id).ToListAsync();
+        ViewBag.Conversions = purchases.Count;
+        ViewBag.Revenue = purchases.GroupBy(p => p.Currency)
+            .Select(g => new KeyValuePair<string, long>(g.Key, g.Sum(x => x.AmountMinor)))
+            .OrderByDescending(x => x.Value).ToList();
+
+        // Recent activity (this workspace's audit log).
+        ViewBag.Audit = await _db.AuditEntries.Where(a => a.TenantId == id)
+            .OrderByDescending(a => a.CreatedAt).Take(12)
+            .Select(a => new { a.Detail, a.UserEmail, a.CreatedAt }).ToListAsync();
         return View();
     }
 

@@ -222,6 +222,28 @@ public class V1Controller : ControllerBase
         var contactIds = await _db.Contacts.Where(c => c.TenantId == TenantId && c.Email == email).Select(c => c.Id).ToListAsync();
         foreach (var cid in contactIds) await _enroller.EnrollOnTriggerAsync(TenantId, cid, "purchase");
 
+        // Notify the workspace owner when a sale is attributed to their campaign/automation.
+        if (campaignId != null || automationId != null)
+        {
+            try
+            {
+                var ownerEmail = await _db.Users.Where(u => u.TenantId == TenantId && u.WorkspaceRole == WorkspaceRole.Owner)
+                    .Select(u => u.Email).FirstOrDefaultAsync();
+                if (!string.IsNullOrWhiteSpace(ownerEmail))
+                {
+                    var srcName = campaignId != null
+                        ? (await _db.Campaigns.Where(c => c.Id == campaignId).Select(c => c.Name).FirstOrDefaultAsync() ?? "a campaign")
+                        : (await _db.Automations.Where(a => a.Id == automationId).Select(a => a.Name).FirstOrDefaultAsync() ?? "an automation");
+                    var money = $"{currency} {amount:N2}";
+                    var html = $"<div style=\"font:15px/1.6 Arial,sans-serif;color:#1c1917\"><h2>🎉 You made a sale!</h2>"
+                        + $"<p>A purchase of <b>{money}</b> was just attributed to <b>{System.Net.WebUtility.HtmlEncode(srcName)}</b>.</p>"
+                        + "<p>Nice work — your email marketing is driving revenue.</p></div>";
+                    await _email.SendAsync(ownerEmail!, $"🎉 New sale from {srcName} — {money}", html, null, "Postlys", null, TenantId);
+                }
+            }
+            catch { /* conversion notification is best-effort */ }
+        }
+
         await _webhooks.EnqueueAsync(TenantId, "purchase.created", new { email, amount, currency, orderRef, campaignId, automationId });
         return Ok(new { ok = true, attributed = best != null, campaignId, automationId });
     }

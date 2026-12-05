@@ -1,5 +1,18 @@
 @using MailFlows.Data
-@{ Layout = null; var t = (Tenant)ViewBag.Tenant; var users = (System.Collections.IEnumerable)ViewBag.Users; }
+@{
+    Layout = null;
+    var t = (Tenant)ViewBag.Tenant;
+    var users = (System.Collections.IEnumerable)ViewBag.Users;
+    var invites = (System.Collections.IEnumerable)ViewBag.PendingInvites;
+    var recentCampaigns = (System.Collections.IEnumerable)ViewBag.RecentCampaigns;
+    var revenue = (List<KeyValuePair<string,long>>)ViewBag.Revenue;
+    var audit = (System.Collections.IEnumerable)ViewBag.Audit;
+    int sentThisMonth = ViewBag.SentThisMonth, sendLimit = ViewBag.SendLimit;
+    int usagePct = sendLimit > 0 ? Math.Min(100, (int)Math.Round(100.0 * sentThisMonth / sendLimit)) : 0;
+    string Sym(string c) => (c ?? "").ToUpper() switch { "NGN" => "₦", "USD" => "$", "GBP" => "£", "EUR" => "€", _ => (c ?? "") + " " };
+    string Money(string c, long m) => $"{Sym(c)}{(m/100.0):N2}";
+    string RevText() => revenue.Count == 0 ? "—" : string.Join("  ", revenue.Select(r => Money(r.Key, r.Value)));
+}
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,10 +39,25 @@
         <span class="text-xs px-2 py-0.5 rounded-full @(t.IsActive ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700")">@(t.IsActive ? "Active" : "Suspended")</span>
         <span class="text-xs px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">@t.Plan</span>
     </div>
-    <p class="text-sm text-stone-500">Created @t.CreatedAt.ToString("d MMM yyyy") · @ViewBag.Contacts contacts · @ViewBag.Campaigns campaigns · @ViewBag.Sends emails delivered</p>
+    <p class="text-sm text-stone-500">Created @t.CreatedAt.ToString("d MMM yyyy")</p>
 
     @if (TempData["WsOk"] != null) { <div class="rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100 px-4 py-3 text-sm">@TempData["WsOk"]</div> }
     @if (TempData["WsErr"] != null) { <div class="rounded-lg bg-rose-50 text-rose-800 border border-rose-100 px-4 py-3 text-sm">@TempData["WsErr"]</div> }
+
+    <!-- Stat tiles -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-xl bg-white border border-stone-100 p-4"><div class="text-xl font-extrabold">@ViewBag.Subscribed<span class="text-sm text-stone-400">/@ViewBag.Contacts</span></div><div class="text-xs text-stone-400">Subscribed / contacts</div></div>
+        <div class="rounded-xl bg-white border border-stone-100 p-4"><div class="text-xl font-extrabold">@ViewBag.Sends.ToString("N0")</div><div class="text-xs text-stone-400">Emails delivered</div></div>
+        <div class="rounded-xl bg-white border border-stone-100 p-4"><div class="text-xl font-extrabold text-emerald-600">@RevText()</div><div class="text-xs text-stone-400">@ViewBag.Conversions conversion(s)</div></div>
+        <div class="rounded-xl bg-white border border-stone-100 p-4"><div class="text-xl font-extrabold">@ViewBag.Automations<span class="text-sm text-stone-400"> · @ViewBag.Forms</span></div><div class="text-xs text-stone-400">Automations · forms</div></div>
+    </div>
+
+    <!-- Email usage this month -->
+    <div class="rounded-xl bg-white border border-stone-100 p-5">
+        <div class="flex items-center justify-between text-sm"><span class="font-semibold">Email usage this month</span><span class="text-stone-500">@sentThisMonth.ToString("N0") / @sendLimit.ToString("N0") · @t.Plan plan</span></div>
+        <div class="mt-2 h-2.5 rounded-full bg-stone-100 overflow-hidden"><div class="h-full @(usagePct >= 90 ? "bg-rose-500" : "bg-orange-500")" style="width:@usagePct%"></div></div>
+        @if (usagePct >= 90) { <p class="text-xs text-rose-600 mt-1.5">Near the monthly limit — consider upgrading their plan.</p> }
+    </div>
 
     <!-- Plan + status -->
     <div class="rounded-xl bg-white border border-stone-100 p-5 flex flex-wrap items-center gap-4">
@@ -43,6 +71,28 @@
         <form method="post" action="/admin/toggletenant">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@t.Id">
             <button class="text-sm font-semibold px-4 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">@(t.IsActive ? "Suspend workspace" : "Reactivate workspace")</button>
         </form>
+    </div>
+
+    <!-- Recent campaigns -->
+    <div class="rounded-xl bg-white border border-stone-100 overflow-hidden">
+        <div class="px-4 py-3 border-b border-stone-50 text-sm font-semibold">Recent campaigns</div>
+        <table class="w-full text-sm">
+            <thead class="bg-stone-50 text-xs uppercase text-stone-500"><tr><th class="text-left px-4 py-2.5">Campaign</th><th class="text-left px-4 py-2.5">Status</th><th class="text-right px-4 py-2.5">Delivered</th><th class="text-right px-4 py-2.5">Opened</th><th class="text-right px-4 py-2.5">Clicked</th><th class="text-left px-4 py-2.5">Sent</th></tr></thead>
+            <tbody>
+            @foreach (dynamic c in recentCampaigns)
+            {
+                <tr class="border-t border-stone-50">
+                    <td class="px-4 py-2.5 font-medium">@c.Name</td>
+                    <td class="px-4 py-2.5 text-stone-500">@c.Status</td>
+                    <td class="px-4 py-2.5 text-right">@c.Delivered</td>
+                    <td class="px-4 py-2.5 text-right">@c.Opened</td>
+                    <td class="px-4 py-2.5 text-right">@c.Clicked</td>
+                    <td class="px-4 py-2.5 text-stone-400 text-xs">@(c.SentAt == null ? "—" : ((DateTime)c.SentAt).ToString("d MMM"))</td>
+                </tr>
+            }
+            @if (!recentCampaigns.Cast<object>().Any()) { <tr><td colspan="6" class="px-4 py-8 text-center text-stone-400">No campaigns yet.</td></tr> }
+            </tbody>
+        </table>
     </div>
 
     <!-- Users -->
@@ -66,6 +116,36 @@
                     </td>
                 </tr>
             }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pending invites -->
+    @if (invites.Cast<object>().Any())
+    {
+        <div class="rounded-xl bg-white border border-stone-100 p-5">
+            <h2 class="font-bold text-sm mb-2">Pending invites</h2>
+            @foreach (dynamic iv in invites)
+            {
+                <div class="flex items-center justify-between text-sm py-1"><span>@iv.Email</span><span class="text-xs text-stone-400">@iv.Role · invited @(((DateTime)iv.CreatedAt).ToString("d MMM"))</span></div>
+            }
+        </div>
+    }
+
+    <!-- Recent activity -->
+    <div class="rounded-xl bg-white border border-stone-100 overflow-hidden">
+        <div class="px-4 py-3 border-b border-stone-50 text-sm font-semibold">Recent activity</div>
+        <table class="w-full text-sm">
+            <tbody>
+            @foreach (dynamic a in audit)
+            {
+                <tr class="border-t border-stone-50">
+                    <td class="px-4 py-2.5">@a.Detail</td>
+                    <td class="px-4 py-2.5 text-stone-400 text-xs">@a.UserEmail</td>
+                    <td class="px-4 py-2.5 text-right text-stone-400 text-xs">@(((DateTime)a.CreatedAt).ToString("d MMM HH:mm"))</td>
+                </tr>
+            }
+            @if (!audit.Cast<object>().Any()) { <tr><td class="px-4 py-8 text-center text-stone-400">No activity recorded yet.</td></tr> }
             </tbody>
         </table>
     </div>
