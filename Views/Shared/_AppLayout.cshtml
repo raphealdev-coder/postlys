@@ -59,7 +59,7 @@
         </div>
         <form id="newws-form" method="post" action="/workspace/create" class="hidden">@Html.AntiForgeryToken()<input name="name" id="newws-name" /></form>
         <script>function newWorkspace(){var n=prompt('Name your new workspace');if(n&&n.trim()){document.getElementById('newws-name').value=n.trim();document.getElementById('newws-form').submit();}}</script>
-        <nav class="flex-1 p-3 space-y-1">
+        <nav class="flex-1 min-h-0 overflow-y-auto p-3 space-y-1">
             @Html.Raw(Nav("Dashboard","Overview","chart"))
             @Html.Raw(Nav("Contacts","Contacts","users"))
             @Html.Raw(Nav("Segments","Segments","filter"))
@@ -99,6 +99,10 @@
                     <span class="text-[11px] text-stone-500 group-hover:text-stone-700">@usageUsed.ToString("N0") / @usageLimit.ToString("N0") emails · this month</span>
                     <span class="mt-1 w-40 h-1.5 rounded-full bg-stone-100 overflow-hidden"><span style="width:@(usagePct)%;background:@usageColor" class="block h-full rounded-full"></span></span>
                 </a>
+                @if (Perm.CanManageKeys(role))
+                {
+                    <a href="/settings" class="text-stone-500 hover:text-stone-800" title="Settings">@Html.Raw(MailFlows.Models.Icons.Svg("settings", "w-5 h-5").ToString())</a>
+                }
             @{
                 var uname = ViewData["UserName"]?.ToString() ?? "";
                 var uinit = string.Join("", uname.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpper(w[0])));
