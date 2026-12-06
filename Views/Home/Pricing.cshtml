@@ -7,16 +7,16 @@
        : authed ? $"/billing/subscribe?plan={plan}" : $"/account/register";
    // Prices are USD. Seat counts come straight from PlanLimits so pricing and the Team page always agree.
    var plans = new[] {
-       new { Name="Free",    Price="$0",   Per="forever",  Plan="free",    Sends="2,000 / mo",   Contacts="1,000",   Keys="1 API key",        Hi=false, Cta="Start free" },
-       new { Name="Starter", Price="$19",  Per="/mo",      Plan="starter", Sends="25,000 / mo",  Contacts="5,000",   Keys="3 API keys",       Hi=false, Cta="Choose Starter" },
-       new { Name="Growth",  Price="$49",  Per="/mo",      Plan="growth",  Sends="100,000 / mo", Contacts="25,000",  Keys="10 API keys",      Hi=true,  Cta="Choose Growth" },
-       new { Name="Scale",   Price="$149", Per="/mo",      Plan="scale",   Sends="500,000 / mo", Contacts="100,000", Keys="Unlimited keys",   Hi=false, Cta="Choose Scale" },
+       new { Name="Free",    Price="$0",   Per="forever",  Plan="free",    Contacts="1,000",   Sends="5,000 emails/mo",   Hi=false, Cta="Start free" },
+       new { Name="Starter", Price="$19",  Per="/mo",      Plan="starter", Contacts="5,000",   Sends="Unlimited emails",  Hi=false, Cta="Choose Starter" },
+       new { Name="Growth",  Price="$49",  Per="/mo",      Plan="growth",  Contacts="25,000",  Sends="Unlimited emails",  Hi=true,  Cta="Choose Growth" },
+       new { Name="Scale",   Price="$149", Per="/mo",      Plan="scale",   Contacts="100,000", Sends="Unlimited emails",  Hi=false, Cta="Choose Scale" },
    };
 }
 
 <section class="max-w-5xl mx-auto px-5 pt-20 pb-8 text-center glow relative">
-    <h1 class="text-5xl sm:text-6xl font-semibold tracking-tight">Simple, usage-based pricing</h1>
-    <p class="mt-4 text-stone-500 max-w-lg mx-auto">Marketing, lifecycle and transactional email on every plan. Add teammates as you grow — your plan sets how many seats you get.</p>
+    <h1 class="text-5xl sm:text-6xl font-semibold tracking-tight">One price. Unlimited email.</h1>
+    <p class="mt-4 text-stone-500 max-w-lg mx-auto">Priced by subscribed contacts — not sends. Marketing, lifecycle and transactional email, every feature, and your whole team, on every plan. No per-send charges, no seat fees.</p>
 </section>
 
 <!-- Tiers -->
@@ -24,20 +24,19 @@
     <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
         @foreach (var p in plans)
         {
-            var seats = PlanLimits.TeamSeats(p.Plan);
             <div class="card p-6 @(p.Hi ? "ring-2 ring-orange-300 relative" : "")">
                 @if (p.Hi) { <span class="absolute -top-3 left-1/2 -translate-x-1/2 text-[11px] font-bold text-white grad px-3 py-1 rounded-full">Most popular</span> }
                 <p class="font-bold text-lg">@p.Name</p>
                 <p class="mt-2 serif text-4xl font-semibold">@p.Price <span class="text-sm text-stone-400 font-sans font-normal">@p.Per</span></p>
                 <a href="@Cta(p.Plan)" class="mt-5 block text-center text-sm font-semibold px-4 py-2.5 rounded-full @(p.Hi ? "btn-dark" : "border border-stone-200 hover:border-stone-300 transition")">@p.Cta</a>
                 <ul class="mt-6 space-y-2.5 text-sm">
-                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("send","w-4 h-4")</span><span class="text-stone-600">@p.Sends sends</span></li>
-                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("users","w-4 h-4")</span><span class="text-stone-600">@p.Contacts contacts</span></li>
-                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("shield","w-4 h-4")</span><span class="text-stone-600 font-semibold">@(seats == 0 ? "Just you — no team" : $"{seats} team seat{(seats == 1 ? "" : "s")}")</span></li>
-                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("key","w-4 h-4")</span><span class="text-stone-600">@p.Keys</span></li>
-                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("plug","w-4 h-4")</span><span class="text-stone-600">All integrations</span></li>
-                    @if (p.Plan == "free") { <li class="flex gap-2.5"><span class="text-stone-300">@Icons.Svg("mail","w-4 h-4")</span><span class="text-stone-400">Postlys footer</span></li> }
-                    else { <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("sparkle","w-4 h-4")</span><span class="text-stone-600">No Postlys branding</span></li> }
+                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("users","w-4 h-4")</span><span class="text-stone-600"><b class="text-stone-800">@p.Contacts</b> subscribed contacts</span></li>
+                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("send","w-4 h-4")</span><span class="text-stone-600 font-semibold">@p.Sends</span></li>
+                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("sparkle","w-4 h-4")</span><span class="text-stone-600">Every feature included</span></li>
+                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("shield","w-4 h-4")</span><span class="text-stone-600">Your whole team — no seat fees</span></li>
+                    <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("plug","w-4 h-4")</span><span class="text-stone-600">All integrations &amp; API</span></li>
+                    @if (p.Plan == "free") { <li class="flex gap-2.5"><span class="text-stone-300">@Icons.Svg("mail","w-4 h-4")</span><span class="text-stone-400">"Powered by Postlys" footer</span></li> }
+                    else { <li class="flex gap-2.5"><span class="grad-text">@Icons.Svg("mail","w-4 h-4")</span><span class="text-stone-600">No Postlys branding</span></li> }
                 </ul>
             </div>
         }
@@ -47,7 +46,7 @@
     <div class="mt-5 card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
             <p class="font-bold text-lg">Business</p>
-            <p class="mt-1 text-sm text-stone-500">Custom volume, <b>@PlanLimits.TeamSeats("business") team seats</b>, white-label, priority support and migration help.</p>
+            <p class="mt-1 text-sm text-stone-500">1M+ contacts, custom volume, your whole team, white-label, priority support and migration help.</p>
         </div>
         <a href="/account/register" class="shrink-0 text-sm font-semibold px-5 py-2.5 rounded-full border border-stone-300 hover:bg-stone-50 transition">Contact us</a>
     </div>
@@ -67,11 +66,11 @@
                     Func<dynamic,string> All = _ => "✓";
                     Func<dynamic,string> Paid = p => p.Plan == "free" ? "—" : "✓";
                     var groups = new (string cat, (string label, Func<dynamic,string> val)[] rows)[] {
-                        ("Sending & contacts", new (string, Func<dynamic,string>)[]{
-                            ("Monthly sends", p => p.Sends),
-                            ("Contacts", p => p.Contacts),
-                            ("Team seats", p => { var s = PlanLimits.TeamSeats(p.Plan); return s == 0 ? "—" : s.ToString(); }),
-                            ("API keys", p => p.Keys.Replace(" API key","").Replace(" keys","").Replace("key","1")),
+                        ("Contacts & sending", new (string, Func<dynamic,string>)[]{
+                            ("Subscribed contacts", p => p.Contacts),
+                            ("Emails / month", p => p.Sends),
+                            ("Team members", _ => "Unlimited"),
+                            ("API keys", _ => "Unlimited"),
                             ("Custom tracking domain", All),
                         }),
                         ("Create", new (string, Func<dynamic,string>)[]{
@@ -155,8 +154,10 @@
     <h2 class="text-3xl font-semibold tracking-tight text-center">Frequently asked questions</h2>
     <div class="mt-8 card divide-y divide-stone-100">
         @foreach (var q in new[] {
-            ("Is Postlys free?","Yes — the Free plan includes 2,000 sends every month and unlimited contacts, forever, no card required."),
-            ("How do team seats work?","Your plan sets how many teammates the workspace owner can invite: Free has none, Starter 2, Growth 3, Scale 10, Business 25. Only the owner manages the team."),
+            ("Is Postlys free?","Yes — the Free plan covers up to 1,000 subscribed contacts with 5,000 emails a month, forever, no card required."),
+            ("What does \"unlimited emails\" mean?","On every paid plan you can send as much as you like — marketing and transactional together, with no per-send charges. A generous fair-use cap only exists to stop abuse; normal senders never reach it."),
+            ("How is pricing calculated?","By your number of subscribed contacts, not by how many emails you send. Unsubscribed contacts never count toward your price."),
+            ("Do you charge per team member?","No seat fees — invite your whole team on any plan."),
             ("What's a contact?","A contact is an email marked as subscribed. Unsubscribed contacts never count toward your price."),
             ("Can I use my own sending service?","On paid plans you can plug in your own SMTP relay (MailBaby, Brevo, SES, Postmark…) so delivery and reputation stay in your control."),
             ("How do I connect my website?","Every workspace gets an API key. Paste our WordPress, PHP, .NET or cURL snippet and contacts flow in automatically."),

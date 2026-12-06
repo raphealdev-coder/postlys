@@ -67,16 +67,27 @@ public static class PlanLimits
 {
     public static readonly string[] All = { "Free", "Starter", "Growth", "Scale", "Business" };
 
-    // Free can't build a team; paid plans add seats.
+    // No seat fees — team is included on every plan (generous caps, effectively unlimited).
     public static int TeamSeats(string? plan) => (plan ?? "Free").Trim().ToLowerInvariant() switch
     {
-        "starter" => 2,
-        "growth"  => 3,
-        "scale"   => 10,
-        "business"=> 25,
-        _          => 0,   // Free
+        "starter" => 25,
+        "growth"  => 50,
+        "scale"   => 200,
+        "business"=> 1000,
+        _          => 3,   // Free still gets a small team
     };
     public static bool CanHaveTeam(string? plan) => TeamSeats(plan) > 0;
+
+    /// <summary>Subscribed-contact capacity — the metric the plan is priced on (Loops-style). Unsubscribed
+    /// contacts never count. Business is effectively uncapped (contact sales).</summary>
+    public static int ContactLimit(string? plan) => (plan ?? "").Trim().ToLowerInvariant() switch
+    {
+        "starter" => 5_000,
+        "growth"  => 25_000,
+        "scale"   => 100_000,
+        "business"=> 1_000_000,
+        _          => 1_000,   // Free
+    };
 
     /// <summary>Monthly price in whole US dollars. 0 = free or custom (Business).</summary>
     public static int PriceUsd(string? plan) => (plan ?? "").Trim().ToLowerInvariant() switch
@@ -87,14 +98,19 @@ public static class PlanLimits
         _          => 0,
     };
 
+    /// <summary>Sends are "unlimited" on paid plans — this is the monthly FAIR-USE cap that guards against abuse
+    /// (roughly 15× the contact limit; the free tier gets a small fixed allowance). Normal senders never hit it.</summary>
     public static int SendLimit(string? plan) => (plan ?? "").Trim().ToLowerInvariant() switch
     {
-        "starter" => 25000,
-        "growth"  => 100000,
-        "scale"   => 500000,
-        "business"=> 2000000,
-        _          => 2000,
+        "starter" => 75_000,
+        "growth"  => 375_000,
+        "scale"   => 1_500_000,
+        "business"=> 20_000_000,
+        _          => 5_000,   // Free
     };
+
+    /// <summary>True when sends are marketed as "unlimited" (all paid plans; free has a fixed allowance).</summary>
+    public static bool UnlimitedSends(string? plan) => IsPayable(plan);
 
     /// <summary>A plan a customer can pay for online (Business is contact-sales).</summary>
     public static bool IsPayable(string? plan) => PriceUsd(plan) > 0;

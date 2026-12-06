@@ -16,9 +16,9 @@
         </div>
         @{
             var panes = new Dictionary<string,string> {
-                ["claude"] = "# add Postlys as a tool for Claude\nclaude mcp add mailflows \\\n  --key pl_live_xxx",
-                ["mcp"]    = "{ \"mcpServers\": {\n   \"mailflows\": {\n     \"url\": \"https://app.postlys.com/mcp\",\n     \"headers\": { \"X-Api-Key\": \"pl_live_xxx\" }\n   } } }",
-                ["cli"]    = "npx mailflows login --key pl_live_xxx\nmailflows contacts add jane@acme.com",
+                ["claude"] = "# add Postlys as a tool for Claude\nclaude mcp add postlys \\\n  --key pl_live_xxx",
+                ["mcp"]    = "{ \"mcpServers\": {\n   \"postlys\": {\n     \"url\": \"https://app.postlys.com/mcp\",\n     \"headers\": { \"X-Api-Key\": \"pl_live_xxx\" }\n   } } }",
+                ["cli"]    = "npx postlys login --key pl_live_xxx\npostlys contacts add jane@acme.com",
                 ["rest"]   = "curl https://app.postlys.com/api/v1/ping \\\n  -H \"X-Api-Key: pl_live_xxx\"",
                 ["other"]  = "# any tool that can call HTTP works\nPOST https://app.postlys.com/api/v1/contacts\nHeader: X-Api-Key: pl_live_xxx",
             };
@@ -49,8 +49,8 @@
         <div class="flex gap-3">
             <span class="w-8 h-8 rounded-lg grad text-white inline-flex items-center justify-center shrink-0 text-xs">✦</span>
             <div class="flex-1 space-y-2">
-                <div class="bg-stone-50 border border-stone-100 rounded-xl px-4 py-2.5 text-xs font-mono text-stone-600">→ mailflows.add_contact(email, list:"Trial")  <span class="text-emerald-600">ok</span></div>
-                <div class="bg-stone-50 border border-stone-100 rounded-xl px-4 py-2.5 text-xs font-mono text-stone-600">→ mailflows.send_campaign("day-0")  <span class="text-emerald-600">sent</span></div>
+                <div class="bg-stone-50 border border-stone-100 rounded-xl px-4 py-2.5 text-xs font-mono text-stone-600">→ postlys.add_contact(email, list:"Trial")  <span class="text-emerald-600">ok</span></div>
+                <div class="bg-stone-50 border border-stone-100 rounded-xl px-4 py-2.5 text-xs font-mono text-stone-600">→ postlys.send_campaign("day-0")  <span class="text-emerald-600">sent</span></div>
                 <div class="text-sm text-stone-700">Done — Jane's on the Trial list and the welcome email is on its way. ✓</div>
             </div>
         </div>
