@@ -72,5 +72,9 @@
             <p class="text-center text-xs text-stone-400 mt-4">Powered by <a href="/" class="font-semibold text-stone-500 hover:text-stone-700">Postlys</a></p>
         }
     </div>
+    @if (embed && (done || pending))
+    {
+        <script>try { window.parent && window.parent.postMessage('postlys:submitted', '*'); } catch (e) { }</script>
+    }
 </body>
 </html>

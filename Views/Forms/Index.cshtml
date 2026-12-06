@@ -53,7 +53,12 @@
                 <label class="text-xs font-semibold text-stone-500">Embed on your site (iframe)</label>
                 <div class="mt-1 flex gap-2"><textarea id="s-iframe" readonly rows="2" class="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-xs font-mono bg-stone-50"></textarea><button type="button" onclick="cp('s-iframe',this)" class="px-3 rounded-lg border border-stone-200 text-sm font-semibold self-start">Copy</button></div>
             </div>
-            <p class="text-xs text-stone-400">The hosted page works on its own. The iframe drops the form straight into any website.</p>
+            <div>
+                <label class="text-xs font-semibold text-stone-500">Show as a popup on your site</label>
+                <div class="mt-1 flex gap-2"><textarea id="s-popup" readonly rows="2" class="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-xs font-mono bg-stone-50"></textarea><button type="button" onclick="cp('s-popup',this)" class="px-3 rounded-lg border border-stone-200 text-sm font-semibold self-start">Copy</button></div>
+                <p class="text-[11px] text-stone-400 mt-1">Opens after 5s, once per visitor. Set <code>data-trigger="exit"</code> for exit-intent, or change <code>data-delay</code> (seconds).</p>
+            </div>
+            <p class="text-xs text-stone-400">The hosted page works on its own, the iframe drops the form inline, and the popup overlays it on any site.</p>
         </div>
     </div>
 </div>
@@ -63,6 +68,7 @@
     function share(slug){
         document.getElementById('s-url').value = `${BASE}/f/${slug}`;
         document.getElementById('s-iframe').value = `<iframe src="${BASE}/f/${slug}?embed=true" width="100%" height="460" style="border:0;max-width:440px" title="Signup form"></iframe>`;
+        document.getElementById('s-popup').value = `<script src="${BASE}/popup.js" data-postlys-form="${slug}" data-trigger="delay" data-delay="5" data-once="true"><\/script>`;
         document.getElementById('share-modal').classList.remove('hidden');
     }
     function closeShare(){ document.getElementById('share-modal').classList.add('hidden'); }
