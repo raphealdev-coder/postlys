@@ -1,0 +1,66 @@
+@using MailFlows.Data
+@model List<Product>
+@{
+    Layout = "_AppLayout";
+    bool canEdit = ViewBag.CanEdit == true;
+    string apiKey = ViewBag.ApiKey ?? "pl_live_xxx";
+}
+
+<p class="text-sm text-stone-500">Your product catalogue. Drop a <b>Product</b> block into any campaign and pick from these. Push products automatically from your store with the API, or add them by hand.</p>
+
+@if (canEdit)
+{
+    <div class="mt-5 rounded-xl bg-white border border-stone-100 p-5">
+        <h2 class="font-bold text-sm mb-3">Add a product</h2>
+        <form method="post" action="/products/add" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            @Html.AntiForgeryToken()
+            <div class="lg:col-span-2"><label class="text-xs font-semibold text-stone-500">Title</label>
+                <input name="title" required class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
+            <div><label class="text-xs font-semibold text-stone-500">Price</label>
+                <input name="price" placeholder="₦7,950" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
+            <div><label class="text-xs font-semibold text-stone-500">Product URL</label>
+                <input name="url" placeholder="https://store.com/p/…" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
+            <div class="lg:col-span-3"><label class="text-xs font-semibold text-stone-500">Image URL</label>
+                <input name="imageUrl" placeholder="https://…/image.jpg" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm" /></div>
+            <button class="grad text-white font-semibold px-5 py-2 rounded-lg text-sm">Add product</button>
+        </form>
+        <details class="mt-4 text-sm">
+            <summary class="cursor-pointer font-semibold text-stone-600">Push products from your store (API)</summary>
+            <pre class="mt-2 bg-stone-900 text-stone-100 rounded-lg p-3 text-xs overflow-x-auto">curl https://postlys.com/api/v1/products \
+  -H "X-Api-Key: @apiKey" \
+  -d id=SKU123 -d title="Gold Hoop Earrings" \
+  -d price="₦7,950" -d url="https://store.com/p/sku123" \
+  -d image="https://store.com/img/sku123.jpg"</pre>
+            <p class="mt-1 text-xs text-stone-400">Upserts by <code>id</code> — re-push to update price/stock.</p>
+        </details>
+    </div>
+}
+
+<div class="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @foreach (var p in Model)
+    {
+        <div class="rounded-xl bg-white border border-stone-100 overflow-hidden flex flex-col">
+            <div class="h-36 bg-stone-100 flex items-center justify-center overflow-hidden">
+                @if (!string.IsNullOrWhiteSpace(p.ImageUrl)) { <img src="@p.ImageUrl" alt="@p.Title" class="w-full h-full object-cover" /> }
+                else { <span class="text-stone-300 text-xs">No image</span> }
+            </div>
+            <div class="p-3 flex-1 flex flex-col">
+                <p class="font-semibold text-sm leading-snug">@p.Title</p>
+                @if (!string.IsNullOrWhiteSpace(p.Price)) { <p class="text-sm font-bold text-stone-700 mt-0.5">@p.Price</p> }
+                <div class="mt-auto pt-2 flex items-center justify-between">
+                    @if (!string.IsNullOrWhiteSpace(p.Url)) { <a href="@p.Url" target="_blank" class="text-xs text-orange-600 font-semibold">View →</a> } else { <span></span> }
+                    @if (canEdit)
+                    {
+                        <form method="post" action="/products/delete" onsubmit="return confirm('Remove this product?')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@p.Id" /><button class="text-xs text-rose-500 hover:text-rose-700">Delete</button></form>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+    @if (!Model.Any())
+    {
+        <div class="sm:col-span-2 lg:col-span-4 rounded-xl border-2 border-dashed border-stone-200 p-10 text-center text-stone-400">
+            No products yet. Add one above or push them from your store, then use the <b>Product</b> block in a campaign.
+        </div>
+    }
+</div>

@@ -100,6 +100,40 @@ public class V1Controller : ControllerBase
         return Ok(new { ok = true, added });
     }
 
+    /// <summary>Upsert a product into the catalogue (for the editor's Product block). Accepts form or JSON
+    /// { id, title, price, url, image }. Upserts by 'id' (the store's product id).</summary>
+    public record ProductIn(string? Id, string? Title, string? Price, string? Url, string? Image);
+    [HttpPost("products")]
+    public async Task<IActionResult> UpsertProduct()
+    {
+        ProductIn p;
+        if (Request.HasFormContentType)
+        {
+            var f = await Request.ReadFormAsync();
+            p = new ProductIn(f["id"], f["title"], f["price"], f["url"], f["image"]);
+        }
+        else
+        {
+            using var reader = new StreamReader(Request.Body);
+            var raw = await reader.ReadToEndAsync();
+            try { p = System.Text.Json.JsonSerializer.Deserialize<ProductIn>(raw, JsonOpts) ?? new ProductIn(null, null, null, null, null); }
+            catch { return BadRequest(new { error = "Body must be form data or JSON { id, title, price, url, image }." }); }
+        }
+        var title = (p.Title ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(title)) return BadRequest(new { error = "'title' is required." });
+        var extId = (p.Id ?? "").Trim();
+        Product? row = extId.Length > 0
+            ? await _db.Products.FirstOrDefaultAsync(x => x.TenantId == TenantId && x.ExternalId == extId)
+            : null;
+        bool created = row == null;
+        row ??= new Product { TenantId = TenantId, ExternalId = extId };
+        row.Title = title; row.Price = (p.Price ?? "").Trim(); row.Url = (p.Url ?? "").Trim();
+        row.ImageUrl = (p.Image ?? "").Trim(); row.UpdatedAt = DateTime.UtcNow;
+        if (created) _db.Products.Add(row);
+        await _db.SaveChangesAsync();
+        return Ok(new { ok = true, created, id = row.Id });
+    }
+
     /// <summary>Send one transactional email. Accepts form (to, subject, html) or JSON
     /// { to, subject, html, variables, fromName, fromEmail }. Substitutes {{key}} from variables.</summary>
     public record SendIn(string? To, string? Subject, string? Html, Dictionary<string, string>? Variables, string? FromName, string? FromEmail);

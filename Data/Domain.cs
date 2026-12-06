@@ -344,7 +344,22 @@ public class ContentTemplate
 
 public enum CampaignStatus { Draft = 0, Sending = 1, Sent = 2, Failed = 3, Scheduled = 4, Testing = 5 }
 
-/// <summary>A pool of discount codes the merchant pre-creates in their store and uploads/generates here.
+/// <summary>A product in the workspace's catalogue — pushed from the store (API upsert by ExternalId) or added
+/// by hand. Used by the email editor's Product block to drop product cards into campaigns.</summary>
+public class Product
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string ExternalId { get; set; } = "";   // store's product id (upsert key); "" for manual entries
+    public string Title { get; set; } = "";
+    public string ImageUrl { get; set; } = "";
+    public string Price { get; set; } = "";         // display string, e.g. "₦7,950" (keeps currency formatting simple)
+    public string Url { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>A pool of discount codes the merchant pre-creates in their store and uploads/generates here.</summary>
 /// Postlys hands out one unique unused code per recipient via the {{coupon}} merge tag.</summary>
 public class CouponPool
 {

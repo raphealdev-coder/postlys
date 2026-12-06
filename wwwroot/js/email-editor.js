@@ -15,6 +15,7 @@
     ["text", "Text", "M4 6h16M4 12h16M4 18h10"],
     ["image", "Image", "M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6"],
     ["button", "Button", "M3 9h18v6H3zM7 12h10"],
+    ["product", "Product", "M3 7h18l-1.2 13H4.2zM8 7a4 4 0 1 1 8 0"],
     ["divider", "Divider", "M3 12h18"],
     ["spacer", "Spacer", "M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"],
   ];
@@ -38,6 +39,7 @@
     if (type === "button") Object.assign(b, { text: "Click here", href: "https://", align: "left", bg: "#ea580c", color: "#ffffff", radius: 8 });
     if (type === "divider") Object.assign(b, { color: "#e7e2da" });
     if (type === "spacer") Object.assign(b, { height: 24 });
+    if (type === "product") Object.assign(b, { title: "Product name", price: "", image: "", href: "https://", buttonText: "Shop now", align: "center" });
     return b;
   }
 
@@ -63,6 +65,12 @@
       return `<tr><td style="padding:8px 32px;"><div style="border-top:1px solid ${b.color};font-size:0;line-height:0;">&nbsp;</div></td></tr>`;
     if (b.type === "spacer")
       return `<tr><td style="font-size:0;line-height:0;height:${b.height}px;">&nbsp;</td></tr>`;
+    if (b.type === "product") {
+      const img = b.image ? `<img src="${escAttr(b.image)}" width="260" alt="${escAttr(b.title)}" style="width:100%;max-width:260px;height:auto;border-radius:8px;display:inline-block;border:0;" />` : "";
+      const price = b.price ? `<div style="font-size:15px;font-weight:700;color:#231a15;margin:4px 0;">${esc(b.price)}</div>` : "";
+      const btn = `<a href="${escAttr(b.href)}" target="_blank" style="display:inline-block;background:#ea580c;color:#ffffff;font-weight:600;font-size:14px;text-decoration:none;padding:9px 22px;border-radius:8px;margin-top:6px;">${esc(b.buttonText || "Shop now")}</a>`;
+      return `<tr><td align="${b.align}" style="padding:12px 32px;"><div style="text-align:${b.align};">${img}<div style="font-size:16px;font-weight:600;color:#231a15;margin-top:8px;">${esc(b.title)}</div>${price}${btn}</div></td></tr>`;
+    }
     return "";
   }
 
@@ -93,6 +101,10 @@
       return `<div style="border-top:1px solid ${b.color};"></div>`;
     if (b.type === "spacer")
       return `<div style="height:${b.height}px;background:repeating-linear-gradient(135deg,#f3f1ec,#f3f1ec 6px,#fff 6px,#fff 12px);border-radius:4px;"></div>`;
+    if (b.type === "product") {
+      const img = b.image ? `<img src="${escAttr(b.image)}" style="width:100%;max-width:220px;border-radius:8px;" />` : '<div style="padding:24px;background:#f1efe9;color:#9a938a;border-radius:8px;font-size:12px;">Pick a product or add an image →</div>';
+      return `<div style="text-align:${b.align};">${img}<div style="font-size:15px;font-weight:600;color:#231a15;margin-top:6px;">${esc(b.title)}</div>${b.price ? `<div style="font-weight:700;margin:2px 0;">${esc(b.price)}</div>` : ""}<span style="display:inline-block;background:#ea580c;color:#fff;font-size:13px;font-weight:600;padding:7px 18px;border-radius:7px;margin-top:4px;">${esc(b.buttonText || "Shop now")}</span></div>`;
+    }
     return "";
   }
 
@@ -188,6 +200,8 @@
     if (b.type === "button") h += row("Button text", inp("text", b.text)) + row("Links to", inp("href", b.href)) + row("Alignment", alignBtns("align", b.align)) + row("Background", colr("bg", b.bg)) + row("Text colour", colr("color", b.color)) + row("Corner radius (px)", inp("radius", b.radius, "number"));
     if (b.type === "divider") h += row("Colour", colr("color", b.color));
     if (b.type === "spacer") h += row("Height (px)", inp("height", b.height, "number"));
+    if (b.type === "product") h += `<div class="mb-3"><button type="button" id="prod-pick-btn" class="w-full text-sm font-semibold text-orange-600 border border-orange-200 rounded-lg py-2 hover:bg-orange-50">🛍 Pick from catalogue</button><select id="prod-pick" class="hidden mt-2 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm bg-white"></select></div>`
+      + row("Title", inp("title", b.title)) + row("Price", inp("price", b.price)) + row("Image URL", inp("image", b.image)) + row("Links to", inp("href", b.href)) + row("Button text", inp("buttonText", b.buttonText)) + row("Alignment", alignBtns("align", b.align));
     box.innerHTML = h;
     wireInspector(b);
   }
@@ -217,6 +231,26 @@
         if (b) { b[group.dataset.align] = btn.dataset.v; renderCanvas(); renderInspector(); sync(); }
       });
     });
+    // Product block: load the catalogue into the picker, then fill the block from the chosen product.
+    const pickBtn = el("prod-pick-btn"), pick = el("prod-pick");
+    if (pickBtn && pick && b) {
+      pickBtn.onclick = async () => {
+        pickBtn.textContent = "Loading…";
+        try {
+          const r = await fetch("/products/list"); const items = await r.json();
+          if (!items.length) { pickBtn.textContent = "No products yet — add some under Products"; return; }
+          pick.innerHTML = '<option value="">Choose a product…</option>' +
+            items.map(p => `<option value="${p.id}">${esc(p.title)}${p.price ? " — " + esc(p.price) : ""}</option>`).join("");
+          pick.dataset.cat = JSON.stringify(items);
+          pick.classList.remove("hidden"); pickBtn.classList.add("hidden");
+        } catch (e) { pickBtn.textContent = "Couldn't load catalogue"; }
+      };
+      pick.onchange = () => {
+        const items = JSON.parse(pick.dataset.cat || "[]");
+        const p = items.find(x => String(x.id) === pick.value);
+        if (p) { b.title = p.title || ""; b.price = p.price || ""; b.image = p.image || ""; b.href = p.url || b.href; renderCanvas(); renderInspector(); sync(); }
+      };
+    }
   }
 
   // ── Actions ─────────────────────────────────────────────────────────────────
@@ -256,6 +290,7 @@
       if (b.type === "text") return `<div style="margin:3px 6px;"><div style="height:3px;background:#cfc9c0;border-radius:2px;margin:2px 0;"></div><div style="height:3px;width:85%;background:#cfc9c0;border-radius:2px;"></div></div>`;
       if (b.type === "image") return `<div style="height:26px;margin:4px 6px;background:#d8d2c8;border-radius:3px;"></div>`;
       if (b.type === "button") return `<div style="height:9px;width:38%;background:${b.bg || "#ea580c"};border-radius:3px;margin:5px auto 5px ${b.align === "center" ? "auto" : "6px"};"></div>`;
+      if (b.type === "product") return `<div style="text-align:center;margin:4px;"><div style="height:24px;width:40%;margin:0 auto;background:#d8d2c8;border-radius:3px;"></div><div style="height:4px;width:50%;margin:3px auto;background:#cfc9c0;border-radius:2px;"></div><div style="height:7px;width:28%;margin:2px auto;background:#ea580c;border-radius:3px;"></div></div>`;
       if (b.type === "divider") return `<div style="border-top:1px solid #e0dacf;margin:4px 6px;"></div>`;
       return `<div style="height:6px;"></div>`;
     }).join("");

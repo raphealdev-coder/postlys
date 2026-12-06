@@ -68,6 +68,7 @@
             @Html.Raw(Nav("Inbox","Inbox","chat"))
             @Html.Raw(Nav("Content","Content","file"))
             @Html.Raw(Nav("Automations","Automations","shuffle"))
+            @if (Perm.CanEdit(role)) { @Html.Raw(Nav("Products","Products","cart")) }
             @if (Perm.CanEdit(role)) { @Html.Raw(Nav("Coupons","Coupons","tag")) }
             @Html.Raw(Nav("Carts","Live Carts","cart"))
             @Html.Raw(Nav("Revenue","Revenue","dollar"))
