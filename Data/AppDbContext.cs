@@ -35,6 +35,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     public DbSet<ContentTemplate> ContentTemplates => Set<ContentTemplate>();
     public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
+    public DbSet<ScheduledSend> ScheduledSends => Set<ScheduledSend>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {

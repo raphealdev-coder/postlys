@@ -344,6 +344,22 @@ public class ContentTemplate
 
 public enum CampaignStatus { Draft = 0, Sending = 1, Sent = 2, Failed = 3, Scheduled = 4, Testing = 5 }
 
+/// <summary>One queued recipient for a send-time-optimized campaign — sent when DueAt (that contact's best
+/// local hour) arrives. Processed by SendTimeScanner.</summary>
+public class ScheduledSend
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public int CampaignId { get; set; }
+    public string ToEmail { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public string? Variant { get; set; }
+    public DateTime DueAt { get; set; }
+    public string Status { get; set; } = "pending";  // pending | sent | skipped | failed
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? SentAt { get; set; }
+}
+
 public class Campaign
 {
     public int Id { get; set; }
@@ -376,6 +392,7 @@ public class Campaign
     public int AbTestHours { get; set; } = 4;         // how long to run the test before picking a winner
     public DateTime? AbTestStartedAt { get; set; }
     public string? AbWinner { get; set; }             // "A" | "B" once decided
+    public bool SendTimeOptimize { get; set; }        // send each recipient at THEIR best hour (queued per-contact)
 }
 
 /// <summary>A purchase reported by the customer's store (via the API), attributed to the campaign or automation

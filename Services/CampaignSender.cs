@@ -14,6 +14,10 @@ public interface ICampaignSender
     Task SendAbTestAsync(int campaignId, CancellationToken ct = default);
     /// <summary>Decide the A/B winner and send the winning subject to everyone not in the test group.</summary>
     Task FinalizeAbAsync(int campaignId, CancellationToken ct = default);
+    /// <summary>Queue a campaign's recipients for send-time optimization (each at their own best local hour).</summary>
+    Task<int> QueueOptimizedAsync(int campaignId, CancellationToken ct = default);
+    /// <summary>Process any due per-contact scheduled sends (called on a timer by SendTimeScanner).</summary>
+    Task ProcessDueScheduledSendsAsync(CancellationToken ct = default);
 }
 
 public class CampaignSender : ICampaignSender
@@ -82,15 +86,109 @@ public class CampaignSender : ICampaignSender
         var utm = Utm.Build(tenant, c.Name);
         foreach (var r in list)
         {
-            var html = preheaderPrefix + Branding.Wrap(Personalization.Apply(c.BodyHtml, r), tenant);
-            var (token, tracked) = _tracker.Prepare(html, trackBase, utm);
-            var body = await _footer.AppendAsync(tracked, c.TenantId, token, ct);   // compliance footer + unsubscribe link
-            var (ok, err) = await _email.SendAsync(r.Email, subject, body, c.FromEmail, c.FromName, _footer.UnsubHeaders(token), c.TenantId, ct);
-            _db.SendLogs.Add(new SendLog { TenantId = c.TenantId, CampaignId = c.Id, ToEmail = r.Email, Ok = ok, Error = err, Token = token, Variant = variant });
+            var (ok, _) = await SendOneAsync(c, r, subject, variant, tenant, trackBase, utm, ct);
             if (ok) sent++; else failed++;
             await Task.Delay(60, ct);   // gentle pacing on a shared relay
         }
         return (sent, failed);
+    }
+
+    /// <summary>Compose + send ONE recipient's email and record the SendLog (not saved here — the caller saves).
+    /// Shared by the immediate send loop and the send-time-optimized queue processor.</summary>
+    private async Task<(bool ok, string? err)> SendOneAsync(Campaign c, Contact r, string subject, string? variant,
+        Tenant? tenant, string? trackBase, string? utm, CancellationToken ct)
+    {
+        var html = PreheaderBlock(c.Preheader) + Branding.Wrap(Personalization.Apply(c.BodyHtml, r), tenant);
+        var (token, tracked) = _tracker.Prepare(html, trackBase, utm);
+        var body = await _footer.AppendAsync(tracked, c.TenantId, token, ct);   // compliance footer + unsubscribe link
+        var (ok, err) = await _email.SendAsync(r.Email, subject, body, c.FromEmail, c.FromName, _footer.UnsubHeaders(token), c.TenantId, ct);
+        _db.SendLogs.Add(new SendLog { TenantId = c.TenantId, CampaignId = c.Id, ToEmail = r.Email, Ok = ok, Error = err, Token = token, Variant = variant });
+        return (ok, err);
+    }
+
+    // ── Send-time optimization: queue each recipient for THEIR best local hour ───────
+    public async Task<int> QueueOptimizedAsync(int campaignId, CancellationToken ct = default)
+    {
+        var c = await _db.Campaigns.FirstOrDefaultAsync(x => x.Id == campaignId, ct);
+        if (c == null) return 0;
+        var recipients = await RecipientsAsync(c, ct);
+        if (recipients.Count == 0)
+        {
+            c.Status = CampaignStatus.Sent; c.SentAt = DateTime.UtcNow; c.Recipients = 0;
+            await _db.SaveChangesAsync(ct);
+            return 0;
+        }
+        var (_, _, remaining) = await _quota.MonthAsync(c.TenantId, ct);
+        if (recipients.Count > remaining) recipients = recipients.Take(remaining).ToList();
+
+        var tenant = await _db.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == c.TenantId, ct);
+        var tz = tenant?.TimeZoneId;
+        var emails = recipients.Select(r => r.Email).ToList();
+        var opens = await _db.SendLogs.Where(s => s.TenantId == c.TenantId && s.OpenedAt != null && emails.Contains(s.ToEmail))
+            .Select(s => new { s.ToEmail, s.OpenedAt }).ToListAsync(ct);
+        var byEmail = opens.GroupBy(o => o.ToEmail, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => SendTime.BestHour(g.Select(x => x.OpenedAt!.Value), tz), StringComparer.OrdinalIgnoreCase);
+        int? wsHour = SendTime.Best(opens.Select(o => o.OpenedAt!.Value), tz).hour;   // workspace fallback
+        const int defaultHour = 10;
+
+        c.Status = CampaignStatus.Sending; c.Recipients = recipients.Count; c.Sent = 0; c.Failed = 0;
+        foreach (var r in recipients)
+        {
+            int hour = byEmail.TryGetValue(r.Email, out var h) && h != null ? h.Value : (wsHour ?? defaultHour);
+            _db.ScheduledSends.Add(new ScheduledSend
+            {
+                TenantId = c.TenantId, CampaignId = c.Id, ToEmail = r.Email, Subject = c.Subject,
+                DueAt = SendTime.NextHourOccurrenceUtc(hour, tz)
+            });
+        }
+        await _db.SaveChangesAsync(ct);
+        _log.LogInformation("Campaign {Id}: queued {N} recipients for send-time optimization", c.Id, recipients.Count);
+        return recipients.Count;
+    }
+
+    public async Task ProcessDueScheduledSendsAsync(CancellationToken ct = default)
+    {
+        var now = DateTime.UtcNow;
+        var due = await _db.ScheduledSends.Where(s => s.Status == "pending" && s.DueAt <= now)
+            .OrderBy(s => s.DueAt).Take(200).ToListAsync(ct);
+        if (due.Count == 0) return;
+
+        var campIds = due.Select(d => d.CampaignId).Distinct().ToList();
+        var camps = (await _db.Campaigns.Where(x => campIds.Contains(x.Id)).ToListAsync(ct)).ToDictionary(x => x.Id);
+        var tenantIds = camps.Values.Select(x => x.TenantId).Distinct().ToList();
+        var tenMap = (await _db.Tenants.AsNoTracking().Where(x => tenantIds.Contains(x.Id)).ToListAsync(ct)).ToDictionary(x => x.Id);
+
+        foreach (var row in due)
+        {
+            if (!camps.TryGetValue(row.CampaignId, out var c)
+                || c.Status is CampaignStatus.Failed) { row.Status = "skipped"; continue; }
+            // Re-check the recipient is still sendable at send time (they may have unsubscribed/snoozed after queuing).
+            var contact = await _db.Contacts.FirstOrDefaultAsync(x => x.TenantId == c.TenantId && x.Email == row.ToEmail, ct);
+            if (contact == null || !contact.Subscribed
+                || await _suppress.IsBlockedAsync(c.TenantId, row.ToEmail, marketing: true, ct)
+                || IsSnoozed(contact)) { row.Status = "skipped"; continue; }
+            var (_, _, remaining) = await _quota.MonthAsync(c.TenantId, ct);
+            if (remaining <= 0) { row.Status = "skipped"; continue; }
+
+            var tenant = tenMap.GetValueOrDefault(c.TenantId);
+            var trackBase = tenant != null && tenant.TrackingReady ? $"https://{tenant.TrackingDomain}" : null;
+            var utm = Utm.Build(tenant, c.Name);
+            var (ok, _) = await SendOneAsync(c, contact, row.Subject, row.Variant, tenant, trackBase, utm, ct);
+            row.Status = ok ? "sent" : "failed"; row.SentAt = now;
+            if (ok) c.Sent++; else c.Failed++;
+            await Task.Delay(50, ct);
+        }
+        await _db.SaveChangesAsync(ct);
+
+        // Mark a campaign Sent once none of its queued sends remain pending.
+        foreach (var c in camps.Values.Where(c => c.Status == CampaignStatus.Sending))
+        {
+            if (!await _db.ScheduledSends.AnyAsync(s => s.CampaignId == c.Id && s.Status == "pending", ct))
+            {
+                c.Status = CampaignStatus.Sent; c.SentAt = DateTime.UtcNow;
+            }
+        }
+        await _db.SaveChangesAsync(ct);
     }
 
     /// <summary>A hidden preview-text block for the top of the email body (shown after the subject in inboxes),

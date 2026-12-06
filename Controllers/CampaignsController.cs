@@ -202,7 +202,8 @@ public class CampaignsController : AppBaseController
                 TenantId = TenantId, Name = vm.Name.Trim(), Subject = vm.Subject.Trim(),
                 Preheader = vm.Preheader?.Trim() ?? "",
                 FromName = string.IsNullOrWhiteSpace(vm.FromName) ? TenantName : vm.FromName.Trim(),
-                FromEmail = vm.FromEmail?.Trim() ?? "", BodyHtml = vm.BodyHtml ?? "", DesignJson = vm.DesignJson ?? ""
+                FromEmail = vm.FromEmail?.Trim() ?? "", BodyHtml = vm.BodyHtml ?? "", DesignJson = vm.DesignJson ?? "",
+                SendTimeOptimize = vm.SendTimeOptimize
             };
             ApplyTarget(c, Request.Form["target"]);
             ApplyAb(c, vm);
@@ -232,6 +233,7 @@ public class CampaignsController : AppBaseController
         c.Preheader = vm.Preheader?.Trim() ?? "";
         c.FromName = string.IsNullOrWhiteSpace(vm.FromName) ? TenantName : vm.FromName.Trim();
         c.FromEmail = vm.FromEmail?.Trim() ?? ""; c.BodyHtml = vm.BodyHtml ?? ""; c.DesignJson = vm.DesignJson ?? "";
+        c.SendTimeOptimize = vm.SendTimeOptimize;
         ApplyTarget(c, Request.Form["target"]);
         ApplyAb(c, vm);
         await Db.SaveChangesAsync();
@@ -256,6 +258,11 @@ public class CampaignsController : AppBaseController
         {
             await _sender.SendAbTestAsync(id);
             TempData["Ok"] = $"A/B test started — the winning subject sends to the rest after {c.AbTestHours}h (or pick a winner early).";
+        }
+        else if (c.SendTimeOptimize)
+        {
+            var queued = await _sender.QueueOptimizedAsync(id);
+            TempData["Ok"] = $"Send-time optimization on — {queued:N0} emails queued to each subscriber's best hour. They'll go out automatically over the next 24 hours.";
         }
         else
         {

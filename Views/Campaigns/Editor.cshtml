@@ -105,6 +105,11 @@
                             <p class="text-[11px] text-stone-400">We send both subjects to the test group, then the winner to everyone else.</p>
                         </div>
                     </div>
+                    <!-- Send-time optimization -->
+                    <div class="border-t border-stone-100 pt-3">
+                        <label class="flex items-center gap-2 text-sm font-medium"><input type="checkbox" asp-for="SendTimeOptimize" class="rounded"> ⏰ Send at each subscriber's best time</label>
+                        <p class="mt-1 text-[11px] text-stone-400">Instead of sending all at once, Postlys delivers to each person at the hour they usually open email (learned from their history), over the next 24 hours. New contacts use your workspace's best hour.</p>
+                    </div>
                 </div>
             </div>
             <button type="button" onclick="aiWriteOpen()" class="text-sm font-semibold text-orange-600 hover:text-orange-800 px-3 py-1.5 rounded-lg hover:bg-orange-50">✨ Write with AI</button>

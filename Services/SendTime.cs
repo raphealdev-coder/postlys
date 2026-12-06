@@ -26,6 +26,26 @@ public static class SendTime
         return (bh, bd, n);
     }
 
+    /// <summary>One contact's best open hour (0–23) in the given timezone, or null if they've never opened.</summary>
+    public static int? BestHour(IEnumerable<DateTime> openUtc, string? tzId)
+    {
+        var tz = ResolveTz(tzId);
+        var hours = new int[24]; int n = 0;
+        foreach (var u in openUtc) { var l = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(u, DateTimeKind.Utc), tz); hours[l.Hour]++; n++; }
+        return n == 0 ? (int?)null : Array.IndexOf(hours, hours.Max());
+    }
+
+    /// <summary>Next UTC instant at the given local hour — today if still ahead, else tomorrow.</summary>
+    public static DateTime NextHourOccurrenceUtc(int hour, string? tzId)
+    {
+        var tz = ResolveTz(tzId);
+        hour = Math.Clamp(hour, 0, 23);
+        var nowLocal = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
+        var target = nowLocal.Date.AddHours(hour);
+        if (target <= nowLocal.AddMinutes(1)) target = target.AddDays(1);
+        return TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(target, DateTimeKind.Unspecified), tz);
+    }
+
     public static TimeZoneInfo ResolveTz(string? tzId)
     {
         if (string.IsNullOrWhiteSpace(tzId)) return TimeZoneInfo.Utc;

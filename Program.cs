@@ -79,6 +79,7 @@ builder.Services.AddHostedService<AutomationRunner>();
 builder.Services.AddHostedService<CampaignScheduler>();
 builder.Services.AddHostedService<AutomationTriggerScanner>();
 builder.Services.AddHostedService<AbandonedCartScanner>();
+builder.Services.AddHostedService<SendTimeScanner>();
 // Persist data-protection keys in the database so auth cookies survive redeploys and work across instances.
 builder.Services.AddDataProtection().SetApplicationName("Postlys").PersistKeysToDbContext<AppDbContext>();
 builder.Services.AddControllersWithViews();
@@ -187,6 +188,14 @@ using (var scope = app.Services.CreateScope())
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"RecurInterval\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"SegmentId\" INTEGER NULL;"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"ScheduledAt\" TEXT NULL;"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"SendTimeOptimize\" INTEGER NOT NULL DEFAULT 0;"); } catch { /* exists */ }
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"ScheduledSends\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_ScheduledSends\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"CampaignId\" INTEGER NOT NULL, \"ToEmail\" TEXT NOT NULL, " +
+        "\"Subject\" TEXT NOT NULL, \"Variant\" TEXT NULL, \"DueAt\" TEXT NOT NULL, \"Status\" TEXT NOT NULL, " +
+        "\"CreatedAt\" TEXT NOT NULL, \"SentAt\" TEXT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_ScheduledSends_Status_DueAt\" ON \"ScheduledSends\" (\"Status\", \"DueAt\");"); } catch { }
     foreach (var col in new[] {
         "\"IsAbTest\" INTEGER NOT NULL DEFAULT 0", "\"AbSubjectB\" TEXT NOT NULL DEFAULT ''",
         "\"AbTestPercent\" INTEGER NOT NULL DEFAULT 20", "\"AbWinnerMetric\" TEXT NOT NULL DEFAULT 'opens'",
@@ -268,6 +277,14 @@ using (var scope = app.Services.CreateScope())
             "\"BlockedDomainsCsv\" text NOT NULL DEFAULT ''", "\"BounceProtection\" boolean NOT NULL DEFAULT true",
             "\"WhatsAppNumber\" text NOT NULL DEFAULT ''", "\"WhatsAppRequested\" boolean NOT NULL DEFAULT false" })
         { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Tenants\" ADD COLUMN IF NOT EXISTS {col};"); } catch { /* exists */ } }
+        // New columns on other existing tables + new tables also need patching on prod Postgres.
+        try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"SendTimeOptimize\" boolean NOT NULL DEFAULT false;"); } catch { }
+        try { db.Database.ExecuteSqlRaw(
+            "CREATE TABLE IF NOT EXISTS \"ScheduledSends\" (" +
+            "\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, \"CampaignId\" integer NOT NULL, " +
+            "\"ToEmail\" text NOT NULL, \"Subject\" text NOT NULL, \"Variant\" text NULL, " +
+            "\"DueAt\" timestamp NOT NULL, \"Status\" text NOT NULL, \"CreatedAt\" timestamp NOT NULL, \"SentAt\" timestamp NULL);"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_ScheduledSends_Status_DueAt\" ON \"ScheduledSends\" (\"Status\", \"DueAt\");"); } catch { }
     }
 
     var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();
