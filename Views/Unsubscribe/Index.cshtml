@@ -4,6 +4,9 @@
     bool unsub = ViewBag.Unsubscribed == true;
     bool justChanged = ViewBag.JustChanged == true;
     bool resubscribed = ViewBag.Resubscribed == true;
+    DateTime? snoozedUntil = ViewBag.SnoozedUntil as DateTime?;
+    bool justSnoozed = ViewBag.JustSnoozed == true;
+    bool justResumed = ViewBag.JustResumed == true;
     string token = ViewBag.Token ?? "";
     string email = ViewBag.Email ?? "";
     string org = ViewBag.Org ?? "this sender";
@@ -55,12 +58,41 @@
                 {
                     <div class="mb-4 text-sm bg-emerald-50 text-emerald-800 border border-emerald-100 rounded-lg px-3 py-2">You're subscribed again — welcome back.</div>
                 }
+                @if (justSnoozed && snoozedUntil != null)
+                {
+                    <div class="mb-4 text-sm bg-amber-50 text-amber-800 border border-amber-100 rounded-lg px-3 py-2">Emails paused until <b>@snoozedUntil.Value.ToLocalTime().ToString("d MMM yyyy")</b>. We'll pick back up then.</div>
+                }
+                @if (justResumed)
+                {
+                    <div class="mb-4 text-sm bg-emerald-50 text-emerald-800 border border-emerald-100 rounded-lg px-3 py-2">Your emails have resumed.</div>
+                }
                 <h1 class="text-lg font-bold">Manage your subscription</h1>
                 <p class="mt-2 text-sm text-stone-500"><span class="font-semibold text-stone-700">@email</span> is subscribed to updates from <span class="font-semibold text-stone-700">@org</span>.</p>
-                <form method="post" action="/u/@token" class="mt-6">
-                    <button class="w-full grad text-white font-semibold text-sm px-4 py-2.5 rounded-lg hover:opacity-95 transition">Unsubscribe from these emails</button>
+
+                @if (snoozedUntil != null && !justResumed)
+                {
+                    <div class="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                        Your emails are paused until <b>@snoozedUntil.Value.ToLocalTime().ToString("d MMM yyyy")</b>.
+                        <form method="post" action="/u/@token/resume" class="mt-3"><button class="w-full bg-white border border-amber-200 hover:bg-amber-100 font-semibold text-sm px-4 py-2 rounded-lg transition text-amber-800">Resume emails now</button></form>
+                    </div>
+                }
+                else
+                {
+                    <div class="mt-6 text-left">
+                        <p class="text-sm font-semibold text-stone-700 text-center">Getting too many? Take a break instead 👇</p>
+                        <div class="mt-3 grid grid-cols-3 gap-2">
+                            @foreach (var d in new[] { 30, 60, 90 })
+                            {
+                                <form method="post" action="/u/@token/snooze"><input type="hidden" name="days" value="@d" /><button class="w-full border border-stone-200 hover:border-orange-300 hover:bg-orange-50 font-semibold text-sm px-2 py-2.5 rounded-lg transition">@d days</button></form>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <form method="post" action="/u/@token" class="mt-5">
+                    <button class="w-full grad text-white font-semibold text-sm px-4 py-2.5 rounded-lg hover:opacity-95 transition">Unsubscribe from all emails</button>
                 </form>
-                <p class="mt-3 text-xs text-stone-400">You'll be opted out immediately. You can resubscribe here anytime.</p>
+                <p class="mt-3 text-xs text-stone-400">Pausing keeps you subscribed — emails just stop until the date you pick. You can resubscribe anytime.</p>
             }
         </div>
         <p class="text-center text-xs text-stone-400 mt-5">Powered by <a href="/" class="font-semibold text-stone-500 hover:text-stone-700">Postlys</a></p>

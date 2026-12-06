@@ -50,7 +50,18 @@ public class CampaignSender : ICampaignSender
         var tenant = await _db.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == c.TenantId, ct);
         var blockedDomains = Compliance.ParseBlockedDomains(tenant?.BlockedDomainsCsv);
         return candidates.Where(x => x.Subscribed && !blocked.Contains(x.Email)
-            && !Compliance.IsDomainBlocked(x.Email, blockedDomains)).ToList();
+            && !Compliance.IsDomainBlocked(x.Email, blockedDomains)
+            && !IsSnoozed(x)).ToList();
+    }
+
+    /// <summary>A contact who chose "pause emails" on the preference center is skipped for marketing campaigns
+    /// until the snooze date passes (behaviour-triggered automations still run).</summary>
+    private static bool IsSnoozed(Contact c)
+    {
+        var attrs = ContactAttributes.Parse(c.AttributesJson);
+        return attrs.TryGetValue("_snooze_until", out var v)
+            && DateTime.TryParse(v, null, System.Globalization.DateTimeStyles.RoundtripKind, out var d)
+            && d > DateTime.UtcNow;
     }
 
     /// <summary>The actual send loop for a set of recipients with a given subject + optional A/B variant tag.</summary>
