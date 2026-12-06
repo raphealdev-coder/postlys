@@ -54,7 +54,12 @@
         { field: "created", label: "Signup date", type: "date" },
         { field: "list", label: "On list", type: "list" },
         { field: "opened", label: "Has opened an email", type: "activity" },
-        { field: "clicked", label: "Has clicked a link", type: "activity" }
+        { field: "clicked", label: "Has clicked a link", type: "activity" },
+        { field: "rfm", label: "Customer type (RFM)", type: "enum", options: [{v:"vip",l:"VIPs"},{v:"loyal",l:"Loyal"},{v:"active",l:"Customers"},{v:"new",l:"New"},{v:"at_risk",l:"At risk"},{v:"lost",l:"Lost"},{v:"engaged",l:"Engaged (no purchase)"},{v:"prospect",l:"Prospects"}] },
+        { field: "orders", label: "Orders (count)", type: "number" },
+        { field: "spent", label: "Total spent", type: "number" },
+        { field: "last_order_days", label: "Days since last order", type: "number" },
+        { field: "last_engaged_days", label: "Days since last open/click", type: "number" }
     ];
     window.__custom = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(fields.Select(f => new { field = "attr:" + f.Key, label = f.Label, type = f.Type })));
     window.__lists = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(lists.Select(l => new { id = l.Id, name = l.Name })));

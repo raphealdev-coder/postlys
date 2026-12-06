@@ -28,16 +28,23 @@ public static class ContactAttributes
 
 public record SegmentRule(string Field, string Op, string? Value);
 
-/// <summary>Precomputed per-tenant context a segment needs beyond the Contact row (activity sets).</summary>
+/// <summary>Precomputed per-tenant context a segment needs beyond the Contact row (activity sets + RFM).</summary>
 public class SegmentContext
 {
     public HashSet<string> Opened = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Clicked = new(StringComparer.OrdinalIgnoreCase);
+    // RFM inputs, keyed by email (populated only when a rule needs them).
+    public Dictionary<string, int> Orders = new(StringComparer.OrdinalIgnoreCase);       // lifetime order count
+    public Dictionary<string, long> Spent = new(StringComparer.OrdinalIgnoreCase);       // lifetime spend (minor units)
+    public Dictionary<string, DateTime> LastOrder = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, DateTime> LastSeen = new(StringComparer.OrdinalIgnoreCase); // last open/click
 }
 
 public interface ISegmentService
 {
     List<SegmentRule> ParseRules(string? json);
+    /// <summary>How many contacts fall into each RFM label (one efficient pass). Key = label key.</summary>
+    Task<Dictionary<string, int>> RfmCountsAsync(int tenantId, CancellationToken ct = default);
     Task<List<Contact>> MatchAsync(int tenantId, Segment seg, CancellationToken ct = default);
     Task<List<Contact>> MatchRulesAsync(int tenantId, string match, string rulesJson, CancellationToken ct = default);
     bool Matches(string match, List<SegmentRule> rules, Contact c, SegmentContext ctx);
@@ -59,6 +66,40 @@ public class SegmentService : ISegmentService
     public Task<List<Contact>> MatchAsync(int tenantId, Segment seg, CancellationToken ct = default)
         => MatchRulesAsync(tenantId, seg.Match, seg.RulesJson, ct);
 
+    public async Task<Dictionary<string, int>> RfmCountsAsync(int tenantId, CancellationToken ct = default)
+    {
+        var contacts = await _db.Contacts.Where(c => c.TenantId == tenantId)
+            .Select(c => new { c.Email, c.CreatedAt }).ToListAsync(ct);
+        var ctx = new SegmentContext();
+        var purchases = await _db.Purchases.Where(p => p.TenantId == tenantId)
+            .Select(p => new { p.Email, p.AmountMinor, p.OccurredAt }).ToListAsync(ct);
+        foreach (var g in purchases.GroupBy(p => p.Email, StringComparer.OrdinalIgnoreCase))
+        {
+            ctx.Orders[g.Key] = g.Count();
+            ctx.Spent[g.Key] = g.Sum(x => x.AmountMinor);
+            ctx.LastOrder[g.Key] = g.Max(x => x.OccurredAt);
+        }
+        var eng = await _db.SendLogs.Where(s => s.TenantId == tenantId && (s.OpenedAt != null || s.ClickedAt != null))
+            .Select(s => new { s.ToEmail, s.OpenedAt, s.ClickedAt }).ToListAsync(ct);
+        foreach (var g in eng.GroupBy(s => s.ToEmail, StringComparer.OrdinalIgnoreCase))
+        {
+            var last = g.Max(x => (x.ClickedAt ?? x.OpenedAt) ?? DateTime.MinValue);
+            if (last > DateTime.MinValue) ctx.LastSeen[g.Key] = last;
+        }
+        var counts = new Dictionary<string, int>();
+        foreach (var c in contacts)
+        {
+            int orders = ctx.Orders.TryGetValue(c.Email, out var o) ? o : 0;
+            long spent = ctx.Spent.TryGetValue(c.Email, out var sp) ? sp : 0;
+            int? lod = ctx.LastOrder.TryGetValue(c.Email, out var lo) ? Math.Max(0, (int)(DateTime.UtcNow - lo).TotalDays) : (int?)null;
+            int? lsd = ctx.LastSeen.TryGetValue(c.Email, out var ls) ? Math.Max(0, (int)(DateTime.UtcNow - ls).TotalDays) : (int?)null;
+            int created = Math.Max(0, (int)(DateTime.UtcNow - c.CreatedAt).TotalDays);
+            var label = MailFlows.Models.Rfm.Classify(orders, spent, lod, lsd, created);
+            counts[label] = counts.GetValueOrDefault(label) + 1;
+        }
+        return counts;
+    }
+
     public async Task<List<Contact>> MatchRulesAsync(int tenantId, string match, string rulesJson, CancellationToken ct = default)
     {
         var rules = ParseRules(rulesJson);
@@ -68,6 +109,25 @@ public class SegmentService : ISegmentService
         {
             ctx.Opened = (await _db.SendLogs.Where(s => s.TenantId == tenantId && s.OpenedAt != null).Select(s => s.ToEmail).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             ctx.Clicked = (await _db.SendLogs.Where(s => s.TenantId == tenantId && s.ClickedAt != null).Select(s => s.ToEmail).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+        // RFM fields need purchase aggregates + last-engagement per email.
+        if (rules.Any(r => r.Field is "rfm" or "orders" or "spent" or "last_order_days" or "last_engaged_days"))
+        {
+            var purchases = await _db.Purchases.Where(p => p.TenantId == tenantId)
+                .Select(p => new { p.Email, p.AmountMinor, p.OccurredAt }).ToListAsync(ct);
+            foreach (var g in purchases.GroupBy(p => p.Email, StringComparer.OrdinalIgnoreCase))
+            {
+                ctx.Orders[g.Key] = g.Count();
+                ctx.Spent[g.Key] = g.Sum(x => x.AmountMinor);
+                ctx.LastOrder[g.Key] = g.Max(x => x.OccurredAt);
+            }
+            var eng = await _db.SendLogs.Where(s => s.TenantId == tenantId && (s.OpenedAt != null || s.ClickedAt != null))
+                .Select(s => new { s.ToEmail, s.OpenedAt, s.ClickedAt }).ToListAsync(ct);
+            foreach (var g in eng.GroupBy(s => s.ToEmail, StringComparer.OrdinalIgnoreCase))
+            {
+                var last = g.Max(x => (x.ClickedAt ?? x.OpenedAt) ?? DateTime.MinValue);
+                if (last > DateTime.MinValue) ctx.LastSeen[g.Key] = last;
+            }
         }
         return contacts.Where(c => Matches(match, rules, c, ctx)).ToList();
     }
@@ -108,6 +168,11 @@ public class SegmentService : ISegmentService
                     _ => false,
                 };
             }
+            case "rfm": { var label = ContactRfm(c, ctx); return op == "not_equals" ? label != val : label == val; }
+            case "orders": return NumOp(op, (ctx.Orders.TryGetValue(c.Email, out var oc) ? oc : 0).ToString(), val);
+            case "spent": return NumOp(op, ((ctx.Spent.TryGetValue(c.Email, out var sp) ? sp : 0) / 100.0).ToString(System.Globalization.CultureInfo.InvariantCulture), val);
+            case "last_order_days": return NumOp(op, DaysSince(ctx.LastOrder, c.Email).ToString(), val);
+            case "last_engaged_days": return NumOp(op, DaysSince(ctx.LastSeen, c.Email).ToString(), val);
             case "email": return TextOp(op, c.Email ?? "", val);
             case "name": return TextOp(op, c.Name ?? "", val);
             case "created": return DateOp(op, c.CreatedAt, val);
@@ -131,6 +196,20 @@ public class SegmentService : ISegmentService
                 }
                 return false;
         }
+    }
+
+    private static int DaysSince(Dictionary<string, DateTime> map, string email) =>
+        map.TryGetValue(email, out var d) ? Math.Max(0, (int)(DateTime.UtcNow - d).TotalDays) : 99999;
+
+    /// <summary>Classify a contact into an RFM label using the precomputed context.</summary>
+    private static string ContactRfm(Contact c, SegmentContext ctx)
+    {
+        int orders = ctx.Orders.TryGetValue(c.Email, out var o) ? o : 0;
+        long spent = ctx.Spent.TryGetValue(c.Email, out var s) ? s : 0;
+        int? lod = ctx.LastOrder.TryGetValue(c.Email, out var lo) ? Math.Max(0, (int)(DateTime.UtcNow - lo).TotalDays) : (int?)null;
+        int? lsd = ctx.LastSeen.TryGetValue(c.Email, out var ls) ? Math.Max(0, (int)(DateTime.UtcNow - ls).TotalDays) : (int?)null;
+        int created = Math.Max(0, (int)(DateTime.UtcNow - c.CreatedAt).TotalDays);
+        return MailFlows.Models.Rfm.Classify(orders, spent, lod, lsd, created);
     }
 
     private static bool IsEmpty(string s) => string.IsNullOrWhiteSpace(s);

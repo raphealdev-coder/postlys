@@ -26,7 +26,7 @@
     if (NO_VALUE.has(rule.op)) return "";
     const v = rule.value == null ? "" : rule.value;
     if (def.type === "enum")
-      return `<select data-k="value" class="border border-stone-200 rounded-lg px-2 py-1.5 text-sm bg-white">${def.options.map(o => `<option value="${esc(o)}" ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+      return `<select data-k="value" class="border border-stone-200 rounded-lg px-2 py-1.5 text-sm bg-white">${def.options.map(o => { const ov = (o && o.v != null) ? o.v : o; const ol = (o && o.l != null) ? o.l : o; return `<option value="${esc(ov)}" ${String(ov) === String(v) ? "selected" : ""}>${esc(ol)}</option>`; }).join("")}</select>`;
     if (def.type === "list")
       return `<select data-k="value" class="border border-stone-200 rounded-lg px-2 py-1.5 text-sm bg-white">${LISTS.map(l => `<option value="${l.id}" ${String(l.id) === String(v) ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select>`;
     let t = "text";

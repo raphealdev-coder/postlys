@@ -20,7 +20,27 @@ public class SegmentsController : AppBaseController
         foreach (var s in segments) counts[s.Id] = (await _seg.MatchAsync(TenantId, s)).Count;
         ViewBag.Counts = counts;
         ViewBag.Total = await Db.Contacts.CountAsync(c => c.TenantId == TenantId);
+        ViewBag.Rfm = await _seg.RfmCountsAsync(TenantId);   // smart-segment counts
         return View(segments);
+    }
+
+    /// <summary>One-click create of a ready-made RFM "smart segment" (then it's a normal, targetable segment).</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateSmart(string key)
+    {
+        if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
+        var label = MailFlows.Models.Rfm.Of(key);
+        var smart = MailFlows.Models.Rfm.SmartSegments.FirstOrDefault(s => s.Key == key);
+        if (label == null || smart.Key == null) { TempData["Err"] = "Unknown smart segment."; return RedirectToAction(nameof(Index)); }
+        // Don't duplicate if one already exists for this label.
+        var existing = await Db.Segments.FirstOrDefaultAsync(s => s.TenantId == TenantId && s.Name == smart.Name);
+        if (existing != null) { TempData["Ok"] = $"\"{smart.Name}\" already exists."; return RedirectToAction(nameof(View), new { id = existing.Id }); }
+        var rules = System.Text.Json.JsonSerializer.Serialize(new[] { new { field = "rfm", op = "equals", value = key } });
+        var seg = new Segment { TenantId = TenantId, Name = smart.Name, Match = "all", RulesJson = rules };
+        Db.Segments.Add(seg);
+        await Db.SaveChangesAsync();
+        TempData["Ok"] = $"Smart segment \"{smart.Name}\" created — target it in any campaign or automation.";
+        return RedirectToAction(nameof(View), new { id = seg.Id });
     }
 
     [HttpGet]
