@@ -275,6 +275,15 @@ public class CampaignsController : AppBaseController
         return Json(new { ok, subjects, error });
     }
 
+    /// <summary>AI: write a full email (subject + editor design) from a short brief, using the workspace's own key.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AiWrite(string? brief, string? tone)
+    {
+        if (!Perm.CanEdit(Role)) return Json(new { ok = false, error = "You don't have permission." });
+        var (ok, subject, designJson, error) = await _ai.WriteEmailAsync(TenantId, brief ?? "", tone);
+        return Json(new { ok, subject, design = designJson, error });
+    }
+
     /// <summary>Send the current email to one address as a preview (no tracking, no SendLog, not counted).</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> TestSend(string to, string? subject, string? bodyHtml, string? fromName, string? fromEmail)

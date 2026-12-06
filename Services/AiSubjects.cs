@@ -11,6 +11,8 @@ namespace MailFlows.Services;
 public interface IAiSubjects
 {
     Task<(bool ok, string[] subjects, string? error)> SuggestAsync(int tenantId, string? emailHtml, CancellationToken ct = default);
+    /// <summary>Write a full marketing email from a short brief. Returns a subject + an editor design (blocks JSON).</summary>
+    Task<(bool ok, string subject, string designJson, string? error)> WriteEmailAsync(int tenantId, string brief, string? tone, CancellationToken ct = default);
 }
 
 public class AiSubjects : IAiSubjects
@@ -60,10 +62,80 @@ public class AiSubjects : IAiSubjects
 
     private class AiError : Exception { public AiError(string m) : base(m) { } }
 
-    private async Task<string> CallAnthropicAsync(HttpClient client, Tenant t, string prompt, CancellationToken ct)
+    public async Task<(bool ok, string subject, string designJson, string? error)> WriteEmailAsync(int tenantId, string brief, string? tone, CancellationToken ct = default)
+    {
+        var t = await _db.Tenants.FindAsync(new object?[] { tenantId }, ct);
+        if (t == null || !t.AiEnabled)
+            return (false, "", "", "Connect your own AI key in Settings → AI assistant to use this.");
+        brief = (brief ?? "").Trim();
+        if (brief.Length < 3) return (false, "", "", "Tell the AI what the email is about first.");
+        var toneClean = string.IsNullOrWhiteSpace(tone) ? "friendly and persuasive" : tone.Trim();
+
+        var prompt =
+            "You are an expert email marketing copywriter. Write a short marketing email from the brief below.\n" +
+            "Return ONLY valid minified JSON (no markdown, no commentary) in EXACTLY this shape:\n" +
+            "{\"subject\":\"...\",\"blocks\":[{\"type\":\"heading\",\"text\":\"...\"},{\"type\":\"text\",\"text\":\"...\"},{\"type\":\"button\",\"text\":\"...\",\"href\":\"https://\"}]}\n" +
+            "Rules: exactly 1 heading, 2 to 4 text blocks (short paragraphs), and 1 button. Allowed block types: heading, text, button. " +
+            "Subject under 60 characters. No emojis in the JSON keys. Keep the href as https:// for the user to fill in. " +
+            $"Tone: {toneClean}.\n\nBRIEF:\n{brief}";
+
+        var client = _http.CreateClient();
+        client.Timeout = TimeSpan.FromSeconds(45);
+        try
+        {
+            string raw = t.AiProvider.ToLowerInvariant() == "openai"
+                ? await CallOpenAiAsync(client, t, prompt, ct, 1400)
+                : await CallAnthropicAsync(client, t, prompt, ct, 1400);
+            var (subject, design) = ParseEmailJson(raw);
+            if (string.IsNullOrWhiteSpace(subject) || design == null)
+                return (false, "", "", "The AI returned an unexpected format — try again or rephrase your brief.");
+            return (true, subject, design, null);
+        }
+        catch (AiError ex) { return (false, "", "", ex.Message); }
+        catch (Exception ex) { return (false, "", "", "AI request failed: " + ex.Message.Split('\n')[0]); }
+    }
+
+    /// <summary>Parse the model's JSON into a safe editor design (whitelisted block types/fields).</summary>
+    private static (string subject, string? designJson) ParseEmailJson(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return ("", null);
+        int a = raw.IndexOf('{'), b = raw.LastIndexOf('}');
+        if (a < 0 || b <= a) return ("", null);
+        var json = raw.Substring(a, b - a + 1);
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            var subject = root.TryGetProperty("subject", out var s) ? (s.GetString() ?? "").Trim() : "";
+            var blocks = new List<object>();
+            if (root.TryGetProperty("blocks", out var bl) && bl.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var blk in bl.EnumerateArray())
+                {
+                    var type = blk.TryGetProperty("type", out var ty) ? (ty.GetString() ?? "").ToLowerInvariant() : "";
+                    var text = blk.TryGetProperty("text", out var tx) ? (tx.GetString() ?? "").Trim() : "";
+                    if (text.Length == 0 && type != "divider") continue;
+                    if (type == "heading") blocks.Add(new { type = "heading", text, level = 2, size = 24, align = "left", color = "#231a15" });
+                    else if (type == "text") blocks.Add(new { type = "text", text, align = "left", color = "#55504a", size = 15 });
+                    else if (type == "button")
+                    {
+                        var href = blk.TryGetProperty("href", out var h) ? (h.GetString() ?? "https://").Trim() : "https://";
+                        blocks.Add(new { type = "button", text = text.Length > 0 ? text : "Shop now", href, align = "left", bg = "#ea580c", color = "#ffffff", radius = 8 });
+                    }
+                    else if (type == "divider") blocks.Add(new { type = "divider", color = "#e7e2da" });
+                }
+            }
+            if (blocks.Count == 0) return (subject, null);
+            var design = JsonSerializer.Serialize(new { settings = new { }, blocks });
+            return (subject, design);
+        }
+        catch { return ("", null); }
+    }
+
+    private async Task<string> CallAnthropicAsync(HttpClient client, Tenant t, string prompt, CancellationToken ct, int maxTokens = 300)
     {
         var model = string.IsNullOrWhiteSpace(t.AiModel) ? "claude-haiku-5-5" : t.AiModel.Trim();
-        var body = JsonSerializer.Serialize(new { model, max_tokens = 300, messages = new[] { new { role = "user", content = prompt } } });
+        var body = JsonSerializer.Serialize(new { model, max_tokens = maxTokens, messages = new[] { new { role = "user", content = prompt } } });
         using var req = new HttpRequestMessage(HttpMethod.Post, $"{_anthropicBase}/v1/messages") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
         req.Headers.TryAddWithoutValidation("x-api-key", t.AiKey);
         req.Headers.TryAddWithoutValidation("anthropic-version", "2023-06-01");
@@ -78,10 +150,10 @@ public class AiSubjects : IAiSubjects
         return sb.ToString();
     }
 
-    private async Task<string> CallOpenAiAsync(HttpClient client, Tenant t, string prompt, CancellationToken ct)
+    private async Task<string> CallOpenAiAsync(HttpClient client, Tenant t, string prompt, CancellationToken ct, int maxTokens = 300)
     {
         var model = string.IsNullOrWhiteSpace(t.AiModel) ? "gpt-4o-mini" : t.AiModel.Trim();
-        var body = JsonSerializer.Serialize(new { model, max_tokens = 300, messages = new[] { new { role = "user", content = prompt } } });
+        var body = JsonSerializer.Serialize(new { model, max_tokens = maxTokens, messages = new[] { new { role = "user", content = prompt } } });
         using var req = new HttpRequestMessage(HttpMethod.Post, $"{_openaiBase}/v1/chat/completions") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
         req.Headers.TryAddWithoutValidation("Authorization", "Bearer " + t.AiKey);
         var resp = await client.SendAsync(req, ct);

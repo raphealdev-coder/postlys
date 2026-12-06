@@ -336,6 +336,7 @@
     },
     openTemplates, closeTemplates, openPreview, closePreview, previewMode,
     deselect() { selId = null; renderCanvas(); renderInspector(); },
+    loadDesign(d) { loadDesign(d); },
     flush: sync,
   };
 })();

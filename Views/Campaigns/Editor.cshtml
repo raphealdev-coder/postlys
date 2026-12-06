@@ -107,6 +107,7 @@
                     </div>
                 </div>
             </div>
+            <button type="button" onclick="aiWriteOpen()" class="text-sm font-semibold text-orange-600 hover:text-orange-800 px-3 py-1.5 rounded-lg hover:bg-orange-50">✨ Write with AI</button>
             <button type="button" onclick="EmailEditor.openTemplates()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Templates</button>
             <button type="button" onclick="EmailEditor.openPreview()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Preview</button>
             <button type="button" onclick="openTest()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Send test</button>
@@ -135,6 +136,34 @@
         </aside>
     </div>
 </form>
+
+<!-- Write with AI modal -->
+<div id="ai-write-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 flex items-center justify-center p-6" onclick="if(event.target===this)aiWriteClose()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+        <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+            <h2 class="font-bold text-sm">✨ Write with AI</h2>
+            <button type="button" onclick="aiWriteClose()" class="text-stone-400 hover:text-stone-700 text-xl leading-none">✕</button>
+        </div>
+        <div class="p-5 space-y-4">
+            <div>
+                <label class="text-xs font-semibold text-stone-500">What's the email about?</label>
+                <textarea id="ai-brief" rows="3" placeholder="e.g. Launch our new gold hoop earrings with 15% off this weekend for subscribers" class="mt-1 w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-400"></textarea>
+            </div>
+            <div class="flex items-center gap-2">
+                <label class="text-xs font-semibold text-stone-500">Tone</label>
+                <select id="ai-tone" class="border border-stone-200 rounded-lg px-2 py-1.5 text-sm bg-white">
+                    <option>Friendly &amp; persuasive</option><option>Playful</option><option>Luxury / premium</option>
+                    <option>Urgent</option><option>Professional</option><option>Warm &amp; personal</option>
+                </select>
+            </div>
+            <p class="text-[11px] text-stone-400">Uses your own AI key (Settings → AI assistant). The result replaces the current design — you can edit everything after.</p>
+            <div class="flex items-center gap-3">
+                <button type="button" id="ai-write-go" onclick="aiWriteGen()" class="grad text-white font-semibold px-5 py-2.5 rounded-lg text-sm">Generate email</button>
+                <span id="ai-write-msg" class="text-xs text-stone-500"></span>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Templates modal -->
 <div id="ed-tpl-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 flex items-center justify-center p-6" onclick="if(event.target===this)EmailEditor.closeTemplates()">
@@ -212,6 +241,30 @@
         design: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DesignJson ?? ""))
     });
     document.querySelector('form').addEventListener('submit', function () { EmailEditor.flush(); });
+
+    // ── AI: write a full email from a brief ──────────────────────────────────────
+    function aiWriteOpen(){ document.getElementById('ai-write-modal').classList.remove('hidden'); document.getElementById('ai-brief').focus(); }
+    function aiWriteClose(){ document.getElementById('ai-write-modal').classList.add('hidden'); }
+    async function aiWriteGen(){
+        var brief=(document.getElementById('ai-brief').value||'').trim();
+        var msg=document.getElementById('ai-write-msg'), btn=document.getElementById('ai-write-go');
+        if(brief.length<3){ msg.className='text-xs text-rose-500'; msg.textContent='Tell the AI what the email is about.'; return; }
+        btn.disabled=true; msg.className='text-xs text-stone-500'; msg.textContent='Writing… this can take a few seconds.';
+        var body=new URLSearchParams();
+        body.set('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+        body.set('brief', brief); body.set('tone', document.getElementById('ai-tone').value||'');
+        try{
+            var r=await fetch('/campaigns/aiwrite',{method:'POST',body});
+            var j=await r.json();
+            if(j.ok){
+                if(j.subject) document.querySelector('input[name="Subject"]').value=j.subject;
+                try{ EmailEditor.loadDesign(JSON.parse(j.design)); }catch(e){}
+                msg.className='text-xs text-emerald-600'; msg.textContent='Done ✓';
+                setTimeout(aiWriteClose, 600);
+            } else { msg.className='text-xs text-rose-500'; msg.textContent=j.error||'Could not generate.'; }
+        }catch(e){ msg.className='text-xs text-rose-500'; msg.textContent='Request failed.'; }
+        btn.disabled=false;
+    }
 
     // ── AI subject suggestions ───────────────────────────────────────────────────
     function escHtml(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
