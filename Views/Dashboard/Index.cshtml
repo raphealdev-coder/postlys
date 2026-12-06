@@ -1,6 +1,8 @@
 @using MailFlows.Data
+@using MailFlows.Services
 @{
     Layout = "_AppLayout";
+    int? bestHour = ViewBag.BestHour as int?; int? bestDay = ViewBag.BestDay as int?; int bestSample = ViewBag.BestSample ?? 0;
     int subscribed = ViewBag.Subscribed, unsubscribed = ViewBag.Unsubscribed, contacts = ViewBag.Contacts;
     long revMinor = ViewBag.RevenueMinor; string revCur = ViewBag.RevenueCurrency;
     double openRate = ViewBag.OpenRate, clickRate = ViewBag.ClickRate, unsubRate = ViewBag.UnsubRate;
@@ -52,6 +54,18 @@
         <div class="mt-1 w-56 h-1.5 rounded-full bg-stone-100 overflow-hidden"><div class="h-full @(quotaPct >= 90 ? "bg-rose-500" : "grad")" style="width:@(quotaPct)%"></div></div>
     </div>
 </div>
+
+@if (bestHour != null && bestDay != null)
+{
+    <div class="mb-4 rounded-xl border border-orange-100 bg-gradient-to-br from-orange-50/70 to-white p-4 flex items-center gap-3">
+        <span class="grad w-9 h-9 rounded-lg inline-flex items-center justify-center text-white shrink-0">@MailFlows.Models.Icons.Svg("clock","w-5 h-5")</span>
+        <div class="min-w-0">
+            <p class="text-sm font-bold">Best time to send</p>
+            <p class="text-xs text-stone-500">Your subscribers open most on <b class="text-stone-700">@SendTime.DayLabel(bestDay.Value)</b> around <b class="text-stone-700">@SendTime.HourLabel(bestHour.Value)</b>, based on @bestSample.ToString("N0") recent opens. Schedule campaigns then for more opens.</p>
+        </div>
+        <a href="/campaigns" class="ml-auto shrink-0 text-xs font-semibold grad text-white px-3 py-1.5 rounded-lg">Schedule a campaign</a>
+    </div>
+}
 
 <div class="grid lg:grid-cols-3 gap-5">
     <!-- Revenue + contacts -->

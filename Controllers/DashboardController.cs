@@ -80,6 +80,13 @@ public class DashboardController : AppBaseController
 
         ViewBag.ApiKey = await Db.ApiKeys.Where(k => k.TenantId == TenantId && !k.Revoked).Select(k => k.Key).FirstOrDefaultAsync();
 
+        // Best time to send — from the last 90 days of opens, in the workspace's timezone.
+        var openTimes = await Db.SendLogs
+            .Where(s => s.TenantId == TenantId && s.OpenedAt != null && s.OpenedAt >= now.AddDays(-90))
+            .Select(s => s.OpenedAt!.Value).ToListAsync();
+        var (bestHour, bestDay, bestSample) = MailFlows.Services.SendTime.Best(openTimes, tenant?.TimeZoneId);
+        ViewBag.BestHour = bestHour; ViewBag.BestDay = bestDay; ViewBag.BestSample = bestSample;
+
         // Onboarding checklist — real setup progress; the view hides it once every step is done.
         bool hasIdentity = !string.IsNullOrWhiteSpace(tenant?.PostalAddress);
         bool hasContacts = (subscribed + unsubscribed) > 0;
