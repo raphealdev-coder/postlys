@@ -282,6 +282,14 @@ public class CampaignsController : AppBaseController
         return Json(new { ok, subjects, error });
     }
 
+    /// <summary>Pre-send spam-score check — a local heuristic over the subject + body, no external provider.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public IActionResult SpamCheck(string? subject, string? bodyHtml)
+    {
+        var r = MailFlows.Services.SpamCheck.Analyze(subject, bodyHtml);
+        return Json(new { score = r.Score, rating = r.Rating, issues = r.Issues.Select(i => new { i.Severity, i.Message }) });
+    }
+
     /// <summary>AI: write a full email (subject + editor design) from a short brief, using the workspace's own key.</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AiWrite(string? brief, string? tone)

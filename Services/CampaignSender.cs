@@ -98,10 +98,12 @@ public class CampaignSender : ICampaignSender
     private async Task<(bool ok, string? err)> SendOneAsync(Campaign c, Contact r, string subject, string? variant,
         Tenant? tenant, string? trackBase, string? utm, CancellationToken ct)
     {
-        var html = PreheaderBlock(c.Preheader) + Branding.Wrap(Personalization.Apply(c.BodyHtml, r), tenant);
+        // Hand out a unique discount code for {{coupon}} (in subject and/or body), reused per recipient.
+        var (subj, rawBody) = await CouponService.ApplyAsync(_db, c.TenantId, r.Email, subject, c.BodyHtml, ct);
+        var html = PreheaderBlock(c.Preheader) + Branding.Wrap(Personalization.Apply(rawBody, r), tenant);
         var (token, tracked) = _tracker.Prepare(html, trackBase, utm);
         var body = await _footer.AppendAsync(tracked, c.TenantId, token, ct);   // compliance footer + unsubscribe link
-        var (ok, err) = await _email.SendAsync(r.Email, subject, body, c.FromEmail, c.FromName, _footer.UnsubHeaders(token), c.TenantId, ct);
+        var (ok, err) = await _email.SendAsync(r.Email, subj, body, c.FromEmail, c.FromName, _footer.UnsubHeaders(token), c.TenantId, ct);
         _db.SendLogs.Add(new SendLog { TenantId = c.TenantId, CampaignId = c.Id, ToEmail = r.Email, Ok = ok, Error = err, Token = token, Variant = variant });
         return (ok, err);
     }

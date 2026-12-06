@@ -344,6 +344,27 @@ public class ContentTemplate
 
 public enum CampaignStatus { Draft = 0, Sending = 1, Sent = 2, Failed = 3, Scheduled = 4, Testing = 5 }
 
+/// <summary>A pool of discount codes the merchant pre-creates in their store and uploads/generates here.
+/// Postlys hands out one unique unused code per recipient via the {{coupon}} merge tag.</summary>
+public class CouponPool
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class CouponCode
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public int PoolId { get; set; }
+    public string Code { get; set; } = "";
+    public string AssignedEmail { get; set; } = "";   // "" = available
+    public DateTime? AssignedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>One queued recipient for a send-time-optimized campaign — sent when DueAt (that contact's best
 /// local hour) arrives. Processed by SendTimeScanner.</summary>
 public class ScheduledSend

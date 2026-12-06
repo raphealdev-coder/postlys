@@ -196,6 +196,16 @@ using (var scope = app.Services.CreateScope())
         "\"Subject\" TEXT NOT NULL, \"Variant\" TEXT NULL, \"DueAt\" TEXT NOT NULL, \"Status\" TEXT NOT NULL, " +
         "\"CreatedAt\" TEXT NOT NULL, \"SentAt\" TEXT NULL);");
     try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_ScheduledSends_Status_DueAt\" ON \"ScheduledSends\" (\"Status\", \"DueAt\");"); } catch { }
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"CouponPools\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_CouponPools\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"Name\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"CouponCodes\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_CouponCodes\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"PoolId\" INTEGER NOT NULL, \"Code\" TEXT NOT NULL, " +
+        "\"AssignedEmail\" TEXT NOT NULL, \"AssignedAt\" TEXT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_CouponCodes_Tenant_Assigned\" ON \"CouponCodes\" (\"TenantId\", \"AssignedEmail\");"); } catch { }
     foreach (var col in new[] {
         "\"IsAbTest\" INTEGER NOT NULL DEFAULT 0", "\"AbSubjectB\" TEXT NOT NULL DEFAULT ''",
         "\"AbTestPercent\" INTEGER NOT NULL DEFAULT 20", "\"AbWinnerMetric\" TEXT NOT NULL DEFAULT 'opens'",
@@ -285,6 +295,11 @@ using (var scope = app.Services.CreateScope())
             "\"ToEmail\" text NOT NULL, \"Subject\" text NOT NULL, \"Variant\" text NULL, " +
             "\"DueAt\" timestamp NOT NULL, \"Status\" text NOT NULL, \"CreatedAt\" timestamp NOT NULL, \"SentAt\" timestamp NULL);"); } catch { }
         try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_ScheduledSends_Status_DueAt\" ON \"ScheduledSends\" (\"Status\", \"DueAt\");"); } catch { }
+        try { db.Database.ExecuteSqlRaw(
+            "CREATE TABLE IF NOT EXISTS \"CouponPools\" (\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, \"Name\" text NOT NULL, \"CreatedAt\" timestamp NOT NULL);"); } catch { }
+        try { db.Database.ExecuteSqlRaw(
+            "CREATE TABLE IF NOT EXISTS \"CouponCodes\" (\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, \"PoolId\" integer NOT NULL, \"Code\" text NOT NULL, \"AssignedEmail\" text NOT NULL, \"AssignedAt\" timestamp NULL, \"CreatedAt\" timestamp NOT NULL);"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_CouponCodes_Tenant_Assigned\" ON \"CouponCodes\" (\"TenantId\", \"AssignedEmail\");"); } catch { }
     }
 
     var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();

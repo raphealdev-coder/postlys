@@ -115,6 +115,7 @@
             <button type="button" onclick="aiWriteOpen()" class="text-sm font-semibold text-orange-600 hover:text-orange-800 px-3 py-1.5 rounded-lg hover:bg-orange-50">✨ Write with AI</button>
             <button type="button" onclick="EmailEditor.openTemplates()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Templates</button>
             <button type="button" onclick="EmailEditor.openPreview()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Preview</button>
+            <button type="button" onclick="spamCheck()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Spam check</button>
             <button type="button" onclick="openTest()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Send test</button>
             <button type="button" onclick="openSaveTpl()" class="text-sm font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-lg hover:bg-stone-100">Save as template</button>
             <button type="submit" class="grad text-white text-sm font-semibold px-4 py-1.5 rounded-lg">@(isEdit ? "Save changes" : "Save draft")</button>
@@ -141,6 +142,23 @@
         </aside>
     </div>
 </form>
+
+<!-- Spam check modal -->
+<div id="spam-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 flex items-center justify-center p-6" onclick="if(event.target===this)document.getElementById('spam-modal').classList.add('hidden')">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+        <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+            <h2 class="font-bold text-sm">Spam score</h2>
+            <button type="button" onclick="document.getElementById('spam-modal').classList.add('hidden')" class="text-stone-400 hover:text-stone-700 text-xl leading-none">✕</button>
+        </div>
+        <div class="p-5">
+            <div class="flex items-center gap-4">
+                <div id="spam-score" class="w-16 h-16 rounded-full flex items-center justify-center text-xl font-extrabold">—</div>
+                <div><div id="spam-rating" class="font-bold"></div><p class="text-xs text-stone-500">Higher is better. This is a local heuristic, not a guarantee.</p></div>
+            </div>
+            <ul id="spam-issues" class="mt-4 space-y-2 text-sm"></ul>
+        </div>
+    </div>
+</div>
 
 <!-- Write with AI modal -->
 <div id="ai-write-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 flex items-center justify-center p-6" onclick="if(event.target===this)aiWriteClose()">
@@ -246,6 +264,28 @@
         design: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DesignJson ?? ""))
     });
     document.querySelector('form').addEventListener('submit', function () { EmailEditor.flush(); });
+
+    // ── Spam-score check ─────────────────────────────────────────────────────────
+    async function spamCheck(){
+        EmailEditor.flush();
+        var body=new URLSearchParams();
+        body.set('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+        body.set('subject', document.querySelector('input[name="Subject"]').value||'');
+        body.set('bodyHtml', document.querySelector('[name="BodyHtml"]').value||'');
+        var m=document.getElementById('spam-modal'); m.classList.remove('hidden');
+        var sc=document.getElementById('spam-score'), rt=document.getElementById('spam-rating'), ul=document.getElementById('spam-issues');
+        sc.textContent='…'; sc.className='w-16 h-16 rounded-full flex items-center justify-center text-xl font-extrabold bg-stone-100 text-stone-500'; rt.textContent=''; ul.innerHTML='';
+        try{
+            var r=await fetch('/campaigns/spamcheck',{method:'POST',body}); var j=await r.json();
+            var color = j.score>=80 ? ['bg-emerald-50','text-emerald-700'] : j.score>=60 ? ['bg-amber-50','text-amber-700'] : ['bg-rose-50','text-rose-700'];
+            sc.className='w-16 h-16 rounded-full flex items-center justify-center text-xl font-extrabold '+color[0]+' '+color[1];
+            sc.textContent=j.score; rt.textContent=j.rating;
+            ul.innerHTML=(j.issues||[]).map(function(i){
+                var dot = i.severity==='high'?'🔴':i.severity==='med'?'🟠':i.severity==='low'?'🟡':'🟢';
+                return '<li class="flex items-start gap-2"><span>'+dot+'</span><span class="text-stone-600">'+escHtml(i.message)+'</span></li>';
+            }).join('');
+        }catch(e){ rt.textContent='Could not check.'; }
+    }
 
     // ── AI: write a full email from a brief ──────────────────────────────────────
     function aiWriteOpen(){ document.getElementById('ai-write-modal').classList.remove('hidden'); document.getElementById('ai-brief').focus(); }

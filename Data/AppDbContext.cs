@@ -36,6 +36,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
     public DbSet<ScheduledSend> ScheduledSends => Set<ScheduledSend>();
+    public DbSet<CouponPool> CouponPools => Set<CouponPool>();
+    public DbSet<CouponCode> CouponCodes => Set<CouponCode>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
