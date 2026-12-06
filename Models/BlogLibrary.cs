@@ -65,6 +65,73 @@ public static class BlogLibrary
 <h2>6. Run them side by side briefly</h2>
 <p>Keep Klaviyo live for a few days while you confirm Postlys is sending and tracking correctly, then switch off.</p>
 <p>Prefer help? Our team migrates you for free — see the <a href=""/migrate/klaviyo"">Klaviyo migration page</a>.</p>"),
+        new("how-to-grow-email-list", "Growth",
+            "How to grow your email list: 12 tactics that work",
+            "From high-converting popups to lead magnets and checkout opt-ins — practical, proven ways to grow a list of buyers, not freebie-seekers.",
+            "2026-12-01", 7,
+            @"<p>A bigger list is more revenue — if you grow it with the right people. Here are twelve tactics that work.</p>
+<h2>On your site</h2>
+<p><strong>1. A timed popup</strong> with a clear offer (free shipping, a discount, early access). <strong>2. An exit-intent popup</strong> to catch leavers. <strong>3. An inline form</strong> in your footer and blog posts. <strong>4. A checkout opt-in</strong> — buyers are your best subscribers.</p>
+<h2>With lead magnets</h2>
+<p><strong>5. A discount code</strong> for the first order. <strong>6. A useful guide or checklist</strong> your audience wants. <strong>7. A quiz</strong> that recommends a product and captures the email.</p>
+<h2>Off-site</h2>
+<p><strong>8. Social bio links</strong> to a hosted signup page. <strong>9. A giveaway</strong> (watch for freebie-seekers). <strong>10. Partnerships</strong> with complementary brands. <strong>11. Content/SEO</strong> that earns signups over time. <strong>12. Paid ads</strong> to a landing page with a strong offer.</p>
+<p>In Postlys, build hosted <a href=""/signup-forms"">forms and popups</a>, then route every new subscriber straight into a welcome automation.</p>"),
+        new("transactional-vs-marketing-email", "Basics",
+            "Transactional vs marketing email: what's the difference?",
+            "Receipts and password resets vs newsletters and promos — why the distinction matters for deliverability, consent and the law.",
+            "2026-11-26", 5,
+            @"<p>Both are 'email', but they're governed differently. Getting this right protects your deliverability and keeps you compliant.</p>
+<h2>Transactional email</h2>
+<p>Triggered by an action: order receipts, shipping updates, password resets, confirmations. The recipient expects it, so it doesn't require marketing consent and usually sees very high open rates.</p>
+<h2>Marketing email</h2>
+<p>Newsletters, promotions, win-backs. These require consent and must include a one-click unsubscribe and your postal address (CAN-SPAM / GDPR).</p>
+<h2>Why keep them separate?</h2>
+<p>Mixing promos into transactional messages can break consent rules and hurt deliverability. Postlys handles both under one API key but treats them correctly — transactional always sends; marketing respects suppression and unsubscribes.</p>"),
+        new("good-email-open-rate", "Benchmarks",
+            "What's a good email open rate in 2026?",
+            "Open rates shifted after Apple's privacy changes. Here's what 'good' looks like now — and the metrics that matter more.",
+            "2026-11-18", 5,
+            @"<p>'Is my open rate good?' is the most common email question. Here's an honest answer for 2026.</p>
+<h2>The rough benchmarks</h2>
+<p>Across ecommerce, a <strong>25–40% open rate</strong> is healthy, <strong>2–5% click rate</strong> is solid, and you want <strong>bounce under 0.3%</strong> and <strong>spam complaints under 0.05%</strong>.</p>
+<h2>Why opens got fuzzy</h2>
+<p>Apple Mail Privacy Protection pre-loads images, inflating opens. Treat open rate as a trend, not gospel.</p>
+<h2>Track these instead</h2>
+<p>Clicks, conversions and <strong>revenue per email</strong> tell the real story. Postlys attributes revenue to each campaign and automation so you optimize for money, not vanity metrics.</p>"),
+        new("email-segmentation-strategies", "Strategy",
+            "7 email segmentation strategies that boost revenue",
+            "Stop sending everyone the same email. These seven segments consistently lift opens, clicks and sales.",
+            "2026-11-09", 6,
+            @"<p>Segmented campaigns earn far more than one-size-fits-all blasts. Start with these seven.</p>
+<h2>1. Engagement</h2>
+<p>Separate active openers from the quiet — send more to the engaged, win back the rest.</p>
+<h2>2. Purchase history</h2>
+<p>First-time vs repeat buyers deserve different messages.</p>
+<h2>3. Average order value</h2>
+<p>Show premium products to high-AOV customers; value bundles to the price-sensitive.</p>
+<h2>4. Category interest</h2>
+<p>Group by what they browse or buy and tailor the recommendations.</p>
+<h2>5. Location</h2>
+<p>Timezone, currency, weather and shipping all change the pitch.</p>
+<h2>6. Lifecycle stage</h2>
+<p>New subscriber, active customer, lapsing — each needs its own flow.</p>
+<h2>7. Signup source</h2>
+<p>Someone from a discount popup differs from a content subscriber.</p>
+<p>Build any of these in Postlys with <a href=""/segmentation"">segments and custom fields</a>, then target campaigns and automations at them.</p>"),
+        new("spf-dkim-dmarc-explained", "Deliverability",
+            "SPF, DKIM and DMARC explained (for non-techies)",
+            "The three DNS records that prove your email is really from you — what each does, in plain English, and how to set them up.",
+            "2026-10-22", 6,
+            @"<p>These three acronyms decide whether mailbox providers trust your email. Here's each in plain English.</p>
+<h2>SPF — who's allowed to send</h2>
+<p>A DNS record listing the servers permitted to send email for your domain. If an unlisted server sends, it looks forged.</p>
+<h2>DKIM — a tamper-proof signature</h2>
+<p>A cryptographic signature on every message. The receiver checks it against a public key in your DNS to confirm the email wasn't altered and really came from you.</p>
+<h2>DMARC — what to do on failure</h2>
+<p>Tells mailbox providers how to handle messages that fail SPF/DKIM (ignore, quarantine or reject) and where to send reports.</p>
+<h2>Setting them up</h2>
+<p>Postlys generates all three records for your sending domain under Settings → Email → Domains. Add them at your DNS provider, hit verify, and your reputation is yours to keep. See the <a href=""/blog/email-deliverability-checklist"">deliverability checklist</a> for the rest.</p>"),
         new("welcome-email-series-template", "Automation",
             "The welcome email series: a 5-step template",
             "Your highest-engagement moment, mapped out. A five-email welcome series you can copy, with timing and goals for each.",

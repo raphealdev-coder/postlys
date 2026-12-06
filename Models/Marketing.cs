@@ -10,7 +10,8 @@ public record Competitor(
     string Category,         // short descriptor, e.g. "Ecommerce email & SMS"
     string Pitch,            // one line: why teams look for an alternative
     string[] Wins,           // what Postlys does better (positive framing)
-    (string Feature, string Postlys, string Them)[] Rows);
+    (string Feature, string Postlys, string Them)[] Rows,
+    bool Featured = true);    // featured ones show in the footer; all show on the /compare hub
 
 public static class Marketing
 {
@@ -19,6 +20,9 @@ public static class Marketing
 
     /// <summary>Competitors shown on the /compare hub (Yotpo is migration-only — reviews/loyalty, not a pure email tool).</summary>
     public static IEnumerable<Competitor> CompareList => Competitors.Where(c => c.Slug != "yotpo");
+
+    /// <summary>The curated set shown in the site footer (keeps it tidy); the hub shows everything in CompareList.</summary>
+    public static IEnumerable<Competitor> FooterCompare => CompareList.Where(c => c.Featured);
 
     public static readonly List<Competitor> Competitors = new()
     {
@@ -134,5 +138,102 @@ public static class Marketing
                 ("One-line REST API", "Yes", "Limited"),
                 ("Cart recovery", "Built in", "Not available"),
             }),
+
+        new("mailerlite", "MailerLite", "mailerlite", "Simple email marketing",
+            "Clean and affordable, but ecommerce automations, transactional email and deeper segmentation are limited.",
+            new[]{
+                "Store-ready: abandoned-cart recovery and revenue attribution built in.",
+                "Transactional email included under the same key.",
+                "Branching automations, not just linear sequences.",
+                "A free tier and a one-line API for any platform.",
+            },
+            new[]{
+                ("Free plan", "Yes — 2,000 sends/mo", "Yes (limited)"),
+                ("Cart recovery", "Built in", "Limited"),
+                ("Transactional email", "Included", "Separate/limited"),
+                ("Branching automations", "Yes", "Basic"),
+                ("One-line REST API", "Yes", "Yes"),
+                ("Revenue attribution", "Yes", "Limited"),
+            }, Featured: false),
+        new("getresponse", "GetResponse", "getresponse", "Marketing suite & funnels",
+            "A broad suite with webinars and funnels — but that breadth means more to learn and pay for than a focused email tool.",
+            new[]{
+                "A focused, fast email platform instead of a sprawling suite.",
+                "Transactional + marketing + automations in one place.",
+                "A genuine free tier and a one-line API.",
+                "Store-ready flows: cart recovery, welcome, win-back.",
+            },
+            new[]{
+                ("Focused & fast to learn", "Yes", "Large suite"),
+                ("Free plan", "Yes — 2,000 sends/mo", "Yes (limited)"),
+                ("Transactional email", "Included", "Add-on"),
+                ("Visual automations", "Yes, with branching", "Yes"),
+                ("One-line REST API", "Yes", "Yes"),
+                ("Cart recovery", "Built in", "Higher tiers"),
+            }, Featured: false),
+        new("convertkit", "Kit (ConvertKit)", "convertkit", "Creator email marketing",
+            "Great for creators and newsletters, but thin on ecommerce — cart recovery, revenue attribution and transactional email.",
+            new[]{
+                "Built for stores and creators alike — cart recovery and revenue tracking included.",
+                "Transactional email (receipts, confirmations) under the same key.",
+                "Segmentation by behavior, orders and any custom field.",
+                "A free tier and a one-line API.",
+            },
+            new[]{
+                ("Ecommerce features", "Full (cart, revenue)", "Limited"),
+                ("Free plan", "Yes — 2,000 sends/mo", "Yes (limited)"),
+                ("Transactional email", "Included", "No"),
+                ("Visual automations", "Yes, with branching", "Yes"),
+                ("Revenue attribution", "Yes", "Limited"),
+                ("One-line REST API", "Yes", "Yes"),
+            }, Featured: false),
+        new("hubspot", "HubSpot", "hubspot", "CRM & marketing platform",
+            "An enterprise CRM-first platform — powerful, but heavy and expensive once you pass the free CRM's email limits.",
+            new[]{
+                "Email power without the enterprise CRM weight — or price.",
+                "A free tier and simple plans instead of fast-climbing seats and tiers.",
+                "Marketing, lifecycle and transactional email in one focused tool.",
+                "One-line API; connect any store or site in minutes.",
+            },
+            new[]{
+                ("Ease & speed to launch", "Minutes", "Steep"),
+                ("Free plan sending", "2,000/mo", "Capped + branding"),
+                ("Transactional email", "Included", "Separate"),
+                ("Pricing as you grow", "Predictable", "Climbs fast"),
+                ("Visual automations", "Yes, with branching", "Yes (higher tiers)"),
+                ("One-line REST API", "Yes", "Yes"),
+            }, Featured: false),
+        new("drip", "Drip", "drip", "Ecommerce marketing automation",
+            "Solid ecommerce automation, but no free tier and pricing scales with contacts quickly.",
+            new[]{
+                "A genuine free tier to start — no credit card.",
+                "Transactional email included alongside marketing.",
+                "Platform-agnostic: any store or custom stack via one API call.",
+                "Predictable plans instead of per-contact pricing.",
+            },
+            new[]{
+                ("Free plan", "Yes — 2,000 sends/mo", "No (trial only)"),
+                ("Transactional email", "Included", "Limited"),
+                ("Visual automations", "Yes, with branching", "Yes"),
+                ("Works on any platform", "Yes", "Yes"),
+                ("One-line REST API", "Yes", "Yes"),
+                ("Cart recovery", "Built in", "Built in"),
+            }, Featured: false),
+        new("moosend", "Moosend", "moosend", "Affordable email automation",
+            "Budget-friendly, but transactional email, deeper segmentation and an ecommerce-grade API are limited.",
+            new[]{
+                "Transactional + marketing + automations under one key.",
+                "Store-ready: cart recovery and revenue attribution built in.",
+                "A free tier and a one-line API for any platform.",
+                "Segmentation by behavior, orders and custom fields.",
+            },
+            new[]{
+                ("Free plan", "Yes — 2,000 sends/mo", "Trial only"),
+                ("Transactional email", "Included", "Limited"),
+                ("Revenue attribution", "Yes", "Limited"),
+                ("Visual automations", "Yes, with branching", "Yes"),
+                ("One-line REST API", "Yes", "Yes"),
+                ("Cart recovery", "Built in", "Built in"),
+            }, Featured: false),
     };
 }

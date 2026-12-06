@@ -63,21 +63,87 @@
                 <tr><th class="text-left px-5 py-3">Feature</th>@foreach (var p in plans) { <th class="px-4 py-3 text-center @(p.Hi ? "text-orange-600" : "")">@p.Name</th> }</tr>
             </thead>
             <tbody>
-                @{ var rows = new (string label, Func<dynamic,string> val)[] {
-                    ("Monthly sends", p => p.Sends),
-                    ("Contacts", p => p.Contacts),
-                    ("Team seats", p => { var s = PlanLimits.TeamSeats(p.Plan); return s == 0 ? "—" : s.ToString(); }),
-                    ("API keys", p => p.Keys.Replace(" API key","").Replace(" keys","").Replace("key","1")),
-                    ("Transactional email", _ => "✓"),
-                    ("All integrations", _ => "✓"),
-                    ("Own SMTP relay", p => p.Plan == "free" ? "—" : "✓"),
-                }; }
-                @foreach (var r in rows)
+                @{
+                    Func<dynamic,string> All = _ => "✓";
+                    Func<dynamic,string> Paid = p => p.Plan == "free" ? "—" : "✓";
+                    var groups = new (string cat, (string label, Func<dynamic,string> val)[] rows)[] {
+                        ("Sending & contacts", new (string, Func<dynamic,string>)[]{
+                            ("Monthly sends", p => p.Sends),
+                            ("Contacts", p => p.Contacts),
+                            ("Team seats", p => { var s = PlanLimits.TeamSeats(p.Plan); return s == 0 ? "—" : s.ToString(); }),
+                            ("API keys", p => p.Keys.Replace(" API key","").Replace(" keys","").Replace("key","1")),
+                            ("Custom tracking domain", All),
+                        }),
+                        ("Create", new (string, Func<dynamic,string>)[]{
+                            ("Drag-and-drop email editor", All),
+                            ("Templates & content library", All),
+                            ("A/B subject-line testing", All),
+                            ("Schedule & recurring campaigns", All),
+                            ("Resend to non-openers", All),
+                            ("Email preview (desktop & mobile)", All),
+                        }),
+                        ("Automate", new (string, Func<dynamic,string>)[]{
+                            ("Visual automations with branching", All),
+                            ("Ready-made automation templates", All),
+                            ("Triggers: signup, purchase, date, segment, cart", All),
+                        }),
+                        ("Grow your list", new (string, Func<dynamic,string>)[]{
+                            ("Signup forms & popups", All),
+                            ("Hosted landing pages", All),
+                            ("Double opt-in", All),
+                            ("Segments & custom fields", All),
+                            ("CSV import & export", All),
+                        }),
+                        ("Ecommerce", new (string, Func<dynamic,string>)[]{
+                            ("Abandoned-cart recovery", All),
+                            ("Live carts", All),
+                            ("Revenue attribution", All),
+                            ("Post-purchase & win-back flows", All),
+                        }),
+                        ("Deliverability", new (string, Func<dynamic,string>)[]{
+                            ("Transactional email", All),
+                            ("SPF / DKIM / DMARC domain auth", All),
+                            ("One-click unsubscribe & suppression", All),
+                            ("Email Health Protection", All),
+                            ("Own SMTP relay", Paid),
+                            ("Remove Postlys branding", Paid),
+                        }),
+                        ("Analyze", new (string, Func<dynamic,string>)[]{
+                            ("Deliverability dashboard", All),
+                            ("Open, click, device & country tracking", All),
+                            ("Per-campaign reports + CSV export", All),
+                        }),
+                        ("Developer & channels", new (string, Func<dynamic,string>)[]{
+                            ("One-line REST API", All),
+                            ("Outbound webhooks", All),
+                            ("AI subject assist (bring your own key)", All),
+                            ("Two-way Inbox (replies)", All),
+                        }),
+                        ("Team & support", new (string, Func<dynamic,string>)[]{
+                            ("Two-factor authentication", All),
+                            ("Priority support", p => (p.Plan == "growth" || p.Plan == "scale") ? "✓" : "—"),
+                            ("Free migration help", Paid),
+                        }),
+                    };
+                }
+                @foreach (var g in groups)
                 {
-                    <tr class="border-t border-stone-50">
-                        <td class="px-5 py-3 text-stone-500">@r.label</td>
-                        @foreach (var p in plans) { <td class="px-4 py-3 text-center font-medium text-stone-800">@r.val(p)</td> }
-                    </tr>
+                    <tr class="bg-stone-50/70"><td colspan="5" class="px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-stone-400">@g.cat</td></tr>
+                    @foreach (var r in g.rows)
+                    {
+                        <tr class="border-t border-stone-50">
+                            <td class="px-5 py-3 text-stone-600">@r.label</td>
+                            @foreach (var p in plans)
+                            {
+                                var v = r.val(p);
+                                <td class="px-4 py-3 text-center">
+                                    @if (v == "✓") { <span class="text-emerald-600 font-bold">✓</span> }
+                                    else if (v == "—") { <span class="text-stone-300">—</span> }
+                                    else { <span class="font-medium text-stone-800">@v</span> }
+                                </td>
+                            }
+                        </tr>
+                    }
                 }
             </tbody>
         </table>

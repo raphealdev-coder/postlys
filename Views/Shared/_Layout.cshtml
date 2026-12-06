@@ -210,7 +210,8 @@
                 </ul>
                 <p class="font-bold text-[#faf6f0] text-[13px] uppercase tracking-wider mt-6">Compare</p>
                 <ul class="mt-4 space-y-2.5 text-[#cdae9b]">
-                    @foreach (var c in MailFlows.Models.Marketing.CompareList) { <li><a href="/compare/@c.Slug" class="hover:text-white transition">@c.Name Alternatives</a></li> }
+                    @foreach (var c in MailFlows.Models.Marketing.FooterCompare) { <li><a href="/compare/@c.Slug" class="hover:text-white transition">@c.Name Alternatives</a></li> }
+                    <li><a href="/compare" class="hover:text-white transition font-semibold">All comparisons →</a></li>
                 </ul>
             </div>
             @{ FCol("Resources", new[]{ ("/blog","Blog"), ("/blog/email-deliverability-checklist","Checklist"), ("/changelog","What's New"), ("/tools/email-revenue-calculator","Email Revenue Calculator"), ("/tools/roi-calculator","ROI Calculator"), ("/tools/list-growth-calculator","List Growth Calculator"), ("/tools/subject-line-generator","Subject Line Generator"), ("/docs","Help Docs") }); }
