@@ -7,10 +7,10 @@
        : authed ? $"/billing/subscribe?plan={plan}" : $"/account/register";
    // Prices are USD. Seat counts come straight from PlanLimits so pricing and the Team page always agree.
    var plans = new[] {
-       new { Name="Free",    Price="$0",   Per="forever",  Plan="free",    Contacts="1,000",   Sends="5,000 emails/mo",   Hi=false, Cta="Start free" },
-       new { Name="Starter", Price="$19",  Per="/mo",      Plan="starter", Contacts="5,000",   Sends="Unlimited emails",  Hi=false, Cta="Choose Starter" },
-       new { Name="Growth",  Price="$49",  Per="/mo",      Plan="growth",  Contacts="25,000",  Sends="Unlimited emails",  Hi=true,  Cta="Choose Growth" },
-       new { Name="Scale",   Price="$149", Per="/mo",      Plan="scale",   Contacts="100,000", Sends="Unlimited emails",  Hi=false, Cta="Choose Scale" },
+       new { Name="Free",    Price="$0",   Per="forever",  Plan="free",    Contacts="1,000",   Sends="2,000 emails/mo",   Hi=false, Cta="Start free" },
+       new { Name="Starter", Price="$59",  Per="/mo",      Plan="starter", Contacts="5,000",   Sends="Unlimited emails",  Hi=false, Cta="Choose Starter" },
+       new { Name="Growth",  Price="$149", Per="/mo",      Plan="growth",  Contacts="25,000",  Sends="Unlimited emails",  Hi=true,  Cta="Choose Growth" },
+       new { Name="Scale",   Price="$349", Per="/mo",      Plan="scale",   Contacts="100,000", Sends="Unlimited emails",  Hi=false, Cta="Choose Scale" },
    };
 }
 
@@ -154,7 +154,7 @@
     <h2 class="text-3xl font-semibold tracking-tight text-center">Frequently asked questions</h2>
     <div class="mt-8 card divide-y divide-stone-100">
         @foreach (var q in new[] {
-            ("Is Postlys free?","Yes — the Free plan covers up to 1,000 subscribed contacts with 5,000 emails a month, forever, no card required."),
+            ("Is Postlys free?","Yes — the Free plan covers up to 1,000 subscribed contacts with 2,000 emails a month, forever, no card required."),
             ("What does \"unlimited emails\" mean?","On every paid plan you can send as much as you like — marketing and transactional together, with no per-send charges. A generous fair-use cap only exists to stop abuse; normal senders never reach it."),
             ("How is pricing calculated?","By your number of subscribed contacts, not by how many emails you send. Unsubscribed contacts never count toward your price."),
             ("Do you charge per team member?","No seat fees — invite your whole team on any plan."),

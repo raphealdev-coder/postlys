@@ -181,7 +181,7 @@ curl app.postlys.com/api/v1/contacts \
 <section class="max-w-6xl mx-auto px-5 py-16">
     <div class="text-center max-w-xl mx-auto"><p class="eyebrow grad-text">Simple pricing</p><h2 class="mt-3 text-4xl font-extrabold tracking-tight">Start free. Scale when you're ready.</h2></div>
     <div class="mt-10 grid md:grid-cols-3 gap-5">
-        @foreach (var p in new[]{("Free","0","1,000 contacts","Everything to launch — editor, forms, automations, API.",false),("Starter","19","5,000 contacts","Unlimited emails for a growing list.",false),("Growth","49","25,000 contacts","Unlimited emails, every feature, your whole team.",true)})
+        @foreach (var p in new[]{("Free","0","1,000 contacts","Everything to launch — editor, forms, automations, API.",false),("Starter","59","5,000 contacts","Unlimited emails for a growing list.",false),("Growth","149","25,000 contacts","Unlimited emails, every feature, your whole team.",true)})
         {
             <div class="card p-7 @(p.Item5 ? "ring-2 ring-orange-300" : "")">
                 @if (p.Item5) { <span class="text-[11px] font-bold uppercase tracking-wider grad text-white px-2 py-0.5 rounded-full">Most popular</span> }
@@ -199,7 +199,7 @@ curl app.postlys.com/api/v1/contacts \
 <!-- FAQ (SEO rich result) -->
 @{
     var faqs = new (string Q, string A)[]{
-        ("Is there really a free plan?","Yes — up to 1,000 subscribed contacts with 5,000 emails a month, forever, no credit card. Every feature (editor, forms, segments, automations, API) is on the free plan."),
+        ("Is there really a free plan?","Yes — up to 1,000 subscribed contacts with 2,000 emails a month, forever, no credit card. Every feature (editor, forms, segments, automations, API) is on the free plan."),
         ("Can I send transactional and marketing email together?","Yes. Postlys handles marketing campaigns, lifecycle automations and transactional email (receipts, confirmations) from one platform and one API key."),
         ("How do I connect my store or site?","One line: POST a contact or a transactional send to the Postlys API with your key. We have ready guides for WordPress, WooCommerce, Shopify and custom stacks."),
         ("Will my emails land in the inbox?","Postlys is built on Amazon SES with per-domain DKIM, one-click unsubscribe and automatic suppression of bounces and complaints to protect your sender reputation."),

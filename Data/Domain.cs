@@ -89,12 +89,13 @@ public static class PlanLimits
         _          => 1_000,   // Free
     };
 
-    /// <summary>Monthly price in whole US dollars. 0 = free or custom (Business).</summary>
+    /// <summary>Monthly price in whole US dollars. 0 = free or custom (Business). Positioned a notch above
+    /// Loops (which is $49 for 5,000 contacts) at each contact tier.</summary>
     public static int PriceUsd(string? plan) => (plan ?? "").Trim().ToLowerInvariant() switch
     {
-        "starter" => 19,
-        "growth"  => 49,
-        "scale"   => 149,
+        "starter" => 59,
+        "growth"  => 149,
+        "scale"   => 349,
         _          => 0,
     };
 
@@ -106,7 +107,7 @@ public static class PlanLimits
         "growth"  => 375_000,
         "scale"   => 1_500_000,
         "business"=> 20_000_000,
-        _          => 5_000,   // Free
+        _          => 2_000,   // Free — modest allowance
     };
 
     /// <summary>True when sends are marketed as "unlimited" (all paid plans; free has a fixed allowance).</summary>
