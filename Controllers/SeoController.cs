@@ -38,6 +38,7 @@ public class SeoController : Controller
             ("/changelog", "weekly", "0.5"),
             ("/support", "monthly", "0.4"),
             ("/demo", "monthly", "0.5"),
+            ("/status", "weekly", "0.3"),
             ("/tools/roi-calculator", "monthly", "0.7"),
             ("/tools/email-revenue-calculator", "monthly", "0.7"),
             ("/tools/list-growth-calculator", "monthly", "0.7"),

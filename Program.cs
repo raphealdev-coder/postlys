@@ -266,6 +266,11 @@ using (var scope = app.Services.CreateScope())
         "\"TenantId\" INTEGER NOT NULL, \"Domain\" TEXT NOT NULL, \"SpfInclude\" TEXT NOT NULL, \"DkimSelector\" TEXT NOT NULL, " +
         "\"DkimPublicKey\" TEXT NOT NULL, \"DkimPrivateKey\" TEXT NOT NULL, \"SpfVerified\" INTEGER NOT NULL, " +
         "\"DkimVerified\" INTEGER NOT NULL, \"DmarcVerified\" INTEGER NOT NULL, \"LastCheckedAt\" TEXT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"DemoRequests\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_DemoRequests\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"Name\" TEXT NOT NULL, \"Email\" TEXT NOT NULL, \"Website\" TEXT NOT NULL, \"Message\" TEXT NOT NULL, " +
+        "\"Source\" TEXT NOT NULL DEFAULT '', \"Handled\" INTEGER NOT NULL DEFAULT 0, \"CreatedAt\" TEXT NOT NULL);");
     }  // end SQLite-only schema patches
     else if (db.Database.IsNpgsql())
     {
@@ -309,6 +314,8 @@ using (var scope = app.Services.CreateScope())
         try { db.Database.ExecuteSqlRaw(
             "CREATE TABLE IF NOT EXISTS \"Products\" (\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, \"ExternalId\" text NOT NULL, \"Title\" text NOT NULL, \"ImageUrl\" text NOT NULL, \"Price\" text NOT NULL, \"Url\" text NOT NULL, \"CreatedAt\" timestamp NOT NULL, \"UpdatedAt\" timestamp NOT NULL);"); } catch { }
         try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_Products_TenantId\" ON \"Products\" (\"TenantId\");"); } catch { }
+        try { db.Database.ExecuteSqlRaw(
+            "CREATE TABLE IF NOT EXISTS \"DemoRequests\" (\"Id\" serial PRIMARY KEY, \"Name\" text NOT NULL, \"Email\" text NOT NULL, \"Website\" text NOT NULL, \"Message\" text NOT NULL, \"Source\" text NOT NULL DEFAULT '', \"Handled\" boolean NOT NULL DEFAULT false, \"CreatedAt\" timestamp NOT NULL);"); } catch { }
     }
 
     var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();

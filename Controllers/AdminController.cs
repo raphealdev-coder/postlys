@@ -293,6 +293,26 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // ── Demo requests / sales leads (captured from the public /demo page) ─────────
+    public async Task<IActionResult> Leads()
+    {
+        ViewData["Title"] = "Leads";
+        ViewBag.Leads = await _db.DemoRequests
+            .OrderByDescending(l => l.CreatedAt)
+            .Take(300)
+            .ToListAsync();
+        ViewBag.NewCount = await _db.DemoRequests.CountAsync(l => !l.Handled);
+        return View();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleLeadHandled(int id)
+    {
+        var l = await _db.DemoRequests.FindAsync(id);
+        if (l != null) { l.Handled = !l.Handled; await _db.SaveChangesAsync(); }
+        return RedirectToAction(nameof(Leads));
+    }
+
     public static readonly string[] Plans = { "Free", "Starter", "Growth", "Scale", "Business" };
 
     [HttpPost, ValidateAntiForgeryToken]

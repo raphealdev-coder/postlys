@@ -596,3 +596,17 @@ public class ApiKey
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? LastUsedAt { get; set; }
 }
+
+/// <summary>A sales lead captured from the public "Book a demo" page. Platform-level (not tenant-scoped);
+/// shown to the admin under /admin/leads.</summary>
+public class DemoRequest
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Website { get; set; } = "";
+    public string Message { get; set; } = "";
+    public string Source { get; set; } = "";       // utm_source or referrer, if any
+    public bool Handled { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}

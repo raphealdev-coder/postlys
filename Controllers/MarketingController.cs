@@ -1,4 +1,6 @@
+using MailFlows.Data;
 using MailFlows.Models;
+using MailFlows.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MailFlows.Controllers;
@@ -7,6 +9,10 @@ namespace MailFlows.Controllers;
 /// These are the high-intent pages ad traffic lands on ("<tool> alternative", "migrate from <tool>").</summary>
 public class MarketingController : Controller
 {
+    private readonly AppDbContext _db;
+    private readonly IEmailSender _email;
+    public MarketingController(AppDbContext db, IEmailSender email) { _db = db; _email = email; }
+
     [Route("/compare")]
     public IActionResult Compare()
     {
@@ -146,11 +152,58 @@ public class MarketingController : Controller
         return View();
     }
 
-    [Route("/demo")]
+    [HttpGet("/demo")]
     public IActionResult Demo()
     {
         ViewData["Title"] = "Book a demo";
         ViewData["Desc"] = "See Postlys in action — book a personalized walkthrough with our team.";
+        return View();
+    }
+
+    [HttpPost("/demo"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> RequestDemo(string name, string email, string website, string message)
+    {
+        email = (email ?? "").Trim();
+        name = (name ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@') || email.Length > 254)
+        {
+            TempData["DemoErr"] = "Please enter a valid email address so we can reach you.";
+            return RedirectToAction(nameof(Demo));
+        }
+
+        var lead = new DemoRequest
+        {
+            Name = name.Length > 120 ? name[..120] : name,
+            Email = email,
+            Website = (website ?? "").Trim() is { Length: > 200 } w ? w[..200] : (website ?? "").Trim(),
+            Message = (message ?? "").Trim() is { Length: > 2000 } m ? m[..2000] : (message ?? "").Trim(),
+            Source = (Request.Query["utm_source"].ToString() ?? "").Trim(),
+        };
+        _db.DemoRequests.Add(lead);
+        await _db.SaveChangesAsync();
+
+        // Best-effort notify the platform admin — never blocks the thank-you if the relay is down.
+        try
+        {
+            await _email.SendAsync("admin@postlys.com", $"New demo request — {lead.Email}",
+                $"<div style='font-family:sans-serif'><h2>New demo request</h2>" +
+                $"<p><b>Name:</b> {System.Net.WebUtility.HtmlEncode(lead.Name)}<br>" +
+                $"<b>Email:</b> {System.Net.WebUtility.HtmlEncode(lead.Email)}<br>" +
+                $"<b>Website:</b> {System.Net.WebUtility.HtmlEncode(lead.Website)}</p>" +
+                $"<p>{System.Net.WebUtility.HtmlEncode(lead.Message)}</p>" +
+                $"<p style='color:#78716c;font-size:12px'>View all in the admin console under Leads.</p></div>");
+        }
+        catch { /* lead is already saved; email is a nice-to-have */ }
+
+        TempData["DemoOk"] = "Thanks — we've got your request and will reach out shortly. Meanwhile, you can start free right away.";
+        return RedirectToAction(nameof(Demo));
+    }
+
+    [HttpGet("/status")]
+    public IActionResult Status()
+    {
+        ViewData["Title"] = "Postlys status";
+        ViewData["Desc"] = "Current operational status of the Postlys platform — API, email sending, dashboard and webhooks.";
         return View();
     }
 

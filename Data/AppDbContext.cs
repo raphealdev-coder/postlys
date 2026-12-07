@@ -39,6 +39,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     public DbSet<CouponPool> CouponPools => Set<CouponPool>();
     public DbSet<CouponCode> CouponCodes => Set<CouponCode>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<DemoRequest> DemoRequests => Set<DemoRequest>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
