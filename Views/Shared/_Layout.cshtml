@@ -61,8 +61,6 @@
         .link-underline{text-decoration:underline;text-decoration-color:#e7c9a8;text-underline-offset:3px;}
         .fade-up{opacity:0;transform:translateY(14px);animation:fu .7s ease forwards;}
         @@keyframes fu{to{opacity:1;transform:none}}
-        /* retro concentric corner stripes */
-        .ring{position:absolute;left:0;bottom:0;border-style:solid;border-color:transparent;border-top-right-radius:9999px;pointer-events:none;}
         @@media (prefers-reduced-motion:reduce){.fade-up{animation:none;opacity:1;transform:none}}
     </style>
 </head>
@@ -167,14 +165,8 @@
 
     <main>@RenderBody()</main>
 
-    <!-- Dark maroon CTA + footer band (loops-style) -->
+    <!-- Dark maroon CTA + footer band -->
     <section class="relative mt-24 overflow-hidden rounded-t-[36px]" style="background:#3d140a;color:#f6e6da;">
-        <div class="absolute bottom-0 left-0 w-56 h-56" aria-hidden="true">
-            <span class="ring" style="width:72px;height:72px;border-width:0 0 12px 12px;border-left-color:#fcd9a8;border-bottom-color:#fcd9a8"></span>
-            <span class="ring" style="width:116px;height:116px;border-width:0 0 12px 12px;border-left-color:#fb923c;border-bottom-color:#fb923c"></span>
-            <span class="ring" style="width:160px;height:160px;border-width:0 0 12px 12px;border-left-color:#ea580c;border-bottom-color:#ea580c"></span>
-            <span class="ring" style="width:204px;height:204px;border-width:0 0 12px 12px;border-left-color:#9a3412;border-bottom-color:#9a3412"></span>
-        </div>
         @if (ViewData["HideCta"] == null)
         {
             <div class="relative max-w-6xl mx-auto px-5 pt-20 pb-16">
@@ -236,9 +228,9 @@
                 <div>
                     <div class="flex items-center gap-2 font-extrabold text-[#faf6f0]"><span class="grad w-7 h-7 rounded-lg inline-flex items-center justify-center text-white text-xs">✦</span> Postlys</div>
                     <p class="mt-3 text-[#cdae9b] text-sm">Get product updates and email growth tips.</p>
-                    <form method="get" action="/account/register" class="mt-3 flex gap-2 max-w-sm">
-                        <input type="email" name="email" placeholder="Enter your email address" class="flex-1 bg-white/10 border border-[#f6e6da]/20 rounded-lg px-3 py-2 text-sm text-[#faf6f0] placeholder-[#cdae9b]/70 focus:outline-none focus:border-[#fb923c]" />
-                        <button class="grad text-white font-semibold px-4 py-2 rounded-lg text-sm whitespace-nowrap">Subscribe</button>
+                    <form method="get" action="/account/register" class="mt-3 flex flex-col sm:flex-row gap-2 w-full max-w-sm">
+                        <input type="email" name="email" placeholder="Enter your email address" class="w-full sm:flex-1 min-w-0 bg-white/10 border border-[#f6e6da]/20 rounded-lg px-3 py-2.5 text-sm text-[#faf6f0] placeholder-[#cdae9b]/70 focus:outline-none focus:border-[#fb923c]" />
+                        <button class="grad text-white font-semibold px-4 py-2.5 rounded-lg text-sm whitespace-nowrap">Subscribe</button>
                     </form>
                 </div>
                 <div class="flex items-center gap-3">

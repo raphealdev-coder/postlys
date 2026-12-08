@@ -58,16 +58,30 @@ public class ContactsController : AppBaseController
         return View();
     }
 
-    public async Task<IActionResult> Index(int? listId)
+    public async Task<IActionResult> Index(int? listId, int page = 1, int pageSize = 50)
     {
         ViewData["Title"] = "Contacts";
         ViewBag.Lists = await Db.ContactLists.Where(l => l.TenantId == TenantId).OrderBy(l => l.Name).ToListAsync();
         ViewBag.Fields = await Db.ContactFields.Where(f => f.TenantId == TenantId).OrderBy(f => f.Label).ToListAsync();
         ViewBag.ActiveList = listId;
-        var contacts = await Db.Contacts
-            .Where(c => c.TenantId == TenantId && (listId == null || c.ListId == listId))
-            .OrderByDescending(c => c.CreatedAt).Take(500).ToListAsync();
+
+        // Page-size filter (50/100/200/500 per page) + 1-based paging over the full set.
+        var allowed = new[] { 50, 100, 200, 500 };
+        if (!allowed.Contains(pageSize)) pageSize = 50;
+        var baseQuery = Db.Contacts.Where(c => c.TenantId == TenantId && (listId == null || c.ListId == listId));
+        var total = await baseQuery.CountAsync();                 // true total, not the page size
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+        if (page < 1) page = 1;
+        if (page > totalPages) page = totalPages;
+        var contacts = await baseQuery
+            .OrderByDescending(c => c.CreatedAt)
+            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
         ViewBag.Contacts = contacts;
+        ViewBag.Total = total;
+        ViewBag.Page = page;
+        ViewBag.PageSize = pageSize;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.PageSizes = allowed;
         // Deliverability status per contact: bounce/complaint come from the suppression list (keyed by email).
         var emails = contacts.Select(c => c.Email).ToHashSet(StringComparer.OrdinalIgnoreCase);
         ViewBag.Suppressed = (await Db.Suppressions.Where(s => s.TenantId == TenantId && emails.Contains(s.Email)).ToListAsync())
