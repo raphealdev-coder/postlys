@@ -20,7 +20,7 @@
     ["spacer", "Spacer", "M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"],
   ];
 
-  let design = { settings: { pageBg: "#f3f1ec", contentBg: "#ffffff", font: FONTS[0][0] }, blocks: [] };
+  let design = { settings: { pageBg: "#f4f5f7", contentBg: "#ffffff", font: FONTS[0][0] }, blocks: [] };
   let selId = null, dragId = null;
   let templates = [];
   let saved = [];
@@ -93,16 +93,16 @@
       return `<div class="ced" data-f="text" contenteditable="true" style="outline:none;font-size:${b.size}px;line-height:1.6;color:${b.color};text-align:${b.align};">${b.text || ""}</div>`;
     if (b.type === "image") {
       const img = `<img src="${escAttr(b.src)}" alt="" style="display:inline-block;width:${b.width}%;max-width:100%;border-radius:6px;" />`;
-      return `<div style="text-align:${b.align};">${b.src ? img : '<div style="padding:28px;background:#f1efe9;color:#9a938a;border-radius:8px;font-size:13px;">Add an image URL in the panel →</div>'}</div>`;
+      return `<div style="text-align:${b.align};">${b.src ? img : '<div style="padding:28px;background:#f3f4f6;color:#9ca3af;border-radius:8px;font-size:13px;">Add an image URL in the panel →</div>'}</div>`;
     }
     if (b.type === "button")
       return `<div style="text-align:${b.align};"><span style="display:inline-block;background:${b.bg};color:${b.color};font-weight:600;font-size:15px;padding:12px 26px;border-radius:${b.radius}px;">${esc(b.text)}</span></div>`;
     if (b.type === "divider")
       return `<div style="border-top:1px solid ${b.color};"></div>`;
     if (b.type === "spacer")
-      return `<div style="height:${b.height}px;background:repeating-linear-gradient(135deg,#f3f1ec,#f3f1ec 6px,#fff 6px,#fff 12px);border-radius:4px;"></div>`;
+      return `<div style="height:${b.height}px;background:repeating-linear-gradient(135deg,#eef0f3,#eef0f3 6px,#fff 6px,#fff 12px);border-radius:4px;"></div>`;
     if (b.type === "product") {
-      const img = b.image ? `<img src="${escAttr(b.image)}" style="width:100%;max-width:220px;border-radius:8px;" />` : '<div style="padding:24px;background:#f1efe9;color:#9a938a;border-radius:8px;font-size:12px;">Pick a product or add an image →</div>';
+      const img = b.image ? `<img src="${escAttr(b.image)}" style="width:100%;max-width:220px;border-radius:8px;" />` : '<div style="padding:24px;background:#f3f4f6;color:#9ca3af;border-radius:8px;font-size:12px;">Pick a product or add an image →</div>';
       return `<div style="text-align:${b.align};">${img}<div style="font-size:15px;font-weight:600;color:#231a15;margin-top:6px;">${esc(b.title)}</div>${b.price ? `<div style="font-weight:700;margin:2px 0;">${esc(b.price)}</div>` : ""}<span style="display:inline-block;background:#ea580c;color:#fff;font-size:13px;font-weight:600;padding:7px 18px;border-radius:7px;margin-top:4px;">${esc(b.buttonText || "Shop now")}</span></div>`;
     }
     return "";
@@ -113,7 +113,7 @@
     const s = design.settings;
     c.style.background = s.pageBg;
     if (!design.blocks.length) {
-      c.innerHTML = `<div class="mx-auto my-10 max-w-[600px] rounded-2xl border-2 border-dashed border-stone-300 bg-white/60 p-12 text-center text-stone-400 text-sm">Your email is empty — add a block from the left, or <button type="button" onclick="EmailEditor.openTemplates()" class="text-orange-600 font-semibold">start from a template</button>.</div>`;
+      c.innerHTML = `<div class="mx-auto my-10 w-[600px] max-w-full rounded-lg border-2 border-dashed border-stone-300 bg-white p-12 text-center text-stone-400 text-sm">Your email is empty — add a block from the left, or <button type="button" onclick="EmailEditor.openTemplates()" class="text-orange-600 font-semibold">start from a template</button>.</div>`;
       return;
     }
     const inner = design.blocks.map(b => {
@@ -128,7 +128,7 @@
           </div>
         </div>`;
     }).join("");
-    c.innerHTML = `<div class="mx-auto my-8 w-[600px] max-w-full rounded-2xl shadow-sm" style="background:${s.contentBg};font-family:${s.font};">${inner}</div>`;
+    c.innerHTML = `<div class="mx-auto my-8 w-[600px] max-w-full rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_24px_-12px_rgba(0,0,0,0.12)] ring-1 ring-black/5" style="background:${s.contentBg};font-family:${s.font};">${inner}</div>`;
     wireCanvas();
   }
 
@@ -294,7 +294,7 @@
       if (b.type === "divider") return `<div style="border-top:1px solid #e0dacf;margin:4px 6px;"></div>`;
       return `<div style="height:6px;"></div>`;
     }).join("");
-    return `<div style="background:${s.pageBg || "#f3f1ec"};padding:8px;"><div style="background:${s.contentBg || "#fff"};border-radius:6px;padding:4px 0;min-height:120px;">${rows}</div></div>`;
+    return `<div style="background:${s.pageBg || "#f4f5f7"};padding:8px;"><div style="background:${s.contentBg || "#fff"};border-radius:6px;padding:4px 0;min-height:120px;">${rows}</div></div>`;
   }
   function card(design, name, blurb, kind, i) {
     return `<button type="button" data-kind="${kind}" data-i="${i}" class="text-left rounded-xl border border-stone-200 hover:border-orange-400 hover:shadow-md transition overflow-hidden bg-white">
@@ -324,7 +324,7 @@
 
   function loadDesign(d) {
     design = JSON.parse(JSON.stringify(d));
-    design.settings = Object.assign({ pageBg: "#f3f1ec", contentBg: "#ffffff", font: FONTS[0][0] }, design.settings || {});
+    design.settings = Object.assign({ pageBg: "#f4f5f7", contentBg: "#ffffff", font: FONTS[0][0] }, design.settings || {});
     (design.blocks || []).forEach(b => { if (!b.id) b.id = uid(); });
     if (!design.blocks) design.blocks = [];
     selId = null;

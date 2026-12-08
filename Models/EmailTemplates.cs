@@ -17,7 +17,7 @@ public static class EmailTemplates
     private static readonly JsonSerializerOptions Camel = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     // Default page/content look shared by the starters.
-    private static object Settings() => new { pageBg = "#f3f1ec", contentBg = "#ffffff", font = "Arial, Helvetica, sans-serif" };
+    private static object Settings() => new { pageBg = "#f4f5f7", contentBg = "#ffffff", font = "Arial, Helvetica, sans-serif" };
 
     private static object H(string text, int size = 26, string align = "left", string color = "#231a15", int level = 1)
         => new { type = "heading", text, size, align, color, level };
