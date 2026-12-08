@@ -178,7 +178,7 @@ using (var scope = app.Services.CreateScope())
         "\"AttributePrioritizeAutomation\" INTEGER NOT NULL DEFAULT 0",
         "\"BlockedDomainsCsv\" TEXT NOT NULL DEFAULT ''", "\"BounceProtection\" INTEGER NOT NULL DEFAULT 1",
         "\"WhatsAppNumber\" TEXT NOT NULL DEFAULT ''", "\"WhatsAppRequested\" INTEGER NOT NULL DEFAULT 0",
-        "\"OnboardingCompletedAt\" TEXT NULL" })
+        "\"OnboardingCompletedAt\" TEXT NULL", "\"PixelKey\" TEXT NOT NULL DEFAULT ''" })
     { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Tenants\" ADD COLUMN {col};"); } catch { /* exists */ } }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"UnsubscribedAt\" TEXT NULL;"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"ConfirmToken\" TEXT NULL;"); } catch { /* exists */ }
@@ -281,6 +281,13 @@ using (var scope = app.Services.CreateScope())
         "\"SenderEmail\" TEXT NOT NULL DEFAULT '', \"Channels\" TEXT NOT NULL DEFAULT '', \"CreatedAt\" TEXT NOT NULL, \"UpdatedAt\" TEXT NOT NULL);");
     try { db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_OnboardingProfiles_TenantId\" ON \"OnboardingProfiles\" (\"TenantId\");"); } catch { }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"OnboardingProfiles\" ADD COLUMN \"DismissedRecsCsv\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"SiteEvents\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_SiteEvents\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"VisitorId\" TEXT NOT NULL, \"Email\" TEXT NULL, " +
+        "\"Type\" TEXT NOT NULL, \"Url\" TEXT NOT NULL, \"Title\" TEXT NOT NULL, \"OccurredAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_SiteEvents_TenantId_OccurredAt\" ON \"SiteEvents\" (\"TenantId\", \"OccurredAt\");"); } catch { }
+    try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_Tenants_PixelKey\" ON \"Tenants\" (\"PixelKey\");"); } catch { }
     }  // end SQLite-only schema patches
     else if (db.Database.IsNpgsql())
     {
@@ -307,7 +314,7 @@ using (var scope = app.Services.CreateScope())
             "\"AttributePrioritizeAutomation\" boolean NOT NULL DEFAULT false",
             "\"BlockedDomainsCsv\" text NOT NULL DEFAULT ''", "\"BounceProtection\" boolean NOT NULL DEFAULT true",
             "\"WhatsAppNumber\" text NOT NULL DEFAULT ''", "\"WhatsAppRequested\" boolean NOT NULL DEFAULT false",
-            "\"OnboardingCompletedAt\" timestamp NULL" })
+            "\"OnboardingCompletedAt\" timestamp NULL", "\"PixelKey\" text NOT NULL DEFAULT ''" })
         { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Tenants\" ADD COLUMN IF NOT EXISTS {col};"); } catch { /* exists */ } }
         // New columns on other existing tables + new tables also need patching on prod Postgres.
         try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"SendTimeOptimize\" boolean NOT NULL DEFAULT false;"); } catch { }
@@ -335,6 +342,12 @@ using (var scope = app.Services.CreateScope())
             "\"Channels\" text NOT NULL DEFAULT '', \"CreatedAt\" timestamp NOT NULL, \"UpdatedAt\" timestamp NOT NULL);"); } catch { }
         try { db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_OnboardingProfiles_TenantId\" ON \"OnboardingProfiles\" (\"TenantId\");"); } catch { }
         try { db.Database.ExecuteSqlRaw("ALTER TABLE \"OnboardingProfiles\" ADD COLUMN IF NOT EXISTS \"DismissedRecsCsv\" text NOT NULL DEFAULT '';"); } catch { }
+        try { db.Database.ExecuteSqlRaw(
+            "CREATE TABLE IF NOT EXISTS \"SiteEvents\" (\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, " +
+            "\"VisitorId\" text NOT NULL, \"Email\" text NULL, \"Type\" text NOT NULL, \"Url\" text NOT NULL, " +
+            "\"Title\" text NOT NULL, \"OccurredAt\" timestamp NOT NULL);"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_SiteEvents_TenantId_OccurredAt\" ON \"SiteEvents\" (\"TenantId\", \"OccurredAt\");"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_Tenants_PixelKey\" ON \"Tenants\" (\"PixelKey\");"); } catch { }
     }
 
     var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();

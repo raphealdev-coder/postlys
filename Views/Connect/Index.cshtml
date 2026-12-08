@@ -3,6 +3,18 @@
    var baseUrl = (string)ViewBag.BaseUrl;
    var liveKey = keys.FirstOrDefault(k => !k.Revoked)?.Key ?? "pl_live_xxx"; }
 
+<!-- Web tracking (onsite pixel) -->
+<a href="/connect/webtracking" class="block rounded-xl border border-orange-100 bg-gradient-to-br from-orange-50/70 to-white p-5 mb-5 hover:border-orange-200 transition">
+    <div class="flex items-center gap-3">
+        <span class="grad w-10 h-10 rounded-lg inline-flex items-center justify-center text-white shrink-0">@MailFlows.Models.Icons.Svg("globe","w-5 h-5")</span>
+        <div class="min-w-0">
+            <p class="font-bold">Set up web tracking</p>
+            <p class="text-sm text-stone-500">Add one line to your site to track browsing and power browse-abandonment. No code API key needed.</p>
+        </div>
+        <span class="ml-auto text-sm font-semibold text-orange-600 shrink-0">Set up →</span>
+    </div>
+</a>
+
 <!-- API keys -->
 <div class="rounded-xl bg-white border border-stone-100 p-6">
     <div class="flex items-center justify-between">

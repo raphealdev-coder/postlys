@@ -41,6 +41,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     public DbSet<Product> Products => Set<Product>();
     public DbSet<DemoRequest> DemoRequests => Set<DemoRequest>();
     public DbSet<OnboardingProfile> OnboardingProfiles => Set<OnboardingProfile>();
+    public DbSet<SiteEvent> SiteEvents => Set<SiteEvent>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -72,5 +73,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
         b.Entity<WorkspaceMembership>().HasIndex(m => new { m.UserId, m.TenantId }).IsUnique();
         b.Entity<WebhookDelivery>().HasIndex(x => new { x.Status, x.NextAttemptAt });
         b.Entity<OnboardingProfile>().HasIndex(o => o.TenantId).IsUnique();
+        b.Entity<SiteEvent>().HasIndex(e => new { e.TenantId, e.OccurredAt });
+        b.Entity<Tenant>().HasIndex(t => t.PixelKey);
     }
 }

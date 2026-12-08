@@ -1,8 +1,9 @@
 # Postlys Onboarding Wizard — spec (modelled on Klaviyo's account-setup flow)
 
 > **Status: Part 1 (the wizard) BUILT + DEPLOYED (Lightsail v24, 2026-12-08, commit debae77).**
-> **Priority #2 (Home recommendations rail + per-channel performance summary) BUILT + verified locally
-> (2026-12-08); awaiting deploy.** Part 2 (the full app-surface catalogue below) remains the build backlog.
+> **Priority #2 (Home recommendations rail + per-channel performance summary) BUILT + DEPLOYED (Lightsail v25,
+> 2026-12-08, commit 1ca2cdf).** **Priority #3 (Personalization hub at `/personalization`) BUILT + verified
+> locally (2026-12-08); awaiting deploy.** Part 2 (the full app-surface catalogue below) remains the build backlog.
 > This is the implementation blueprint — we build the Postlys equivalent, not a copy of Klaviyo branding.
 
 ## Goal
@@ -304,7 +305,7 @@ Workspace switcher → Create account, What's new?, Billing, Settings, Log out, 
 ## Priority read (my recommendation, pending owner)
 1. **Onboarding wizard** (Part 1) — the actual ask; build first.
 2. ✅ **Home recommendations rail + per-channel performance summary** (A) — ties onboarding answers to action. **BUILT 2026-12-08** (personalised dismissible rec cards from the onboarding profile + a Performance card: attributed revenue / conversions / % from Postlys vs the previous 30 days + Campaigns/Automations/Direct breakdown).
-3. **Personalization hub** (AF) — HIGH VALUE, mostly repackages features we ALREADY shipped (RFM, send-time optimization, product blocks, AI copy) into one branded hub with a control-group revenue readout + "next best moves." Strong differentiator for low build cost.
+3. ✅ **Personalization hub** (AF) — **BUILT 2026-12-08** at `/personalization` (nav item added). Repackages shipped features into one branded hub: WHO (RFM smart segments + live counts) · WHAT (AI email writing + catalogue) · WHEN (per-subscriber send-time optimisation + best hour/day insight) · CONTROL (preview/test-send/opt-outs). Honest results readout = **real attributed revenue** (campaign/automation, last 30d) + per-order + per-recipient — deliberately NO fabricated "vs control" uplift. Plus data-driven "Your next best moves" from RFM counts / send-time usage / catalogue. Pure surfacing — no new DB columns, no schema risk.
 4. **Sign-up form builder** (F) + **Growth tools launcher** (O) + **web tracking** (AI) — the real list-growth / onsite gap, no storefront dependency.
 5. **Universal content blocks** (U), **Flows goal-gallery + "core flows missing"** (E), **Campaigns quick-actions/folders** (D), **Deliverability score + never-engaged action** (AD), **named Dashboards + channel-performance view** (Z) — polish on things we already have.
 6. **Seed default segments/lists** (P) on signup; richer **template gallery** (T).

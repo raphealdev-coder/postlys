@@ -61,6 +61,26 @@ public class Tenant
     // --- Onboarding wizard: set when the post-signup setup flow is finished (or skipped). Null = not done →
     //     the app gates the workspace into /onboarding until it's complete. ---
     public DateTime? OnboardingCompletedAt { get; set; }
+
+    // --- Web-tracking pixel (onsite JS). PUBLIC key, safe to expose in the merchant's page source — it ONLY
+    //     identifies the workspace to the browser beacon (/px/e). It is NOT the secret pl_live_ API key (which
+    //     can send email) and must never be used for that. Generated lazily on the web-tracking setup page. ---
+    public string PixelKey { get; set; } = "";
+}
+
+/// <summary>An onsite browsing event reported by the web-tracking pixel (wwwroot/js/pl.js) via the /px/e beacon.
+/// Anonymous until the merchant's site calls <c>postlys.identify(email)</c>, after which the visitor id is tied to
+/// a contact. Feeds the "Set up web tracking" detection check and is the foundation for abandoned-browse.</summary>
+public class SiteEvent
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string VisitorId { get; set; } = "";     // first-party id the pixel keeps in the merchant site's localStorage
+    public string? Email { get; set; }              // set once the site identifies the visitor
+    public string Type { get; set; } = "page";      // page | identify | <custom>
+    public string Url { get; set; } = "";
+    public string Title { get; set; } = "";
+    public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
 }
 
 /// <summary>Answers collected by the post-signup onboarding wizard (1:1 with a Tenant). Nullable fields; the

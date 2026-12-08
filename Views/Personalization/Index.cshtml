@@ -1,0 +1,147 @@
+@using MailFlows.Services
+@{
+    Layout = "_AppLayout";
+    var rfm = ViewBag.Rfm as Dictionary<string, int> ?? new();
+    int Rfm(string k) => rfm.TryGetValue(k, out var n) ? n : 0;
+    int rfmSaved = ViewBag.RfmSegsSaved ?? 0;
+    int stoCampaigns = ViewBag.StoCampaigns ?? 0;
+    int? bestHour = ViewBag.BestHour as int?; int? bestDay = ViewBag.BestDay as int?; int bestSample = ViewBag.BestSample ?? 0;
+    int products = ViewBag.Products ?? 0;
+    long attrRev = ViewBag.AttrRev ?? 0L; int attrOrders = ViewBag.AttrOrders ?? 0; string attrCur = ViewBag.AttrCur ?? "USD";
+    long perOrder = ViewBag.PerOrderMinor ?? 0L; long perRecip = ViewBag.PerRecipientMinor ?? 0L; int recipients = ViewBag.Recipients30 ?? 0;
+    var moves = ViewBag.Moves as List<MailFlows.Controllers.Move> ?? new();
+
+    var sym = new Dictionary<string, string> { ["USD"] = "$", ["EUR"] = "€", ["GBP"] = "£", ["NGN"] = "₦" };
+    string Money(long m, string c) => (sym.TryGetValue(c, out var sg) ? sg : "") + (m / 100m).ToString("N2") + (sym.ContainsKey(c) ? "" : " " + c);
+
+    // status chip per pillar
+    string Chip(bool on) => on
+        ? "<span class=\"text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700\">Active</span>"
+        : "<span class=\"text-[11px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500\">Ready</span>";
+}
+
+<div class="max-w-5xl">
+    <div class="mb-6">
+        <h1 class="text-2xl font-extrabold">Four decisions, made for each customer</h1>
+        <p class="mt-1 text-stone-500 max-w-2xl">Postlys personalises <b class="text-stone-700">who</b> you reach, <b class="text-stone-700">what</b> you show them and <b class="text-stone-700">when</b> it lands — and keeps you fully in control. Everything below already works in your workspace.</p>
+    </div>
+
+    @* ── Results readout — real attributed revenue, no fabricated uplift ── *@
+    @if (attrRev > 0)
+    {
+        <div class="mb-6 rounded-xl border border-orange-100 bg-gradient-to-br from-orange-50/70 to-white p-6">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-sm font-semibold text-orange-700">Revenue influenced by Postlys</p>
+                    <p class="text-xs text-stone-500">Orders attributed to a campaign or automation · last 30 days</p>
+                </div>
+                <a href="/revenue" class="text-xs font-semibold text-orange-600 hover:text-orange-800 shrink-0">View revenue →</a>
+            </div>
+            <div class="mt-4 grid sm:grid-cols-3 gap-6">
+                <div>
+                    <p class="text-3xl font-extrabold">@Money(attrRev, attrCur)</p>
+                    <p class="text-xs text-stone-400 mt-0.5">@attrOrders.ToString("N0") attributed orders</p>
+                </div>
+                <div class="sm:border-l sm:border-orange-100 sm:pl-6">
+                    <p class="text-2xl font-extrabold">@Money(perOrder, attrCur)</p>
+                    <p class="text-xs text-stone-400 mt-0.5">per attributed order</p>
+                </div>
+                @if (recipients > 0)
+                {
+                    <div class="sm:border-l sm:border-orange-100 sm:pl-6">
+                        <p class="text-2xl font-extrabold">@Money(perRecip, attrCur)</p>
+                        <p class="text-xs text-stone-400 mt-0.5">per recipient · @recipients.ToString("N0") sends</p>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @* ── The four pillars ── *@
+    <div class="grid md:grid-cols-2 gap-4">
+        @* WHO *@
+        <div class="rounded-xl bg-white border border-stone-100 p-6 flex flex-col">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-lg inline-flex items-center justify-center bg-orange-50 text-orange-600">@MailFlows.Models.Icons.Svg("users","w-5 h-5")</span>
+                <div><p class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Who</p><h2 class="font-bold">Reach the right people</h2></div>
+                <span class="ml-auto">@Html.Raw(Chip(rfmSaved > 0))</span>
+            </div>
+            <p class="mt-3 text-sm text-stone-500 flex-1">Smart RFM segments group your customers by how recently, how often and how much they buy — so you can target VIPs, win back the quiet ones and skip likely unsubscribers.</p>
+            <div class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                <span><b class="text-emerald-600">@Rfm("vip").ToString("N0")</b> <span class="text-stone-400">VIPs</span></span>
+                <span><b class="text-blue-600">@Rfm("loyal").ToString("N0")</b> <span class="text-stone-400">Loyal</span></span>
+                <span><b class="text-amber-600">@Rfm("at_risk").ToString("N0")</b> <span class="text-stone-400">At-risk</span></span>
+                <span><b class="text-rose-500">@Rfm("lost").ToString("N0")</b> <span class="text-stone-400">Lost</span></span>
+            </div>
+            <a href="/segments" class="mt-4 text-sm font-semibold text-orange-600 hover:text-orange-800">Manage smart segments →</a>
+        </div>
+
+        @* WHAT *@
+        <div class="rounded-xl bg-white border border-stone-100 p-6 flex flex-col">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-lg inline-flex items-center justify-center bg-orange-50 text-orange-600">@MailFlows.Models.Icons.Svg("sparkle","w-5 h-5")</span>
+                <div><p class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">What</p><h2 class="font-bold">Show what they'll want</h2></div>
+                <span class="ml-auto">@Html.Raw(Chip(false))</span>
+            </div>
+            <p class="mt-3 text-sm text-stone-500 flex-1">Describe your idea and AI writes the subject and the email in your brand voice. Pull products straight from your catalogue to give every message a reason to buy.</p>
+            <p class="mt-4 text-sm text-stone-600">@(products > 0 ? $"{products:N0} products ready to feature" : "Connect your catalogue to feature products")</p>
+            <a href="/campaigns/create" class="mt-4 text-sm font-semibold text-orange-600 hover:text-orange-800">Write with AI →</a>
+        </div>
+
+        @* WHEN *@
+        <div class="rounded-xl bg-white border border-stone-100 p-6 flex flex-col">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-lg inline-flex items-center justify-center bg-orange-50 text-orange-600">@MailFlows.Models.Icons.Svg("clock","w-5 h-5")</span>
+                <div><p class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">When</p><h2 class="font-bold">Land at the right time</h2></div>
+                <span class="ml-auto">@Html.Raw(Chip(stoCampaigns > 0))</span>
+            </div>
+            <p class="mt-3 text-sm text-stone-500 flex-1">Turn on send-time optimisation and Postlys delivers each campaign at the hour every subscriber is most likely to open — no scheduling guesswork.</p>
+            @if (bestHour != null && bestDay != null)
+            {
+                <p class="mt-4 text-sm text-stone-600">Your audience opens most on <b class="text-stone-800">@SendTime.DayLabel(bestDay.Value)</b> around <b class="text-stone-800">@SendTime.HourLabel(bestHour.Value)</b> <span class="text-stone-400">· @bestSample.ToString("N0") opens</span></p>
+            }
+            else
+            {
+                <p class="mt-4 text-sm text-stone-400">We'll learn your audience's best time once your campaigns start getting opens.</p>
+            }
+            <a href="/campaigns/create" class="mt-4 text-sm font-semibold text-orange-600 hover:text-orange-800">@(stoCampaigns > 0 ? $"On for {stoCampaigns:N0} campaign(s) →" : "Enable on a campaign →")</a>
+        </div>
+
+        @* CONTROL *@
+        <div class="rounded-xl bg-white border border-stone-100 p-6 flex flex-col">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-lg inline-flex items-center justify-center bg-orange-50 text-orange-600">@MailFlows.Models.Icons.Svg("shield","w-5 h-5")</span>
+                <div><p class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Control</p><h2 class="font-bold">Stay in control</h2></div>
+                <span class="ml-auto"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">On</span></span>
+            </div>
+            <p class="mt-3 text-sm text-stone-500 flex-1">Nothing sends without your say-so. Preview and send a test of every email, target exactly who you choose, and switch any feature on or off whenever you like.</p>
+            <ul class="mt-4 text-sm text-stone-600 space-y-1">
+                <li class="flex items-center gap-2"><span class="text-emerald-500">✓</span> Preview &amp; test-send before launch</li>
+                <li class="flex items-center gap-2"><span class="text-emerald-500">✓</span> Per-campaign targeting &amp; opt-outs</li>
+            </ul>
+            <a href="/campaigns" class="mt-4 text-sm font-semibold text-orange-600 hover:text-orange-800">Go to campaigns →</a>
+        </div>
+    </div>
+
+    @* ── Your next best moves ── *@
+    @if (moves.Count > 0)
+    {
+        <div class="mt-8">
+            <h2 class="font-bold text-lg">Your next best moves</h2>
+            <p class="text-sm text-stone-400 mb-3">Picked from your customers and setup right now.</p>
+            <div class="grid sm:grid-cols-2 gap-3">
+                @foreach (var m in moves)
+                {
+                    <div class="rounded-xl bg-white border border-stone-100 p-4 flex items-start gap-3">
+                        <span class="w-9 h-9 rounded-lg inline-flex items-center justify-center shrink-0 bg-orange-50 text-orange-600">@MailFlows.Models.Icons.Svg(m.Icon,"w-5 h-5")</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-bold">@m.Title</p>
+                            <p class="mt-0.5 text-xs text-stone-500 leading-relaxed">@m.Blurb</p>
+                            <a href="@m.Url" class="mt-2 inline-block text-xs font-semibold text-orange-600 hover:text-orange-800">@m.Cta →</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

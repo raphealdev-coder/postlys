@@ -1,0 +1,133 @@
+@{
+    Layout = "_AppLayout";
+    string pixelKey = ViewBag.PixelKey ?? "";
+    string baseUrl = ViewBag.BaseUrl ?? "";
+    bool detected = ViewBag.Detected ?? false;
+    int eventCount = ViewBag.EventCount ?? 0;
+    var lastSeen = ViewBag.LastSeen as DateTime?;
+    string snippet = $"<script async src=\"{baseUrl}/js/pl.js?company_id={pixelKey}\"></script>";
+}
+
+<div class="max-w-3xl">
+    <a href="/connect" class="text-sm text-stone-500 hover:text-stone-800">← Integrations</a>
+    <h1 class="mt-2 text-2xl font-extrabold">Set up web tracking</h1>
+    <p class="mt-1 text-stone-500">Add one line to your website so Postlys can see what visitors browse and tie it to the people on your list. This powers browse-abandonment and on-site forms. It's safe to add to every page.</p>
+
+    @if (string.IsNullOrEmpty(pixelKey))
+    {
+        <div class="mt-6 rounded-xl border border-amber-100 bg-amber-50 text-amber-800 p-4 text-sm">
+            Ask an owner or manager to open this page once to generate your tracking key.
+        </div>
+    }
+    else
+    {
+        <!-- Step 1 -->
+        <div class="mt-6 rounded-xl bg-white border border-stone-100 p-6">
+            <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full grad text-white text-xs font-bold inline-flex items-center justify-center">1</span>
+                <h2 class="font-bold">Add the Postlys script to your site</h2>
+            </div>
+            <p class="mt-2 text-sm text-stone-500">Paste this just before the closing <code class="px-1 bg-stone-100 rounded">&lt;/body&gt;</code> tag on every page — usually in your site's main template or theme footer.</p>
+
+            <div class="mt-3 relative">
+                <pre id="snippet" class="text-xs bg-stone-900 text-stone-100 rounded-lg p-4 pr-20 overflow-x-auto whitespace-pre-wrap break-all">@snippet</pre>
+                <button type="button" onclick="copySnippet()" class="absolute top-2 right-2 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white px-2.5 py-1 rounded">Copy</button>
+            </div>
+
+            <div class="mt-4">
+                <label class="text-sm font-medium">Using a website platform?</label>
+                <select id="platform" onchange="platformHint()" class="mt-1 block w-full sm:w-72 border border-stone-200 rounded-lg px-3 py-2 text-sm">
+                    <option value="custom">Custom-built / other</option>
+                    <option value="shopify">Shopify</option>
+                    <option value="woocommerce">WooCommerce (WordPress)</option>
+                    <option value="wix">Wix</option>
+                    <option value="squarespace">Squarespace</option>
+                    <option value="bigcommerce">BigCommerce</option>
+                    <option value="webflow">Webflow</option>
+                </select>
+                <p id="platform-hint" class="mt-2 text-sm text-stone-500"></p>
+            </div>
+
+            <details class="mt-4 text-sm">
+                <summary class="cursor-pointer font-semibold text-stone-700">Optional: tell Postlys who the visitor is</summary>
+                <p class="mt-2 text-stone-500">Once you know the visitor's email (e.g. after login or at checkout), call this so their browsing attaches to their contact:</p>
+                <pre class="mt-2 text-xs bg-stone-900 text-stone-100 rounded-lg p-3 overflow-x-auto">postlys.identify('shopper@example.com');</pre>
+            </details>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="mt-4 rounded-xl bg-white border border-stone-100 p-6">
+            <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full grad text-white text-xs font-bold inline-flex items-center justify-center">2</span>
+                <h2 class="font-bold">Confirm it's working</h2>
+            </div>
+            <p class="mt-2 text-sm text-stone-500">Enter your site's address and we'll check for the first ping. Already added the script? Just open your site in a new tab, then come back.</p>
+
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <input id="siteurl" type="url" placeholder="https://yourstore.com" class="flex-1 min-w-[220px] border border-stone-200 rounded-lg px-3 py-2.5 text-sm" />
+                <button type="button" onclick="runTest()" class="text-sm font-semibold border border-stone-200 rounded-lg px-4 py-2.5 hover:bg-stone-50">Run test</button>
+            </div>
+
+            <div id="status" class="mt-4 rounded-lg px-4 py-3 text-sm flex items-center gap-2 @(detected ? "bg-emerald-50 text-emerald-700" : "bg-stone-50 text-stone-500")">
+                @if (detected)
+                {
+                    <span>✅ Web tracking detected — we've received @eventCount.ToString("N0") event(s). You're all set.</span>
+                }
+                else
+                {
+                    <span id="status-text">⏳ No tracking detected yet. Add the script, open your site, and this will update automatically.</span>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+    function copySnippet() {
+        var t = document.getElementById('snippet').innerText;
+        navigator.clipboard.writeText(t).then(function () {
+            var b = event.target; var o = b.textContent; b.textContent = 'Copied!';
+            setTimeout(function () { b.textContent = o; }, 1500);
+        });
+    }
+    var HINTS = {
+        custom: "Open your site's main HTML template and paste the snippet right before </body>.",
+        shopify: "Online Store → Themes → Edit code → layout/theme.liquid. Paste before </body> and save.",
+        woocommerce: "Appearance → Theme File Editor → footer.php (or use a headers-and-footers plugin). Paste before </body>.",
+        wix: "Settings → Custom Code → Add Custom Code. Paste the snippet, set it to load on all pages in the Body – end.",
+        squarespace: "Settings → Advanced → Code Injection → Footer. Paste the snippet there.",
+        bigcommerce: "Storefront → Script Manager → Create a script, placement Footer, select 'All pages'. Paste the snippet.",
+        webflow: "Project Settings → Custom Code → Footer Code. Paste the snippet and publish."
+    };
+    function platformHint() {
+        var v = document.getElementById('platform').value;
+        document.getElementById('platform-hint').textContent = HINTS[v] || HINTS.custom;
+    }
+    platformHint();
+
+    // Live detection: poll the status endpoint; flip the banner to green the moment a ping lands.
+    var polling = @(detected ? "false" : "true");
+    function renderDetected(count) {
+        var el = document.getElementById('status');
+        el.className = 'mt-4 rounded-lg px-4 py-3 text-sm flex items-center gap-2 bg-emerald-50 text-emerald-700';
+        el.innerHTML = '<span>✅ Web tracking detected — we\'ve received ' + count.toLocaleString() + ' event(s). You\'re all set.</span>';
+        polling = false;
+    }
+    async function checkStatus() {
+        if (!polling) return;
+        try {
+            var r = await fetch('/connect/trackingstatus', { headers: { 'X-Requested-With': 'fetch' } });
+            var d = await r.json();
+            if (d.detected) renderDetected(d.count);
+        } catch (e) {}
+    }
+    if (polling) setInterval(checkStatus, 4000);
+    function runTest() {
+        var u = document.getElementById('siteurl').value.trim();
+        if (u) { if (!/^https?:\/\//i.test(u)) u = 'https://' + u; window.open(u, '_blank'); }
+        var st = document.getElementById('status-text');
+        if (st) st.textContent = '⏳ Checking… open your site, browse a page, then return here.';
+        polling = true;
+        checkStatus();
+    }
+</script>
