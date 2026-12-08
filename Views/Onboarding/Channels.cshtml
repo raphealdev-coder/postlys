@@ -1,0 +1,54 @@
+@model MailFlows.Data.OnboardingProfile
+@{ Layout = "_OnboardingLayout"; ViewData["Title"] = "Channels";
+   var chosen = (Model.Channels ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+   var opts = new (string Name, string Note)[] {
+       ("Email", "Campaigns, automations and newsletters"),
+       ("Text messaging", "SMS — availability varies by country"),
+       ("Social", "Turn Instagram engagement into subscribers"),
+       ("WhatsApp", "Reach customers on WhatsApp"),
+       ("Mobile Push Notifications", "Push to your mobile app audience") };
+}
+
+<h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-balance">How do you want to use Postlys?</h1>
+<p class="mt-2 text-sm text-stone-500">Select all that apply. Email is ready now; others may be marked “coming soon”.</p>
+
+<form method="post" class="mt-8" id="chan-form">
+    @Html.AntiForgeryToken()
+    <div class="space-y-3">
+        @foreach (var o in opts)
+        {
+            <label class="opt @(chosen.Contains(o.Name) ? "sel" : "") relative flex items-center gap-3 rounded-xl px-4 py-3.5 cursor-pointer">
+                <input type="checkbox" name="channels" value="@o.Name" checked="@chosen.Contains(o.Name)" class="chan-cb" />
+                <span class="w-5 h-5 rounded-md border border-stone-300 inline-flex items-center justify-center shrink-0 cb-box">
+                    <svg class="w-3.5 h-3.5 text-orange-600 hidden cb-tick" viewBox="0 0 20 20" fill="currentColor"><path d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 10.1a1 1 0 111.4-1.4l3.1 3.1 6.8-6.8a1 1 0 011.4 0z"/></svg>
+                </span>
+                <span class="min-w-0">
+                    <span class="block text-sm font-semibold">@o.Name</span>
+                    <span class="block text-xs text-stone-400">@o.Note</span>
+                </span>
+            </label>
+        }
+    </div>
+    <div class="pt-7 flex items-center justify-between">
+        <a href="/onboarding/senderinfo" class="text-sm text-stone-500 hover:text-stone-800">← Back</a>
+        <button class="grad text-white font-semibold px-6 py-2.5 rounded-lg hover:opacity-95">Continue →</button>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(function(){
+    var form = document.getElementById('chan-form');
+    function sync(){
+        form.querySelectorAll('.opt').forEach(function(l){
+            var cb = l.querySelector('.chan-cb');
+            l.classList.toggle('sel', cb.checked);
+            l.querySelector('.cb-tick').classList.toggle('hidden', !cb.checked);
+            l.querySelector('.cb-box').classList.toggle('border-orange-500', cb.checked);
+        });
+    }
+    form.querySelectorAll('.chan-cb').forEach(function(cb){ cb.addEventListener('change', sync); });
+    sync();
+})();
+</script>
+}

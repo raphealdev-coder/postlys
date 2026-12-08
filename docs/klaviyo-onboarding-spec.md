@@ -143,3 +143,166 @@ existing footer address requirement.*
 - [ ] Remaining Klaviyo screens the owner will share next.
 - [ ] Exact Postlys plan-card feature matrix for Step 8.
 - [ ] Decide which channels/integrations are actually wired vs "coming soon".
+
+---
+
+# PART 2 — Full app surface catalogue (Klaviyo nav areas, captured 2026-12-08)
+
+> These are **not** onboarding steps — they are Klaviyo's whole left-nav feature set. Logged here so
+> we can decide, area by area, what Postlys already has, what to build, and what to stub as "coming soon".
+> Status column: ✅ Postlys has it · 🟡 partial · ⬜ not built · 🔜 stub/coming-soon candidate.
+
+## Left-nav structure (Klaviyo)
+`Home · Composer · Artifacts · Calendar · Campaigns · Flows · | Website (Sign-up forms, Landing pages, Customer Hub, Reviews) · Social (Auto-replies, Social content, Performance) · Customer Agent (Performance, Agent, Helpdesk) · Audience (Growth tools, Lists & segments, Profiles, Geofences, Locations, Live Events) · Content · Analytics · | Advanced: Personalization · Grow with Klaviyo: Growth strategies`
+Footer: `Media & brand · Integrations · Get started for $1 · Products & usage · Notifications · Support`
+
+### A. Home / Dashboard  (`/dashboard`) — 🟡
+Covered by Step 9 above. Blocks: **Recommendations built for you** (import subscribers, grow-list sign-up form, welcome flow, intro campaign, prepare text messaging — each with Setup/Snooze/Approve/Review); **Conversion metric** selector + time period; **Pick up where you left off** (recent drafts + Create campaign); **Business performance summary** (Total conversions, Attributed conversions by channel: Campaigns/Flows/Email/Push/Text message/WhatsApp, each with conversion rate + vs-previous-period); **Discover more** cards (WhatsApp, push). Postlys has a dashboard + onboarding checklist; add the recommendations rail + performance-summary-by-channel block.
+
+### B. Composer  (AI assistant)  — ⬜ (big; defer)
+Right-hand AI chat ("Composer just got smarter") with suggested prompts: *Create a campaign for my next sale · Review my account setup and suggest what to fix first · Compare my performance to the previous 30 days · Build a segment · Find my best day and time to send.* Full-page mode at `/composer-agent`. **This is a large AI feature** — Postlys has BYO-key AI for subject/content writing; a general agent is a P2+ item. Stub or defer.
+
+### C. Artifacts  (`/composer-agent/artifacts?tab=library`)  — ⬜
+Live-updating dashboard "artifacts". Featured: **Revenue by channel, live** ($482K, +12% this month). Library ("Know your numbers"): Revenue dashboard, Ad budget pacing ($31K of $48K), Ad spend tracker (ROAS "where it pays"), Ad creative wall, Review watch (4.6★), Repeat customers (retention cohort grid), Locations ($214K map). Tabs: All / Yours / Shared with you / Library. "Create artifact". **Overlaps Postlys's existing report/dashboard pages** — treat as a dashboards gallery concept; most need ad-platform (Google/Meta) data we don't have. Defer; our Analytics already covers revenue-by-channel.
+
+### D. Campaigns  (`/omnicampaigns`)  — ✅ (have); add quick-actions
+Table: Campaign name, Type, Status, Send date, Open rate, Click rate, Active on Site. Row click → detail preview (Audience incl/excl, Subject, Preview text, Sender name/email, thumbnail) + Edit message. Top quick-action strip: **Draft with Composer · Audit my campaigns · Weekly marketing report · Monitor click rates weekly · Plan my calendar.** View library / Create folder / Create campaign. Filters: date range, Audience, Channels, Status, Tags, A/B test, Archived, conversion metric. Postlys has campaigns + archive + CSV report; could add the folder grouping + quick-action strip.
+
+### E. Flows  (`/flows/create`)  — ✅ (automations); add gallery
+"Create flow" gallery. **Ideas for {brand}**: Holiday shipping deadlines, Flows you're missing (N core flows missing), Build abandoned cart flow. **Create flow with Composer.** Search flows + channel filter. **Browse by goal**: Prevent lost sales, Nurture subscribers, Build customer loyalty, Remind people to engage, Encourage repeat interactions, Send updates and reminders (each shows flow count). Postlys has the automation builder + templates; add a goal-grouped template picker + "core flows you're missing" nudge.
+
+### F. Website → Sign-up forms  (`/forms`)  — ⬜
+Browse Templates grid (Popup / Full page / Flyout badges). Filters: Form style, Template type, Seasons & holidays, Partner created. "Create blank form". Many seasonal templates (Black Friday, Cyber Monday, Spin-to-win, Scratch card). **Postlys has no on-site form builder** — this is a real gap for list growth. Candidate build: popup/embedded sign-up form builder + hosted embed snippet.
+
+### G. Website → Landing pages  (`/landing-pages`)  — ⬜ 🔜
+"High-converting landing pages" — Klaviyo-hosted page builder, no-code, integrates with a campaign. "Create landing page". Not built in Postlys. Lower priority; stub.
+
+### H. Website → Customer Hub  (`/customer-hub/get-started`)  — 🔜
+On-site personalized hub (order tracking, recommendations, loyalty points, VIP tier). "Select a customer profile to explore." **Only supports Shopify, WooCommerce, Salesforce.** Needs a storefront integration we don't have → coming-soon.
+
+### I. Website → Reviews  (`/reviews/dashboard`)  — 🔜
+"Turn feedback into revenue" — collect/showcase reviews, AI response drafting, import from Yotpo/Okendo/Judge.me/Stamped, Google rich snippets. "Connect Shopify". Storefront-dependent → coming-soon.
+
+### J. Social → Auto-replies  (`/social/create`)  — 🔜
+Instagram comment/DM → email+SMS subscriber auto-reply. Trigger keywords, Applies to (Direct messages / Comments / Live chat), Messages (collect Email address + Confirmation), min-follower / followers-only toggles, invalid/fallback messages. "Connect Instagram". Needs Meta/IG API → coming-soon.
+
+### K. Social → Social content  (`/social-content`)  — 🔜
+Social Content Library — Instagram Reels/Posts/Stories you're tagged in + brand feed, surface top creators/trends, embed posts into email/SMS/forms. 14-day trial, connect Facebook. Coming-soon.
+
+### L. Social → Performance  (`/social-analytics`)  — 🔜
+Connect IG engagement → profile purchases → social ROI. Connect Facebook. Coming-soon.
+
+### M. Customer Agent  (`/service`, `/kagent/onboarding`)  — 🔜
+AI shopping assistant: outbound replies (email/SMS/WhatsApp) + web chat, resolve support (track orders, returns, exchanges), product Q&A/recommendations. "Fully featured for Shopify only, non-English experimental." Postlys has a concierge **live chat** on sgv2 but not here as a product; coming-soon/defer.
+
+### N. Customer Agent → Helpdesk / Inbox  (`/inbox`)  — 🟡
+Unified inbox: web chat, email, text, social in one place; ticket + order context; smart routing; predictive analytics (CLV, orders, events). "Shopify only" currently. **Postlys already shipped an Inbox** (InboxThread/InboxMessage, /inbox two-pane, inbound webhook) — ours is email-thread based. Klaviyo's is richer (multi-channel + CRM context); keep ours, note the gap.
+
+### O. Audience → Growth tools  (`/growth-tools`)  — ⬜
+Hub page linking: Create first sign-up form, Customize subscribe & preference pages, Grow list from Instagram, Set up Text messaging, Connect e-commerce platform, Integrate with Meta Ads. A launcher; build once the underlying pieces (forms, preference pages) exist. Postlys has a preference/unsubscribe center already.
+
+### P. Audience → Lists & segments  (`/lists`)  — 🟡
+Table: Name, Type (List/Segment), Members, Created, (action). Default seeded set: **Engaged (90/60/30 Days), New Subscribers** (segments) + **Preview List, Text Messaging List, Email List** (lists). Tabs: Lists & segments / Segment library. **Audit segments**, Inactive segments, Create. Postlys has Lists + Segments + RFM smart segments; could seed these default engaged-window segments on signup + add a "Segment library".
+
+### Q. Audience → Profiles  (`/people`)  — ✅
+Profiles Overview: Total profiles, Email profile counts (Active). Tabs Overview / Suppression. Search by name/email/phone. Table: Profile, Email, Phone, Profile created, Profile updated, Location. "View subscriber growth". Postlys has Contacts + profiles + suppression — equivalent exists.
+
+### R. Audience → Geofences  (`/geofences`)  — 🔜
+Virtual boundaries around store locations → trigger text/push when a customer enters. "Create a geofence." Needs mobile SDK + location → coming-soon/skip.
+
+### R2. Audience → Locations  (`/locations`)  — 🔜
+Add physical store locations to target local audiences + personalize by location. "Create location." Retail-oriented; low priority. Could be a simple CRUD if we ever do local targeting.
+
+### R3. Audience → Live Events  (`/live-events`)  — 🔜
+Promote events + drive registrations with location-based messaging. "Create an event." Coming-soon/skip.
+
+---
+
+## CONTENT section (Klaviyo `Content` nav group)
+
+### T. Content → Templates  (`/templates/themed`)  — 🟡
+Email template library. Tabs: **Email library / Email: saved / WhatsApp: saved.** Big grid of pre-built themed templates (Restaurant, Events, Hotel, Fitness, Back in stock, Winback, Newsletter, Blog post, Holiday…) by partner (Flowium, Arcady, Grid and Pixel, RockawayMore). Filters: Type, Seasons & holidays, Layout, Partner created. Grid/list toggle + sort. "Create". **Postlys has a builder + saved templates + default Retainful styles** — add a richer starter-template gallery (we have fewer). Build our own branded templates, don't copy theirs.
+
+### U. Content → Universal content  (`/templates/saved-content`)  — ⬜
+Reusable blocks/sections (e.g. a footer) saved once and reused across future emails. "Select a section/block in a template, click the ★ icon." Filters: Device, Content. **Postlys builder has blocks but not saved/linked "universal" blocks that update everywhere** — worth adding (a shared-block library that propagates edits). Empty state shown.
+
+### V. Content → Catalogs / Products  (`/catalogs`)  — ✅ (have)
+"Send product emails with confidence" — review/update products feeding product blocks. "Set up an integration" or "Add custom products". **Postlys already has a Products table + manual add + upsert API + product email block** — equivalent exists. Klaviyo pulls from storefront feed; ours is manual/API.
+
+### W. Content → Coupons  (`/coupons`)  — ✅ (have)
+Empty state "You have no coupons" + "Create Uploaded Coupon" (paste/upload a pool of unique codes). **Postlys already shipped CouponPool/CouponCode + `{{coupon}}` merge tag** — equivalent exists. (Klaviyo also has dynamically-generated storefront coupons; ours is uploaded-pool, matches the "Uploaded Coupon" path.)
+
+### X. Content → Objects  (`/objects`)  — ⬜
+Custom data objects (bookings, loyalty programs) with customizable properties, like profile data but for arbitrary business entities → personalize messaging, flow filters/triggers, segment on object properties. "Create object." **Advanced/custom-data feature; defer.** Overlaps our contact AttributesJson for simple cases.
+
+### Y. Content → Automations (service-led)  (`/automations`)  — 🟡
+NOTE: distinct from **Flows**. "Create personalized experiences through service and automations" — IG followers→subscribers, purchase-guiding quizzes, FAQ auto-answers. "Select a channel to get started" (Text messaging / etc.) → "Set up automations." This is the **social/service automation** entry (quizzes, IG), channel-gated. Mostly IG/SMS-dependent → partial/coming-soon. Our automations = flow-style; this quiz/IG variant is new.
+
+---
+
+## ANALYTICS section (Klaviyo `Analytics` nav group)
+
+### Z. Analytics → Dashboards  (`/analytics/dashboards`)  — 🟡
+List of dashboards: **Business review, Channel performance** (email+text+WhatsApp+push in one view), **Overview dashboard** (all "view only" + Created/Updated dates). "Create dashboard." **Postlys has report/analytics pages**; could add a named-dashboards list + a combined channel-performance view.
+
+### AA. Analytics → Experiments  (`/experiments`)  — 🟡
+A/B test results across Campaigns / Flows. Filters: Timeframe, Statistical significance, Channel, Winning metric, Test type, Status. Empty state "Start a campaign A/B test → Go to campaigns." **Postlys has A/B at the campaign level** (per phase-2 plan); a central Experiments results view would consolidate them.
+
+### AB. Analytics → Metrics  (`/analytics/metrics`)  — ✅ (implicit)
+Event metrics list: Active on Site, Bounced/Clicked/Dropped/Opened/Received Email, Clicked email to unsubscribe, Marked Email as Spam, Skipped Send. "Edit mapped metrics / View activity feed / Create custom metric." **Postlys tracks sends/opens/clicks/bounces/complaints via SendLog** — the data exists; a Metrics browser UI is optional.
+
+### AC. Analytics → Benchmarks  (`/analytics/benchmarks`)  — 🔜
+Compare your business vs peer group + industry. Tabs: Overview / Business performance / Campaigns / Flows / Sign-up forms. Gated: "need ≥25 emails + 25 texts over 6 months." **Needs cross-tenant aggregate data we don't have at scale** → coming-soon/skip (could do industry-static benchmarks later).
+
+### AD. Analytics → Deliverability  (`/analytics/deliverability`)  — 🟡
+Tabs: Email / Text message / WhatsApp. **Deliverability score** (Factors / Over time) + **Action Center** ("Create a Never-engaged segment" to prune, "Warm up your sending infrastructure"). Recent campaign/flow message performance (Healthy / Needs attention). **Postlys has SES bounce/complaint handling + suppression + bounce protection** — add a deliverability score summary + the never-engaged-segment action (ties to re-engagement we built).
+
+### AE. Analytics → Custom reports  (`/analytics/reports`)  — 🟡
+"Build a custom CSV report in seconds" — messages driving sales, engagement metrics, product performance. "Create custom report." **Postlys has per-campaign CSV + finance-style reports**; a generic custom-report builder is a nice-to-have.
+
+---
+
+## ADVANCED + footer
+
+### AF. Personalization  (`/personalization`)  — 🟡 (strong overlap!)
+**"Four decisions, made for each customer"** — Klaviyo's AI personalization hub. The 4 pillars:
+1. **WHO** — send to people who'll want it, skip likely-unsubscribers. Audience optimization + **RFM segments (Champions, Loyal, At Risk, Lapsed…)**.
+2. **WHAT** — show each customer the product they're most likely to buy next; next-best-product in email/text/WhatsApp; personalized copy in brand voice (Beta).
+3. **WHEN** — reach each person at their best hour; **personalized send time**; best cross-sell date.
+4. **CONTROL** — preview every message before send, turn any feature off, see how each model decides.
+Plus **results hub**: "Revenue from Personalization $18,420 (+12.4% vs control), $4.82/recipient vs $4.29 control" + **Your next best moves** (Win back At-Risk 1,240 profiles · Turn on personalized send time · Add product picks to welcome flow). Sample-customer preview (Loyal/New/Lapsed → decided product, discount affinity, channel affinity, send time).
+**POSTLYS ALREADY HAS MUCH OF THIS:** RFM smart segments (Rfm.cs), per-contact send-time optimization (SendTimeScanner/ScheduledSends), best-time insight, product blocks, AI content. We could **package these under one "Personalization" hub page** with the control-group revenue readout + next-best-moves — a strong differentiator that mostly reuses shipped features. **Good P2 candidate.**
+
+### AG. Grow with Klaviyo → Growth strategies  (`/growth-strategies`)  — ⬜ 🔜
+Education/Academy hub: "Ready to become a better marketer?" Explore Academy (external), **Recommended for you** (Enable onsite tracking 20min, Send first campaign 30min, Get started with reviews), Top resources (courses: sign-up forms, campaigns, reviews). Content/education — low priority; could be a simple static resources page. Stub.
+
+### AH. Media & brand  (`/brand-library/brand`)  — ✅ (have)
+Brand assets: **Business info, Colors (pink #E6007E shown for Sterlin Glams), Media, Styles (Primary button), Typography (Inter)**. "Edit brand." Feeds Composer + templates. **Postlys has Branding settings** (logo, primary/secondary colors, fonts, Branding.Wrap email shell) — equivalent exists; could surface as a visual "brand library" card view.
+
+### AI. Integrations  (`/integrations`)  — 🟡
+App marketplace: My apps / Approved apps / Created apps / Developer tools / Import via CSV / SFTP data transfer / Set up web tracking. Popular: **Meta Ads, Google Ads, Gorgias, Stripe, Square, Recharge, Rebuy, ViralSweep.** "Explore apps." **Postlys has Integrations (ESP keys, Retainful, etc.) + CSV import**; the marketplace concept + web-tracking setup + SFTP are additions. Web tracking (onsite tracking pixel) is the notable gap — needed for abandoned-browse/cart on a custom store.
+
+### AJ. Products & usage  (`/dashboard` modal)  — ✅ (have)
+Account usage meter: Composer (weekly reset), Billing period, **Profiles (1 of 250 active), Email (0 of 500 sends), Mobile ($ spend)** + a "Products" tryout list (Social Marketing, Customer Hub, Customer Agent, CDP, Personalization — each "Try for free"). **Postlys has a usage meter + /billing/usage** — equivalent exists.
+
+### AK. Notifications  (`/` popover)  — ⬜ (trivial)
+"You're up to date! You don't have any new notifications." Simple in-app notification center. Postlys could add a lightweight one; low priority.
+
+### AL. Account menu  (bottom-left)  — ✅ (have)
+Workspace switcher → Create account, What's new?, Billing, Settings, Log out, Legal. Postlys has profile/settings/billing/team — equivalent exists.
+
+---
+
+## Priority read (my recommendation, pending owner)
+1. **Onboarding wizard** (Part 1) — the actual ask; build first.
+2. **Home recommendations rail + per-channel performance summary** (A) — ties onboarding answers to action.
+3. **Personalization hub** (AF) — HIGH VALUE, mostly repackages features we ALREADY shipped (RFM, send-time optimization, product blocks, AI copy) into one branded hub with a control-group revenue readout + "next best moves." Strong differentiator for low build cost.
+4. **Sign-up form builder** (F) + **Growth tools launcher** (O) + **web tracking** (AI) — the real list-growth / onsite gap, no storefront dependency.
+5. **Universal content blocks** (U), **Flows goal-gallery + "core flows missing"** (E), **Campaigns quick-actions/folders** (D), **Deliverability score + never-engaged action** (AD), **named Dashboards + channel-performance view** (Z) — polish on things we already have.
+6. **Seed default segments/lists** (P) on signup; richer **template gallery** (T).
+7. Everything storefront/IG/ads/location-dependent (Customer Hub, Reviews, all Social, Customer Agent, Artifacts ad dashboards, Objects, Benchmarks, Geofences/Locations/Live Events, service-automations/quizzes) → **"coming soon"** stubs until we have those integrations. **Web tracking** (AI) is the one that unlocks several of these — worth prioritizing if we want abandoned-browse.
+
+## Postlys gap summary (net-new to build vs already shipped)
+**Already have (reuse/repackage):** Campaigns, Flows/automations, Profiles/Contacts, Coupons, Products+blocks, Inbox, Branding, Usage/Billing, Segments+RFM, Send-time optimization, A/B, SES deliverability, CSV reports, Account/Team/Settings.
+**Net-new, no external dependency (build candidates):** Onboarding wizard · Home recommendations rail · Personalization hub page · Sign-up form builder · Growth-tools launcher · Universal content blocks · Web tracking pixel · Named dashboards/channel-performance view · Deliverability score UI · Seeded default segments · Template gallery · Notifications center.
+**Coming-soon (needs storefront/IG/ads/location/cross-tenant data):** Customer Hub · Reviews · Social (auto-reply/content/performance) · Customer Agent · Objects · Benchmarks · Geofences/Locations/Live Events · Artifacts ad dashboards · service-automation quizzes.

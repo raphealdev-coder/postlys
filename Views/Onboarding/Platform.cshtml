@@ -1,0 +1,46 @@
+@model MailFlows.Data.OnboardingProfile
+@{ Layout = "_OnboardingLayout"; ViewData["Title"] = "Your platform";
+   var opts = new[] { "WooCommerce", "Shopify", "Wix", "BigCommerce", "PrestaShop", "Custom built", "Other platform" };
+}
+
+<h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-balance">Select your primary business platform</h1>
+<p class="mt-2 text-sm text-stone-500">This is where your store or site lives — it connects to Postlys to share transaction and customer data.</p>
+
+<form method="post" class="mt-8" id="plat-form">
+    @Html.AntiForgeryToken()
+    <div class="grid sm:grid-cols-2 gap-3">
+        @foreach (var o in opts)
+        {
+            <label class="opt @(Model.Platform == o ? "sel" : "") relative flex items-center gap-3 rounded-xl px-4 py-4 cursor-pointer text-sm font-semibold">
+                <input type="radio" name="platform" value="@o" checked="@(Model.Platform == o)" required />
+                <span class="w-4 h-4 rounded-full border border-stone-300 inline-flex items-center justify-center shrink-0 rb"><span class="w-2 h-2 rounded-full bg-orange-600 hidden rb-dot"></span></span>
+                <span>@o</span>
+            </label>
+        }
+    </div>
+    <div class="pt-7 flex items-center justify-between">
+        <a href="/onboarding/businessfocus" class="text-sm text-stone-500 hover:text-stone-800">← Back</a>
+        <div class="flex items-center gap-4">
+            <button name="platform" value="none" formnovalidate class="text-sm text-stone-500 hover:text-stone-800">I don't use a platform</button>
+            <button class="grad text-white font-semibold px-6 py-2.5 rounded-lg hover:opacity-95">Continue →</button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(function(){
+    var form = document.getElementById('plat-form');
+    function sync(){
+        form.querySelectorAll('.opt').forEach(function(l){
+            var rb = l.querySelector('input[type=radio]');
+            l.classList.toggle('sel', rb.checked);
+            l.querySelector('.rb-dot').classList.toggle('hidden', !rb.checked);
+            l.querySelector('.rb').classList.toggle('border-orange-500', rb.checked);
+        });
+    }
+    form.querySelectorAll('input[type=radio]').forEach(function(rb){ rb.addEventListener('change', sync); });
+    sync();
+})();
+</script>
+}

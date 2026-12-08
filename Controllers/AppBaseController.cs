@@ -44,6 +44,16 @@ public abstract class AppBaseController : Controller
         var tenant = await Db.Tenants.FindAsync(TenantId);
         TenantName = tenant?.Name ?? "";
         TenantPlan = tenant?.Plan ?? "Free";
+
+        // Onboarding gate: a workspace that hasn't finished (or skipped) the post-signup wizard is sent into it
+        // for any app route. The Onboarding controller itself is exempt (or it would loop).
+        var ctrl = context.RouteData.Values["controller"]?.ToString() ?? "";
+        if (tenant != null && tenant.OnboardingCompletedAt == null
+            && !string.Equals(ctrl, "Onboarding", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Result = RedirectToAction("Index", "Onboarding");
+            return;
+        }
         ViewData["TenantName"] = TenantName;
         ViewData["UserName"] = user.FullName;
         ViewData["Role"] = Role;

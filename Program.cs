@@ -177,7 +177,8 @@ using (var scope = app.Services.CreateScope())
         "\"AttributeOnClick\" INTEGER NOT NULL DEFAULT 1", "\"AttributeLastTouch\" INTEGER NOT NULL DEFAULT 1",
         "\"AttributePrioritizeAutomation\" INTEGER NOT NULL DEFAULT 0",
         "\"BlockedDomainsCsv\" TEXT NOT NULL DEFAULT ''", "\"BounceProtection\" INTEGER NOT NULL DEFAULT 1",
-        "\"WhatsAppNumber\" TEXT NOT NULL DEFAULT ''", "\"WhatsAppRequested\" INTEGER NOT NULL DEFAULT 0" })
+        "\"WhatsAppNumber\" TEXT NOT NULL DEFAULT ''", "\"WhatsAppRequested\" INTEGER NOT NULL DEFAULT 0",
+        "\"OnboardingCompletedAt\" TEXT NULL" })
     { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Tenants\" ADD COLUMN {col};"); } catch { /* exists */ } }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"UnsubscribedAt\" TEXT NULL;"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Contacts\" ADD COLUMN \"ConfirmToken\" TEXT NULL;"); } catch { /* exists */ }
@@ -271,6 +272,14 @@ using (var scope = app.Services.CreateScope())
         "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_DemoRequests\" PRIMARY KEY AUTOINCREMENT, " +
         "\"Name\" TEXT NOT NULL, \"Email\" TEXT NOT NULL, \"Website\" TEXT NOT NULL, \"Message\" TEXT NOT NULL, " +
         "\"Source\" TEXT NOT NULL DEFAULT '', \"Handled\" INTEGER NOT NULL DEFAULT 0, \"CreatedAt\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw(
+        "CREATE TABLE IF NOT EXISTS \"OnboardingProfiles\" (" +
+        "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_OnboardingProfiles\" PRIMARY KEY AUTOINCREMENT, " +
+        "\"TenantId\" INTEGER NOT NULL, \"PrimaryActivity\" TEXT NOT NULL DEFAULT '', \"BusinessType\" TEXT NOT NULL DEFAULT '', " +
+        "\"Focus\" TEXT NOT NULL DEFAULT '', \"Platform\" TEXT NOT NULL DEFAULT '', \"ListSizeBand\" TEXT NOT NULL DEFAULT '', " +
+        "\"CompanyName\" TEXT NOT NULL DEFAULT '', \"BusinessAddress\" TEXT NOT NULL DEFAULT '', \"SenderName\" TEXT NOT NULL DEFAULT '', " +
+        "\"SenderEmail\" TEXT NOT NULL DEFAULT '', \"Channels\" TEXT NOT NULL DEFAULT '', \"CreatedAt\" TEXT NOT NULL, \"UpdatedAt\" TEXT NOT NULL);");
+    try { db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_OnboardingProfiles_TenantId\" ON \"OnboardingProfiles\" (\"TenantId\");"); } catch { }
     }  // end SQLite-only schema patches
     else if (db.Database.IsNpgsql())
     {
@@ -296,7 +305,8 @@ using (var scope = app.Services.CreateScope())
             "\"AttributeOnClick\" boolean NOT NULL DEFAULT true", "\"AttributeLastTouch\" boolean NOT NULL DEFAULT true",
             "\"AttributePrioritizeAutomation\" boolean NOT NULL DEFAULT false",
             "\"BlockedDomainsCsv\" text NOT NULL DEFAULT ''", "\"BounceProtection\" boolean NOT NULL DEFAULT true",
-            "\"WhatsAppNumber\" text NOT NULL DEFAULT ''", "\"WhatsAppRequested\" boolean NOT NULL DEFAULT false" })
+            "\"WhatsAppNumber\" text NOT NULL DEFAULT ''", "\"WhatsAppRequested\" boolean NOT NULL DEFAULT false",
+            "\"OnboardingCompletedAt\" timestamp NULL" })
         { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Tenants\" ADD COLUMN IF NOT EXISTS {col};"); } catch { /* exists */ } }
         // New columns on other existing tables + new tables also need patching on prod Postgres.
         try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"SendTimeOptimize\" boolean NOT NULL DEFAULT false;"); } catch { }
@@ -316,6 +326,13 @@ using (var scope = app.Services.CreateScope())
         try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_Products_TenantId\" ON \"Products\" (\"TenantId\");"); } catch { }
         try { db.Database.ExecuteSqlRaw(
             "CREATE TABLE IF NOT EXISTS \"DemoRequests\" (\"Id\" serial PRIMARY KEY, \"Name\" text NOT NULL, \"Email\" text NOT NULL, \"Website\" text NOT NULL, \"Message\" text NOT NULL, \"Source\" text NOT NULL DEFAULT '', \"Handled\" boolean NOT NULL DEFAULT false, \"CreatedAt\" timestamp NOT NULL);"); } catch { }
+        try { db.Database.ExecuteSqlRaw(
+            "CREATE TABLE IF NOT EXISTS \"OnboardingProfiles\" (\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, " +
+            "\"PrimaryActivity\" text NOT NULL DEFAULT '', \"BusinessType\" text NOT NULL DEFAULT '', \"Focus\" text NOT NULL DEFAULT '', " +
+            "\"Platform\" text NOT NULL DEFAULT '', \"ListSizeBand\" text NOT NULL DEFAULT '', \"CompanyName\" text NOT NULL DEFAULT '', " +
+            "\"BusinessAddress\" text NOT NULL DEFAULT '', \"SenderName\" text NOT NULL DEFAULT '', \"SenderEmail\" text NOT NULL DEFAULT '', " +
+            "\"Channels\" text NOT NULL DEFAULT '', \"CreatedAt\" timestamp NOT NULL, \"UpdatedAt\" timestamp NOT NULL);"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_OnboardingProfiles_TenantId\" ON \"OnboardingProfiles\" (\"TenantId\");"); } catch { }
     }
 
     var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();

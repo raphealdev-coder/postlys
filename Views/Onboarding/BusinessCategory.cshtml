@@ -1,0 +1,35 @@
+@model MailFlows.Data.OnboardingProfile
+@{ Layout = "_OnboardingLayout"; ViewData["Title"] = "About your business"; }
+
+<h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-balance">How would you describe your business?</h1>
+<p class="mt-2 text-sm text-stone-500">This helps us recommend the right templates, integrations and strategies.</p>
+
+<form method="post" class="mt-8 space-y-6">
+    @Html.AntiForgeryToken()
+    <div>
+        <label class="text-sm font-semibold">What does your business primarily do?</label>
+        <select name="primaryActivity" class="mt-2 w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-orange-200 outline-none">
+            @foreach (var o in new[] { "Sell Products", "Sell Subscriptions", "Sell Services", "Serve in person", "Share content", "Something else" })
+            {
+                <option value="@o" selected="@(Model.PrimaryActivity == o)">@o</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="text-sm font-semibold">Business type</label>
+        <select name="businessType" required class="mt-2 w-full border border-stone-200 rounded-lg px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-orange-200 outline-none">
+            <option value="" disabled selected="@(string.IsNullOrEmpty(Model.BusinessType))">Select a type…</option>
+            @foreach (var o in new[] {
+                "Consumer goods", "Industrial goods", "Food & beverage", "Supplements & pharmaceuticals",
+                "Restaurant", "General merchandise retailer", "Health & beauty", "Apparel & accessories",
+                "Electronics", "Home & garden", "Services", "Media & content", "Nonprofit", "Other" })
+            {
+                <option value="@o" selected="@(Model.BusinessType == o)">@o</option>
+            }
+        </select>
+        <p class="mt-2 text-xs text-stone-400">e.g. clothes, jewelry, beauty, electronics, gifts — pick the closest.</p>
+    </div>
+    <div class="pt-2 flex items-center justify-end">
+        <button class="grad text-white font-semibold px-6 py-2.5 rounded-lg hover:opacity-95">Continue →</button>
+    </div>
+</form>

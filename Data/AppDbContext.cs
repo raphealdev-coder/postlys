@@ -40,6 +40,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     public DbSet<CouponCode> CouponCodes => Set<CouponCode>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<DemoRequest> DemoRequests => Set<DemoRequest>();
+    public DbSet<OnboardingProfile> OnboardingProfiles => Set<OnboardingProfile>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -70,5 +71,6 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
         b.Entity<ContentTemplate>().HasIndex(t => t.TenantId);
         b.Entity<WorkspaceMembership>().HasIndex(m => new { m.UserId, m.TenantId }).IsUnique();
         b.Entity<WebhookDelivery>().HasIndex(x => new { x.Status, x.NextAttemptAt });
+        b.Entity<OnboardingProfile>().HasIndex(o => o.TenantId).IsUnique();
     }
 }

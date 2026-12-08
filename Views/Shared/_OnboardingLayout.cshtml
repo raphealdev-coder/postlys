@@ -1,0 +1,54 @@
+@{
+    int step = ViewBag.Step is int s ? s : 1;
+    int total = ViewBag.TotalSteps is int t ? t : 8;
+    var pct = (int)Math.Round(100.0 * step / total);
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] ?? "Set up your workspace") · Postlys</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ea580c'/><text x='50' y='72' font-size='62' text-anchor='middle' fill='white'>%E2%9C%A6</text></svg>">
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body{font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif;}
+        .grad{background:linear-gradient(135deg,#fb923c,#ea580c 45%,#c2410c);}
+        .grad-text{background:linear-gradient(135deg,#ea580c,#ea580c 55%,#c2410c);-webkit-background-clip:text;background-clip:text;color:transparent;}
+        /* Option card: clean white, subtle grey border; orange only when chosen. */
+        .opt{border:1px solid #e7e5e4;background:#fff;transition:border-color .12s,background .12s,box-shadow .12s;}
+        .opt:hover{border-color:#d6d3d1;}
+        .opt input{position:absolute;opacity:0;pointer-events:none;}
+        .opt.sel,.opt:has(input:checked){border-color:#ea580c;background:#fff7ed;box-shadow:0 0 0 1px #fed7aa;}
+    </style>
+</head>
+<body class="bg-white text-stone-900 antialiased min-h-screen flex flex-col">
+    <!-- top bar: logo + progress -->
+    <header class="border-b border-stone-100">
+        <div class="max-w-2xl mx-auto px-5 h-16 flex items-center justify-between">
+            <span class="flex items-center gap-2 font-extrabold">
+                <span class="grad w-7 h-7 rounded-lg inline-flex items-center justify-center text-white text-sm">✦</span>
+                Post<span class="grad-text">lys</span>
+            </span>
+            <span class="text-xs font-medium text-stone-400">Step @step of @total</span>
+        </div>
+        <div class="h-1 bg-stone-100"><div class="h-full grad transition-all" style="width:@(pct)%"></div></div>
+    </header>
+
+    <main class="flex-1 w-full max-w-2xl mx-auto px-5 py-10 sm:py-14">
+        @if (TempData["Err"] != null) { <div class="mb-6 rounded-lg bg-rose-50 text-rose-700 border border-rose-100 px-4 py-3 text-sm">@TempData["Err"]</div> }
+        @RenderBody()
+    </main>
+
+    <footer class="border-t border-stone-100">
+        <div class="max-w-2xl mx-auto px-5 py-4 text-xs text-stone-400 flex items-center justify-between">
+            <span>Your answers help us tailor Postlys to your business.</span>
+            <form method="post" action="/onboarding/complete">@Html.AntiForgeryToken()<input type="hidden" name="skip" value="true" />
+                <button class="text-stone-400 hover:text-stone-600 underline">Skip setup</button>
+            </form>
+        </div>
+    </footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

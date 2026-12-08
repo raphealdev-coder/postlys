@@ -57,6 +57,31 @@ public class Tenant
     // --- WhatsApp (lead/connection state; real sending is a future add-on). ---
     public string WhatsAppNumber { get; set; } = "";
     public bool WhatsAppRequested { get; set; }           // customer asked to enable WhatsApp
+
+    // --- Onboarding wizard: set when the post-signup setup flow is finished (or skipped). Null = not done →
+    //     the app gates the workspace into /onboarding until it's complete. ---
+    public DateTime? OnboardingCompletedAt { get; set; }
+}
+
+/// <summary>Answers collected by the post-signup onboarding wizard (1:1 with a Tenant). Nullable fields; the
+/// controller computes the first incomplete step so a returning user resumes where they left off. Modelled on
+/// Klaviyo's account-setup flow — see docs/klaviyo-onboarding-spec.md.</summary>
+public class OnboardingProfile
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string PrimaryActivity { get; set; } = "";   // Step 1 — what the business primarily does
+    public string BusinessType { get; set; } = "";       // Step 1 — category (Consumer goods, Food & beverage…)
+    public string Focus { get; set; } = "";              // Step 2 — CSV, max 3
+    public string Platform { get; set; } = "";           // Step 3 — WooCommerce / Shopify / Custom built…
+    public string ListSizeBand { get; set; } = "";       // Step 4 — contact-count band
+    public string CompanyName { get; set; } = "";        // Step 5 — prefilled from signup Company
+    public string BusinessAddress { get; set; } = "";    // Step 5 — becomes the CAN-SPAM footer address
+    public string SenderName { get; set; } = "";         // Step 6
+    public string SenderEmail { get; set; } = "";        // Step 6
+    public string Channels { get; set; } = "";           // Step 7 — CSV (Email, Text messaging, Social…)
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 
 /// <summary>A member's role inside a workspace. Owner = the signup account (only one, controls the team).</summary>

@@ -1,0 +1,57 @@
+@model MailFlows.Data.OnboardingProfile
+@{ Layout = "_OnboardingLayout"; ViewData["Title"] = "Choose a plan";
+   var company = string.IsNullOrWhiteSpace(Model.CompanyName) ? "your workspace" : Model.CompanyName;
+   var current = ViewBag.CurrentPlan as string ?? "Free";
+   var plans = new[] {
+       new { Key = "Starter", Recommended = true,  Blurb = "Everything to start sending and growing.",
+             Feats = new[] { "Up to 5,000 contacts", "Unlimited sends", "Automations & flows", "Segments & A/B testing" } },
+       new { Key = "Growth",  Recommended = false, Blurb = "For stores scaling up their marketing.",
+             Feats = new[] { "Up to 25,000 contacts", "Unlimited sends", "Send-time optimization", "Personalization & RFM" } },
+       new { Key = "Scale",   Recommended = false, Blurb = "High-volume senders and bigger teams.",
+             Feats = new[] { "Up to 100,000 contacts", "Unlimited sends", "Priority deliverability", "Everything in Growth" } },
+   };
+}
+
+<h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-balance">Compare plans for @company</h1>
+<p class="mt-2 text-sm text-stone-500">Pick a plan to get started — curated to fit your business. You can change or cancel anytime.</p>
+
+<div class="mt-8 grid sm:grid-cols-3 gap-4">
+    @foreach (var pl in plans)
+    {
+        var price = PlanLimits.PriceUsd(pl.Key);
+        <div class="relative rounded-2xl border @(pl.Recommended ? "border-orange-300 shadow-sm" : "border-stone-200") bg-white p-5 flex flex-col">
+            @if (pl.Recommended)
+            {
+                <span class="absolute -top-2.5 left-5 grad text-white text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full">Recommended</span>
+            }
+            <div class="text-sm font-bold">@pl.Key</div>
+            <div class="mt-1 flex items-baseline gap-1">
+                <span class="text-2xl font-extrabold">$@price</span><span class="text-xs text-stone-400">/mo</span>
+            </div>
+            <p class="mt-2 text-xs text-stone-500 min-h-[32px]">@pl.Blurb</p>
+            <ul class="mt-3 space-y-1.5 text-xs text-stone-600 flex-1">
+                @foreach (var f in pl.Feats)
+                {
+                    <li class="flex gap-1.5"><span class="text-orange-600">✓</span>@f</li>
+                }
+            </ul>
+            <form method="post" action="/onboarding/complete" class="mt-4">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="plan" value="@pl.Key" />
+                <button class="w-full @(pl.Recommended ? "grad text-white" : "bg-stone-900 text-white") font-semibold py-2.5 rounded-lg text-sm hover:opacity-95">Select @pl.Key</button>
+            </form>
+        </div>
+    }
+</div>
+
+<div class="mt-6 flex items-center justify-between flex-wrap gap-3">
+    <a href="/onboarding/channels" class="text-sm text-stone-500 hover:text-stone-800">← Back</a>
+    <form method="post" action="/onboarding/complete">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="plan" value="Free" />
+        <button class="text-sm font-semibold text-stone-600 hover:text-stone-900 border border-stone-200 rounded-lg px-4 py-2.5">
+            Keep the Free plan @(current == "Free" ? "(current)" : "")
+        </button>
+    </form>
+</div>
+<p class="mt-3 text-xs text-stone-400">Free includes 1,000 contacts and 2,000 sends a month. No card required.</p>
