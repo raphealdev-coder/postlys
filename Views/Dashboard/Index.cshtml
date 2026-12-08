@@ -47,6 +47,40 @@
     </div>
 }
 
+@{ var recs = ViewBag.Recommendations as List<MailFlows.Controllers.Recommendation> ?? new(); }
+@if (recs.Count > 0)
+{
+    <div class="mb-4">
+        <div class="flex items-center justify-between gap-3 mb-2">
+            <h2 class="font-bold text-sm">Recommended for you</h2>
+            <span class="text-xs text-stone-400">Based on your setup</span>
+        </div>
+        <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            @foreach (var r in recs)
+            {
+                <div class="relative rounded-xl bg-white border border-stone-100 p-4 flex flex-col">
+                    <form method="post" action="/dashboard/dismissrecommendation" class="absolute top-2.5 right-2.5">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="key" value="@r.Key" />
+                        <button type="submit" title="Dismiss" class="w-5 h-5 inline-flex items-center justify-center rounded text-stone-300 hover:text-stone-500 hover:bg-stone-50 text-sm leading-none">×</button>
+                    </form>
+                    <span class="w-9 h-9 rounded-lg inline-flex items-center justify-center shrink-0 @(r.ComingSoon ? "bg-stone-100 text-stone-400" : "bg-orange-50 text-orange-600")">@MailFlows.Models.Icons.Svg(r.Icon, "w-5 h-5")</span>
+                    <p class="mt-3 text-sm font-bold pr-4">@r.Title</p>
+                    <p class="mt-1 text-xs text-stone-500 leading-relaxed flex-1">@r.Blurb</p>
+                    @if (r.ComingSoon)
+                    {
+                        <a href="@r.Url" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-stone-500 hover:text-stone-800">@r.Cta <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-500">Soon</span></a>
+                    }
+                    else
+                    {
+                        <a href="@r.Url" class="mt-3 text-xs font-semibold text-orange-600 hover:text-orange-800">@r.Cta →</a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
 <!-- Quota meter -->
 <div class="flex justify-end -mt-2 mb-4">
     <div class="text-right">
@@ -114,6 +148,66 @@
         </table>
     </div>
 </div>
+
+@{
+    string perfCur = ViewBag.PerfCurrency ?? "USD";
+    int pThisConv = ViewBag.PerfThisConv ?? 0, pPrevConv = ViewBag.PerfPrevConv ?? 0;
+    long pThisRev = ViewBag.PerfThisRev ?? 0L, pPrevRev = ViewBag.PerfPrevRev ?? 0L;
+    int pAttributed = ViewBag.PerfAttributed ?? 0;
+    int pCampConv = ViewBag.PerfCampConv ?? 0, pFlowConv = ViewBag.PerfFlowConv ?? 0, pDirectConv = ViewBag.PerfDirectConv ?? 0;
+    long pCampRev = ViewBag.PerfCampRev ?? 0L, pFlowRev = ViewBag.PerfFlowRev ?? 0L, pDirectRev = ViewBag.PerfDirectRev ?? 0L;
+    string Delta(long cur, long prev)
+    {
+        if (prev == 0) return cur > 0 ? "New" : "—";
+        var pct = (double)(cur - prev) / prev * 100;
+        return (pct >= 0 ? "+" : "") + pct.ToString("0") + "%";
+    }
+    bool revUp = pThisRev >= pPrevRev;
+}
+@if (pThisConv > 0 || pPrevConv > 0)
+{
+    <div class="mt-5 rounded-xl bg-white border border-stone-100 p-6">
+        <div class="flex items-center justify-between">
+            <div><h2 class="font-bold">Performance</h2><p class="text-xs text-stone-400">Last 30 days vs previous 30</p></div>
+            <a href="/revenue" class="text-xs font-semibold text-stone-500 hover:text-stone-800">View revenue</a>
+        </div>
+        <div class="mt-4 grid sm:grid-cols-3 gap-6">
+            <div>
+                <p class="text-sm text-stone-400">Attributed revenue</p>
+                <p class="mt-1 text-2xl font-extrabold">@Money(pThisRev, perfCur)</p>
+                <p class="mt-1 text-xs font-semibold @(revUp ? "text-emerald-600" : "text-rose-500")">@Delta(pThisRev, pPrevRev) <span class="text-stone-400 font-normal">vs @Money(pPrevRev, perfCur)</span></p>
+            </div>
+            <div class="sm:border-l sm:border-stone-100 sm:pl-6">
+                <p class="text-sm text-stone-400">Conversions</p>
+                <p class="mt-1 text-2xl font-extrabold">@pThisConv.ToString("N0")</p>
+                <p class="mt-1 text-xs font-semibold @(pThisConv >= pPrevConv ? "text-emerald-600" : "text-rose-500")">@Delta(pThisConv, pPrevConv) <span class="text-stone-400 font-normal">vs @pPrevConv.ToString("N0")</span></p>
+            </div>
+            <div class="sm:border-l sm:border-stone-100 sm:pl-6">
+                <p class="text-sm text-stone-400">From Postlys</p>
+                <p class="mt-1 text-2xl font-extrabold">@(pThisConv > 0 ? Math.Round(100.0 * pAttributed / pThisConv) : 0)%</p>
+                <p class="mt-1 text-xs text-stone-400">@pAttributed.ToString("N0") of @pThisConv.ToString("N0") orders from email</p>
+            </div>
+        </div>
+        <div class="mt-5 pt-4 border-t border-stone-50 space-y-2">
+            @{
+                (string, int, long, string)[] chans = {
+                    ("Campaigns", pCampConv, pCampRev, "bg-indigo-400"),
+                    ("Automations", pFlowConv, pFlowRev, "bg-orange-400"),
+                    ("Direct", pDirectConv, pDirectRev, "bg-stone-300"),
+                };
+            }
+            @foreach (var ch in chans)
+            {
+                <div class="flex items-center gap-3 text-sm">
+                    <span class="inline-block w-2 h-2 rounded-full @ch.Item4"></span>
+                    <span class="font-medium text-stone-700">@ch.Item1</span>
+                    <span class="ml-auto text-stone-400 text-xs">@ch.Item2.ToString("N0") orders</span>
+                    <span class="w-28 text-right font-semibold tabular-nums">@Money(ch.Item3, perfCur)</span>
+                </div>
+            }
+        </div>
+    </div>
+}
 
 <!-- Subscribers growth -->
 <div class="mt-5 rounded-xl bg-white border border-stone-100 p-6">

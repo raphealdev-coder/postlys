@@ -1,8 +1,9 @@
 # Postlys Onboarding Wizard — spec (modelled on Klaviyo's account-setup flow)
 
-> **Status: Part 1 (the wizard) BUILT + DEPLOYED (Lightsail v24, 2026-12-08, commit debae77).** Part 2 (the
-> full app-surface catalogue below) remains the build backlog. This is the implementation blueprint — we build
-> the Postlys equivalent, not a copy of Klaviyo branding.
+> **Status: Part 1 (the wizard) BUILT + DEPLOYED (Lightsail v24, 2026-12-08, commit debae77).**
+> **Priority #2 (Home recommendations rail + per-channel performance summary) BUILT + verified locally
+> (2026-12-08); awaiting deploy.** Part 2 (the full app-surface catalogue below) remains the build backlog.
+> This is the implementation blueprint — we build the Postlys equivalent, not a copy of Klaviyo branding.
 
 ## Goal
 A short, multi-step wizard shown **once** right after signup (before the dashboard), that collects
@@ -282,6 +283,13 @@ Brand assets: **Business info, Colors (pink #E6007E shown for Sterlin Glams), Me
 ### AI. Integrations  (`/integrations`)  — 🟡
 App marketplace: My apps / Approved apps / Created apps / Developer tools / Import via CSV / SFTP data transfer / Set up web tracking. Popular: **Meta Ads, Google Ads, Gorgias, Stripe, Square, Recharge, Rebuy, ViralSweep.** "Explore apps." **Postlys has Integrations (ESP keys, Retainful, etc.) + CSV import**; the marketplace concept + web-tracking setup + SFTP are additions. Web tracking (onsite tracking pixel) is the notable gap — needed for abandoned-browse/cart on a custom store.
 
+**AI.1 — "Enable onsite tracking" wizard** (two steps: *Enable* → *Confirm*). This is the onsite-tracking-pixel install flow. Enables forms/flows to work on the site + tracks visitor browsing activity.
+- **Step "Enable" — how do you want to enable onsite tracking?** two options:
+  1. *Set up manually* — "You'll need access to your website's code." → shows the snippet to paste.
+  2. *Integrate with your website platform* — "Automatically adds the Onsite JavaScript." Platform dropdown with icons: **Shopify, WooCommerce, BigCommerce, Wix, Square, Magento 2, Prestashop, Salesforce Commerce Cloud, Spree, Shift4Shop** (more below fold). Picking a platform drives a platform-specific install.
+- **Step "Confirm" — add the onsite JS to your site.** *Step 1:* copyable snippet (the async `klaviyo.js?company_id=XXXX` loader + the `window.klaviyo` Proxy init IIFE — exactly what the user pasted), "add before `</body>`; auto-added to every page." + "Copy" button + "Learn more about onsite tracking" link. Right side: illustration of the snippet sitting before `</body>` with green ticks. *Step 2:* "Confirm onsite tracking is enabled" → **Website URL** input + **Confirm** button. If the pixel isn't detected: red banner *"Unable to detect onsite tracking… click 'Run test' to open your website in a new window…"* + **Run test** button (opens the site, re-checks).
+- **Postlys build note:** per-tenant loader `pl_track.js?company_id=<tenantKey>` served from our domain, exposing `window.postlys` with `identify()` + `track()` (viewed-product, started-checkout) → feeds Live Carts + abandoned-browse automations. The tenant already has a `pl_live_…` site key (shown in the dashboard "Connect your site" strip), so reuse it as `company_id`. Needs: the JS loader + ingest endpoint, a **Set up web tracking** wizard mirroring the two steps above (Manual snippet / platform picker → Confirm with URL + detection test), and a "detected / not detected" status. Prereq for abandoned-browse (I) and several storefront flows.
+
 ### AJ. Products & usage  (`/dashboard` modal)  — ✅ (have)
 Account usage meter: Composer (weekly reset), Billing period, **Profiles (1 of 250 active), Email (0 of 500 sends), Mobile ($ spend)** + a "Products" tryout list (Social Marketing, Customer Hub, Customer Agent, CDP, Personalization — each "Try for free"). **Postlys has a usage meter + /billing/usage** — equivalent exists.
 
@@ -295,7 +303,7 @@ Workspace switcher → Create account, What's new?, Billing, Settings, Log out, 
 
 ## Priority read (my recommendation, pending owner)
 1. **Onboarding wizard** (Part 1) — the actual ask; build first.
-2. **Home recommendations rail + per-channel performance summary** (A) — ties onboarding answers to action.
+2. ✅ **Home recommendations rail + per-channel performance summary** (A) — ties onboarding answers to action. **BUILT 2026-12-08** (personalised dismissible rec cards from the onboarding profile + a Performance card: attributed revenue / conversions / % from Postlys vs the previous 30 days + Campaigns/Automations/Direct breakdown).
 3. **Personalization hub** (AF) — HIGH VALUE, mostly repackages features we ALREADY shipped (RFM, send-time optimization, product blocks, AI copy) into one branded hub with a control-group revenue readout + "next best moves." Strong differentiator for low build cost.
 4. **Sign-up form builder** (F) + **Growth tools launcher** (O) + **web tracking** (AI) — the real list-growth / onsite gap, no storefront dependency.
 5. **Universal content blocks** (U), **Flows goal-gallery + "core flows missing"** (E), **Campaigns quick-actions/folders** (D), **Deliverability score + never-engaged action** (AD), **named Dashboards + channel-performance view** (Z) — polish on things we already have.

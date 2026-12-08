@@ -103,9 +103,81 @@ public class DashboardController : AppBaseController
             new("Create your first campaign", hasCampaign, "/campaigns/create"),
             new("Send a campaign", hasSent, "/campaigns"),
         };
+
+        // ── Recommendations rail — personalised from the onboarding answers, hiding what's already done
+        //    or dismissed. Mirrors Klaviyo's "Recommendations built just for you". ───────────────────
+        var prof = await Db.OnboardingProfiles.FirstOrDefaultAsync(o => o.TenantId == TenantId);
+        var dismissed = (prof?.DismissedRecsCsv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+        var category = string.IsNullOrWhiteSpace(prof?.BusinessType) ? "products" : prof!.BusinessType.ToLowerInvariant();
+        var platform = prof?.Platform ?? "";
+        var company = string.IsNullOrWhiteSpace(TenantName) ? "your customers" : TenantName;
+        var channels = (prof?.Channels ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool hasForm = await Db.SignupForms.AnyAsync(f => f.TenantId == TenantId);
+        bool hasAuto = await Db.Automations.AnyAsync(a => a.TenantId == TenantId);
+        bool noContactsYet = string.Equals(prof?.ListSizeBand, "I don't have contacts yet", StringComparison.OrdinalIgnoreCase);
+        string platformLabel = string.IsNullOrWhiteSpace(platform) || platform == "none" ? "your store or site" : platform;
+
+        var recs = new List<Recommendation>();
+        if (!hasIntegration)
+            recs.Add(new("connect", $"Connect {platformLabel}", "Push customers and orders into Postlys so every signup shows up automatically.", "Set up", "/connect", "plug", false));
+        if (!hasContacts && !noContactsYet)
+            recs.Add(new("import", "Bring your existing subscribers in", "Import the customers already on your list so you can start sending right away.", "Import", "/contacts", "users", false));
+        if (!hasForm)
+            recs.Add(new("form", "Grow your list with a sign-up form", "Turn website visitors into subscribers with a pop-up or embedded form.", "Create form", "/forms", "inbox", false));
+        if (!hasAuto)
+            recs.Add(new("welcome", $"Welcome new subscribers to {company}", "A welcome automation greets new signups and drives that important first order.", "Build flow", "/automations", "shuffle", false));
+        if (!hasCampaign)
+            recs.Add(new("campaign", $"Introduce your world of {category}", "Send a first campaign that gives subscribers a reason to explore and shop.", "Create campaign", "/campaigns/create", "mail", false));
+        if (channels.Contains("Text messaging"))
+            recs.Add(new("sms", "Prepare text messaging for your customers", "SMS is coming to Postlys. Register your interest and we'll set you up first.", "Notify me", "/settings", "chat", true));
+        ViewBag.Recommendations = recs.Where(r => !dismissed.Contains(r.Key)).Take(4).ToList();
+
+        // ── Performance summary — conversions & revenue by channel, this 30 days vs the previous 30. ──
+        var pStart = now.AddDays(-30); var pPrevStart = now.AddDays(-60);
+        var perf = await Db.Purchases.Where(p => p.TenantId == TenantId && p.OccurredAt >= pPrevStart)
+            .Select(p => new { p.AmountMinor, p.Currency, p.OccurredAt, p.CampaignId, p.AutomationId }).ToListAsync();
+        var perfCur = perf.GroupBy(p => p.Currency).Select(g => new { g.Key, T = g.Sum(x => x.AmountMinor) })
+            .OrderByDescending(x => x.T).FirstOrDefault()?.Key ?? (byCur.FirstOrDefault()?.Cur ?? "USD");
+        var cur = perf.Where(p => p.Currency == perfCur).ToList();
+        var thisP = cur.Where(p => p.OccurredAt >= pStart).ToList();
+        var prevP = cur.Where(p => p.OccurredAt >= pPrevStart && p.OccurredAt < pStart).ToList();
+        ViewBag.PerfCurrency = perfCur;
+        ViewBag.PerfThisConv = thisP.Count;
+        ViewBag.PerfPrevConv = prevP.Count;
+        ViewBag.PerfThisRev = thisP.Sum(p => p.AmountMinor);
+        ViewBag.PerfPrevRev = prevP.Sum(p => p.AmountMinor);
+        ViewBag.PerfAttributed = thisP.Count(p => p.CampaignId != null || p.AutomationId != null);
+        ViewBag.PerfCampConv = thisP.Count(p => p.CampaignId != null);
+        ViewBag.PerfCampRev = thisP.Where(p => p.CampaignId != null).Sum(p => p.AmountMinor);
+        ViewBag.PerfFlowConv = thisP.Count(p => p.AutomationId != null && p.CampaignId == null);
+        ViewBag.PerfFlowRev = thisP.Where(p => p.AutomationId != null && p.CampaignId == null).Sum(p => p.AmountMinor);
+        ViewBag.PerfDirectConv = thisP.Count(p => p.CampaignId == null && p.AutomationId == null);
+        ViewBag.PerfDirectRev = thisP.Where(p => p.CampaignId == null && p.AutomationId == null).Sum(p => p.AmountMinor);
+        ViewBag.PerfChannels = channels.ToList();   // channels the workspace picked at onboarding
         return View();
     }
+
+    /// <summary>Hide a dashboard recommendation card (persisted per workspace on the onboarding profile).</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DismissRecommendation(string key)
+    {
+        key = (key ?? "").Trim();
+        if (!string.IsNullOrEmpty(key))
+        {
+            var prof = await Db.OnboardingProfiles.FirstOrDefaultAsync(o => o.TenantId == TenantId);
+            if (prof != null)
+            {
+                var set = (prof.DismissedRecsCsv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+                if (set.Add(key)) { prof.DismissedRecsCsv = string.Join(",", set); await Db.SaveChangesAsync(); }
+            }
+        }
+        return RedirectToAction(nameof(Index));
+    }
 }
+
+/// <summary>One personalised next-step card on the dashboard. <paramref name="ComingSoon"/> marks a channel
+/// that isn't live yet (shown muted, "notify me" instead of a real action).</summary>
+public record Recommendation(string Key, string Title, string Blurb, string Cta, string Url, string Icon, bool ComingSoon);
 
 /// <summary>One getting-started step shown on the dashboard until it's complete.</summary>
 public record OnboardingStep(string Label, bool Done, string Url);

@@ -280,6 +280,7 @@ using (var scope = app.Services.CreateScope())
         "\"CompanyName\" TEXT NOT NULL DEFAULT '', \"BusinessAddress\" TEXT NOT NULL DEFAULT '', \"SenderName\" TEXT NOT NULL DEFAULT '', " +
         "\"SenderEmail\" TEXT NOT NULL DEFAULT '', \"Channels\" TEXT NOT NULL DEFAULT '', \"CreatedAt\" TEXT NOT NULL, \"UpdatedAt\" TEXT NOT NULL);");
     try { db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_OnboardingProfiles_TenantId\" ON \"OnboardingProfiles\" (\"TenantId\");"); } catch { }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"OnboardingProfiles\" ADD COLUMN \"DismissedRecsCsv\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }
     }  // end SQLite-only schema patches
     else if (db.Database.IsNpgsql())
     {
@@ -333,6 +334,7 @@ using (var scope = app.Services.CreateScope())
             "\"BusinessAddress\" text NOT NULL DEFAULT '', \"SenderName\" text NOT NULL DEFAULT '', \"SenderEmail\" text NOT NULL DEFAULT '', " +
             "\"Channels\" text NOT NULL DEFAULT '', \"CreatedAt\" timestamp NOT NULL, \"UpdatedAt\" timestamp NOT NULL);"); } catch { }
         try { db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_OnboardingProfiles_TenantId\" ON \"OnboardingProfiles\" (\"TenantId\");"); } catch { }
+        try { db.Database.ExecuteSqlRaw("ALTER TABLE \"OnboardingProfiles\" ADD COLUMN IF NOT EXISTS \"DismissedRecsCsv\" text NOT NULL DEFAULT '';"); } catch { }
     }
 
     var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();

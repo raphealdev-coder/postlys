@@ -80,6 +80,7 @@ public class OnboardingProfile
     public string SenderName { get; set; } = "";         // Step 6
     public string SenderEmail { get; set; } = "";        // Step 6
     public string Channels { get; set; } = "";           // Step 7 — CSV (Email, Text messaging, Social…)
+    public string DismissedRecsCsv { get; set; } = "";   // dashboard recommendation keys the user has snoozed/dismissed
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
