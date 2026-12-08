@@ -1,8 +1,8 @@
 # Postlys Onboarding Wizard — spec (modelled on Klaviyo's account-setup flow)
 
-> **Status: WORK IN PROGRESS.** Captured from Klaviyo's live `/account-setup/*` flow on 2026-12-08.
-> More screens to be added as they are shared. This is the implementation blueprint — we build the
-> Postlys equivalent, not a copy of Klaviyo branding.
+> **Status: Part 1 (the wizard) BUILT + DEPLOYED (Lightsail v24, 2026-12-08, commit debae77).** Part 2 (the
+> full app-surface catalogue below) remains the build backlog. This is the implementation blueprint — we build
+> the Postlys equivalent, not a copy of Klaviyo branding.
 
 ## Goal
 A short, multi-step wizard shown **once** right after signup (before the dashboard), that collects
