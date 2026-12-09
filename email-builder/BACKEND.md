@@ -169,27 +169,66 @@ public record SaveEmailDto(string? Name, string? Subject, string? Preheader,
 ASP.NET's web JSON defaults are camelCase, so these serialize as `designJson`,
 `html`, `version`, `updatedAt` — exactly what the frontend client expects.
 
-## 4. HTML sanitizer (defense-in-depth on stored HTML)
+## 4. HTML sanitizer — allowlist (stored AND rendered HTML)
+
+Use a real parser-based allowlist sanitizer (`Ganss.Xss` / `HtmlSanitizer`), not
+regex — regex can't defend against mXSS. Configure an email-safe allowlist of
+tags + attributes, permit only `http/https/mailto/tel` URL schemes (which blocks
+`javascript:`/`data:` on links), and run it on **every** stored and rendered
+field (`BodyHtml`, Custom HTML blocks, templates).
+
+```bash
+dotnet add package HtmlSanitizer
+```
 
 ```csharp
-using System.Text.RegularExpressions;
+using Ganss.Xss;
 
 public static class EmailHtmlSanitizer
 {
-    // Our serializer produces this HTML, but we still strip active content before
-    // persisting. For user-authored Custom HTML blocks, prefer a real sanitizer
-    // (e.g. Ganss.Xss) — regex HTML cleaning is not mXSS-proof.
-    public static string Clean(string? html)
+    private static readonly HtmlSanitizer S = Build();
+
+    private static HtmlSanitizer Build()
     {
-        if (string.IsNullOrEmpty(html)) return "";
-        html = Regex.Replace(html, @"<\s*(script|iframe|object|embed|form)\b[^>]*>[\s\S]*?<\s*/\s*\1\s*>", "", RegexOptions.IgnoreCase);
-        html = Regex.Replace(html, @"<\s*(script|iframe|object|embed|form|link|meta)\b[^>]*/?>", "", RegexOptions.IgnoreCase);
-        html = Regex.Replace(html, @"\son\w+\s*=\s*(""[^""]*""|'[^']*'|[^\s>]+)", "", RegexOptions.IgnoreCase); // inline event handlers
-        html = Regex.Replace(html, @"(href|src)\s*=\s*([""']?)\s*javascript:[^""'>\s]*\2", "$1=$2#$2", RegexOptions.IgnoreCase);
-        return html;
+        var s = new HtmlSanitizer();
+        s.AllowedTags.Clear();
+        foreach (var t in new[] {
+            "a","p","div","span","br","hr","strong","b","em","i","u","s",
+            "h1","h2","h3","h4","h5","h6","ul","ol","li","blockquote",
+            "img","table","thead","tbody","tr","td","th","center","font" })
+            s.AllowedTags.Add(t);
+
+        s.AllowedAttributes.Clear();
+        foreach (var a in new[] {
+            "href","src","alt","title","width","height","align","valign",
+            "border","cellpadding","cellspacing","role","target",
+            "style","class","bgcolor","data-merge-tag","data-fallback","dir" })
+            s.AllowedAttributes.Add(a);
+
+        // URL schemes: this excludes javascript:, data:, vbscript:, file:…
+        s.AllowedSchemes.Clear();
+        foreach (var sc in new[] { "http", "https", "mailto", "tel" }) s.AllowedSchemes.Add(sc);
+
+        // inline CSS allowlist (email needs these; everything else is dropped)
+        s.AllowedCssProperties.Clear();
+        foreach (var p in new[] {
+            "color","background","background-color","font-family","font-size","font-weight",
+            "font-style","line-height","text-align","text-decoration","padding","padding-top",
+            "padding-right","padding-bottom","padding-left","margin","border","border-radius",
+            "border-bottom","width","max-width","height","display","vertical-align" })
+            s.AllowedCssProperties.Add(p);
+
+        s.KeepChildNodes = true; // unwrap a disallowed tag instead of deleting its text
+        return s;
     }
+
+    public static string Clean(string? html) => string.IsNullOrEmpty(html) ? "" : S.Sanitize(html);
 }
 ```
+
+> Keep `data-merge-tag` / `data-fallback` + Liquid markers (`{% %}` / `{{ }}`) in
+> the allowlist/output — they're processed server-side at send and are not active
+> content. Liquid braces survive sanitization since they're text, not tags.
 
 ## 5. Controller (`Controllers/Api/EmailsApiController.cs`)
 

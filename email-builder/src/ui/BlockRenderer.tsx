@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Image as ImageIcon, ShoppingBag } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Block, Spacing } from "../types";
@@ -13,8 +14,11 @@ function padStyle(p: Spacing): CSSProperties {
 }
 
 /** Read-only visual render of a block from its stored props. This is the canvas
- *  preview, NOT the email HTML serializer — it only has to look right on screen. */
-export function BlockRenderer({ block }: { block: Block }) {
+ *  preview, NOT the email HTML serializer — it only has to look right on screen.
+ *  Memoized on `block` identity: immer's structural sharing keeps unchanged
+ *  blocks referentially stable, so editing one block re-renders only that block
+ *  (keeps typing smooth in a 50-block email). */
+export const BlockRenderer = memo(function BlockRenderer({ block }: { block: Block }) {
   switch (block.type) {
     case "text": {
       const p = block.props;
@@ -205,4 +209,4 @@ export function BlockRenderer({ block }: { block: Block }) {
       return _never;
     }
   }
-}
+});

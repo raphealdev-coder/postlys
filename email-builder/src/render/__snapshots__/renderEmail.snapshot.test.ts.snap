@@ -1,0 +1,761 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderEmail snapshots > renders "abandoned-cart" consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#f3f4f6">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:24px">You left something behind, {{first_name|there}}</h1></div></div><div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0">Your cart is waiting. Complete your order before it sells out.</p></div></div><div class="b-s0c0b2"><div style="padding:16px 12px 16px 12px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Matte Lip Kit</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦9,500</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Glow Serum</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦14,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Velvet Blush</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦7,200</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Silk Foundation</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦18,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td></tr></table></div></div><div class="b-s0c0b3"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">Return to cart</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "abandoned-cart" dark + sample data consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#111827;color:#e5e7eb;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#111827">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:24px">You left something behind, {{first_name|there}}</h1></div></div><div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0">Your cart is waiting. Complete your order before it sells out.</p></div></div><div class="b-s0c0b2"><div style="padding:16px 12px 16px 12px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Matte Lip Kit</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦9,500</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Glow Serum</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦14,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Velvet Blush</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦7,200</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Silk Foundation</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦18,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td></tr></table></div></div><div class="b-s0c0b3"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">Return to cart</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "dark-mode" consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}.sec-s0{background:#0b1220!important}.sec-s0,.sec-s0 td,.sec-s0 div,.sec-s0 p,.sec-s0 span,.sec-s0 h1,.sec-s0 h2,.sec-s0 h3{color:#e5e7eb!important}.img-light{display:none!important}.img-dark{display:inline-block!important}}[data-ogsc] body{background:#111827!important}[data-ogsc] .sec-s0{background:#0b1220!important}[data-ogsc] .sec-s0,[data-ogsc] .sec-s0 td,[data-ogsc] .sec-s0 div,[data-ogsc] .sec-s0 p,[data-ogsc] .sec-s0 span,[data-ogsc] .sec-s0 h1,[data-ogsc] .sec-s0 h2,[data-ogsc] .sec-s0 h3{color:#e5e7eb!important}[data-ogsc] .img-light{display:none!important}[data-ogsc] .img-dark{display:inline-block!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#f3f4f6">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:center"><span class="img-light"><img src="https://cdn.example.com/logo-light.png" alt="" width="100%" style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:0px;margin:0 auto" /></span><span class="img-dark" style="display:none;mso-hide:all"><img src="https://cdn.example.com/logo-dark.png" alt="" width="100%" style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:0px;margin:0 auto" /></span></div></div><div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Readable in light and dark.</p></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "dark-mode" dark + sample data consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}.sec-s0{background:#0b1220!important}.sec-s0,.sec-s0 td,.sec-s0 div,.sec-s0 p,.sec-s0 span,.sec-s0 h1,.sec-s0 h2,.sec-s0 h3{color:#e5e7eb!important}.img-light{display:none!important}.img-dark{display:inline-block!important}}[data-ogsc] body{background:#111827!important}[data-ogsc] .sec-s0{background:#0b1220!important}[data-ogsc] .sec-s0,[data-ogsc] .sec-s0 td,[data-ogsc] .sec-s0 div,[data-ogsc] .sec-s0 p,[data-ogsc] .sec-s0 span,[data-ogsc] .sec-s0 h1,[data-ogsc] .sec-s0 h2,[data-ogsc] .sec-s0 h3{color:#e5e7eb!important}[data-ogsc] .img-light{display:none!important}[data-ogsc] .img-dark{display:inline-block!important}body{background:#111827!important}.sec-s0{background:#0b1220!important}.sec-s0,.sec-s0 td,.sec-s0 div,.sec-s0 p,.sec-s0 span,.sec-s0 h1,.sec-s0 h2,.sec-s0 h3{color:#e5e7eb!important}.img-light{display:none!important}.img-dark{display:inline-block!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#111827;color:#e5e7eb;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#111827">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:center"><span class="img-light"><img src="https://cdn.example.com/logo-light.png" alt="" width="100%" style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:0px;margin:0 auto" /></span><span class="img-dark" style="display:none;mso-hide:all"><img src="https://cdn.example.com/logo-dark.png" alt="" width="100%" style="display:block;width:100%;max-width:100%;height:auto;border:0;border-radius:0px;margin:0 auto" /></span></div></div><div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Readable in light and dark.</p></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "newsletter" consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#f3f4f6">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:24px">This month at {{company|our shop}}</h1></div></div></td></tr></table></td></tr></table></td></tr><tr><td style=""><table role="presentation" class="sec-s1" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s1c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h2 style="margin:0;font-size:18px">Story one</h2></div></div><div class="b-s1c0b1"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0">A short teaser for the first story, with a link to read more.</p></div></div><div class="b-s1c0b2"><div style="padding:8px 24px 8px 24px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="width:100%;margin:0 auto"><tr><td style="border-bottom:1px solid #e5e7eb;font-size:0;line-height:0">&nbsp;</td></tr></table></div></div><div class="b-s1c0b3"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h2 style="margin:0;font-size:18px">Story two</h2></div></div><div class="b-s1c0b4"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0">Another teaser. Keep it skimmable.</p></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "newsletter" dark + sample data consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#111827;color:#e5e7eb;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#111827">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:24px">This month at {{company|our shop}}</h1></div></div></td></tr></table></td></tr></table></td></tr><tr><td style=""><table role="presentation" class="sec-s1" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s1c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h2 style="margin:0;font-size:18px">Story one</h2></div></div><div class="b-s1c0b1"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0">A short teaser for the first story, with a link to read more.</p></div></div><div class="b-s1c0b2"><div style="padding:8px 24px 8px 24px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="width:100%;margin:0 auto"><tr><td style="border-bottom:1px solid #e5e7eb;font-size:0;line-height:0">&nbsp;</td></tr></table></div></div><div class="b-s1c0b3"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h2 style="margin:0;font-size:18px">Story two</h2></div></div><div class="b-s1c0b4"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0">Another teaser. Keep it skimmable.</p></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "order-confirmation" consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#f3f4f6">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:24px">Thanks for your order, {{first_name|there}}!</h1></div></div><div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0">Order <strong>#{{order_number|00000}}</strong> is confirmed. We'll email you when it ships.</p></div></div><div class="b-s0c0b2"><div style="padding:8px 24px 8px 24px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="width:100%;margin:0 auto"><tr><td style="border-bottom:1px solid #e5e7eb;font-size:0;line-height:0">&nbsp;</td></tr></table></div></div><div class="b-s0c0b3"><div style="padding:16px 12px 16px 12px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Matte Lip Kit</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦9,500</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Glow Serum</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦14,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Velvet Blush</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦7,200</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Silk Foundation</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦18,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td></tr></table></div></div><div class="b-s0c0b4"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">View your order</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "order-confirmation" dark + sample data consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#111827;color:#e5e7eb;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#111827">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:24px">Thanks for your order, {{first_name|there}}!</h1></div></div><div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0">Order <strong>#{{order_number|00000}}</strong> is confirmed. We'll email you when it ships.</p></div></div><div class="b-s0c0b2"><div style="padding:8px 24px 8px 24px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="width:100%;margin:0 auto"><tr><td style="border-bottom:1px solid #e5e7eb;font-size:0;line-height:0">&nbsp;</td></tr></table></div></div><div class="b-s0c0b3"><div style="padding:16px 12px 16px 12px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Matte Lip Kit</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦9,500</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Glow Serum</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦14,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Velvet Blush</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦7,200</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Silk Foundation</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦18,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td></tr></table></div></div><div class="b-s0c0b4"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">View your order</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "personalization" consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#f3f4f6">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Hi {{ first_name | default: "there" }}!</p></div></div>{% if segment == "vip" %}<div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Exclusive VIP perk inside 🎁</p></div></div>{% endif %}</td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "personalization" dark + sample data consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#111827;color:#e5e7eb;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#111827">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Hi Alex!</p></div></div><div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Exclusive VIP perk inside 🎁</p></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "product-launch" consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#f3f4f6">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px"></div></div></td></tr></table></td></tr></table></td></tr><tr><td style=""><table role="presentation" class="sec-s1" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s1c0b0"><div style="padding:10px 24px 10px 24px;text-align:center;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:28px;text-align:center">Introducing something new</h1></div></div><div class="b-s1c0b1"><div style="padding:10px 24px 10px 24px;text-align:center;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0;text-align:center">The product you've been waiting for is finally here.</p></div></div><div class="b-s1c0b2"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">See what's new</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "product-launch" dark + sample data consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#111827;color:#e5e7eb;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#111827">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px"></div></div></td></tr></table></td></tr></table></td></tr><tr><td style=""><table role="presentation" class="sec-s1" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s1c0b0"><div style="padding:10px 24px 10px 24px;text-align:center;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:28px;text-align:center">Introducing something new</h1></div></div><div class="b-s1c0b1"><div style="padding:10px 24px 10px 24px;text-align:center;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0;text-align:center">The product you've been waiting for is finally here.</p></div></div><div class="b-s1c0b2"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">See what's new</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "responsive" consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  @media only screen and (max-width:600px){.sec-s0 .row{display:flex!important;flex-direction:column-reverse!important}.sec-s0 .col{display:block!important;width:100%!important}.b-s0c0b0 > *{padding:8px 12px 8px 12px!important;font-size:20px!important;text-align:center!important}.b-s0c0b1{display:none!important;max-height:0!important;overflow:hidden!important}.b-s0c0b2{display:block!important;max-height:none!important;overflow:visible!important}}
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#f3f4f6">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1>Big on desktop</h1></div></div><div class="b-s0c0b1 hide-mobile"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Desktop only</p></div></div><div class="b-s0c0b2 hide-desktop" style="display:none;mso-hide:all;"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Mobile only</p></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "responsive" dark + sample data consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  @media only screen and (max-width:600px){.sec-s0 .row{display:flex!important;flex-direction:column-reverse!important}.sec-s0 .col{display:block!important;width:100%!important}.b-s0c0b0 > *{padding:8px 12px 8px 12px!important;font-size:20px!important;text-align:center!important}.b-s0c0b1{display:none!important;max-height:0!important;overflow:hidden!important}.b-s0c0b2{display:block!important;max-height:none!important;overflow:visible!important}}
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#111827;color:#e5e7eb;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#111827">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1>Big on desktop</h1></div></div><div class="b-s0c0b1 hide-mobile"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Desktop only</p></div></div><div class="b-s0c0b2 hide-desktop" style="display:none;mso-hide:all;"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Mobile only</p></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "sale" consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#111827;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#111827">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style="background:#dc2626;"><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#dc2626;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:center;color:#ffffff;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:32px;text-align:center;color:#ffffff">Up to 50% OFF</h1></div></div><div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:center;color:#ffffff;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0;text-align:center;color:#ffffff">This weekend only. Don't miss it.</p></div></div><div class="b-s0c0b2"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">Shop the sale</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr><tr><td style=""><table role="presentation" class="sec-s1" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s1c0b0"><div style="padding:16px 12px 16px 12px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Matte Lip Kit</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦9,500</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Glow Serum</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦14,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Velvet Blush</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦7,200</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Silk Foundation</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦18,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "sale" dark + sample data consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#111827;color:#e5e7eb;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#111827">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style="background:#dc2626;"><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#dc2626;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:center;color:#ffffff;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:32px;text-align:center;color:#ffffff">Up to 50% OFF</h1></div></div><div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:center;color:#ffffff;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0;text-align:center;color:#ffffff">This weekend only. Don't miss it.</p></div></div><div class="b-s0c0b2"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">Shop the sale</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr><tr><td style=""><table role="presentation" class="sec-s1" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s1c0b0"><div style="padding:16px 12px 16px 12px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Matte Lip Kit</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦9,500</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Glow Serum</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦14,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Velvet Blush</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦7,200</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td><td class="col" width="33%" valign="top" style="width:33%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box"><div style="background:#f3f4f6;border-radius:6px;height:120px"></div><div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">Silk Foundation</div><div style="font-size:13px;color:#6b7280;padding-top:2px">₦18,000</div><a href="https://" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">Shop</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "utm-links" consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#f3f4f6">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Visit our <a href="https://shop.example.com?utm_source=postlys&utm_medium=email&utm_campaign=sale">store</a> or <a href="https://shop.example.com/unsubscribe">unsubscribe</a>.</p></div></div><div class="b-s0c0b1"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://shop.example.com/sale?utm_source=postlys&amp;utm_medium=email&amp;utm_campaign=sale" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">Shop now</a></td></tr></table></div></div><div class="b-s0c0b2"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://shop.example.com/vip?ref=vip" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">Shop now</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "utm-links" dark + sample data consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#111827;color:#e5e7eb;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#111827">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:left;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p>Visit our <a href="https://shop.example.com?utm_source=postlys&utm_medium=email&utm_campaign=sale">store</a> or <a href="https://shop.example.com/unsubscribe">unsubscribe</a>.</p></div></div><div class="b-s0c0b1"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://shop.example.com/sale?utm_source=postlys&amp;utm_medium=email&amp;utm_campaign=sale" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">Shop now</a></td></tr></table></div></div><div class="b-s0c0b2"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://shop.example.com/vip?ref=vip" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">Shop now</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "welcome" consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#f3f4f6">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:center;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:28px;text-align:center">Welcome, {{first_name|there}} 👋</h1></div></div><div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:center;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0;text-align:center">We're so glad you joined. Here's what you can do next.</p></div></div><div class="b-s0c0b2"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">Get started</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`renderEmail snapshots > renders "welcome" dark + sample data consistently 1`] = `
+"<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title></title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+  body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+  table{border-collapse:collapse}
+  img{border:0;line-height:100%;outline:none;text-decoration:none}
+  a{color:#ea580c}
+  .img-dark{display:none;mso-hide:all}.img-light{display:inline-block}
+  @media only screen and (max-width:600px){
+    .col{display:block!important;width:100%!important;box-sizing:border-box!important}
+    .container{width:100%!important}
+  }
+  
+  @media (prefers-color-scheme: dark){body{background:#111827!important}}[data-ogsc] body{background:#111827!important}body{background:#111827!important}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#111827;color:#e5e7eb;font-family:Arial, Helvetica, sans-serif">
+
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#111827">
+  <tr><td align="center" style="padding:0">
+    <!--[if mso]><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td><![endif]-->
+    <table role="presentation" class="container" border="0" cellspacing="0" cellpadding="0" width="600" style="width:600px;max-width:100%;margin:0 auto">
+      <tr><td style=""><table role="presentation" class="sec-s0" border="0" cellspacing="0" cellpadding="0" width="100%" style="background:#ffffff;"><tr><td style="padding:16px 0px 16px 0px"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row"><td class="col" width="100%" valign="top" style="width:100%;padding:0px 0px 0px 0px;box-sizing:border-box"><div class="b-s0c0b0"><div style="padding:10px 24px 10px 24px;text-align:center;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><h1 style="margin:0;font-size:28px;text-align:center">Welcome, {{first_name|there}} 👋</h1></div></div><div class="b-s0c0b1"><div style="padding:10px 24px 10px 24px;text-align:center;color:#1f2937;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:1.5;word-break:break-word"><!--[if mso]><style>a{color:#ea580c}</style><![endif]--><p style="margin:0;text-align:center">We're so glad you joined. Here's what you can do next.</p></div></div><div class="b-s0c0b2"><div style="padding:16px 24px 16px 24px;text-align:center"><table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" bgcolor="#ea580c" style="border-radius:6px;background:#ea580c;padding:12px 28px 12px 28px"><a href="https://" target="_blank" style="display:inline-block;color:#ffffff;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;">Get started</a></td></tr></table></div></div></td></tr></table></td></tr></table></td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr>
+</table>
+</body>
+</html>"
+`;

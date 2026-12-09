@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { Plus, Eye, Smartphone, Monitor } from "lucide-react";
 import { useEditorStore } from "../store";
 import type { Block, BlockType, Column, Section, Spacing } from "../types";
 import { BlockRenderer } from "./BlockRenderer";
+import { BlockErrorBoundary } from "./BlockErrorBoundary";
 import { useDragState } from "../dnd/dragTypes";
 import { TextBlockEditor } from "../editor/TextBlockEditor";
-import { paletteItems } from "./blockMeta";
+import { paletteItems, blockLabels } from "./blockMeta";
 
 function padStyle(p: Spacing): CSSProperties {
   return {
@@ -41,7 +42,7 @@ export function Canvas() {
   );
 }
 
-function SectionView({ section }: { section: Section }) {
+const SectionView = memo(function SectionView({ section }: { section: Section }) {
   const select = useEditorStore((s) => s.select);
   const selected = useEditorStore(
     (s) => s.selection.kind === "section" && s.selection.id === section.id
@@ -74,9 +75,9 @@ function SectionView({ section }: { section: Section }) {
       </div>
     </div>
   );
-}
+});
 
-function ColumnView({ column }: { column: Column }) {
+const ColumnView = memo(function ColumnView({ column }: { column: Column }) {
   const { active, dropTarget } = useDragState();
   const { setNodeRef, isOver } = useDroppable({
     id: `column:${column.id}`,
@@ -123,7 +124,7 @@ function ColumnView({ column }: { column: Column }) {
       )}
     </div>
   );
-}
+});
 
 function EmptyDropZone({ active, highlighted }: { active: boolean; highlighted: boolean }) {
   return (
@@ -206,7 +207,7 @@ function InsertionLine() {
   );
 }
 
-function DraggableBlock({
+const DraggableBlock = memo(function DraggableBlock({
   block,
   columnId,
   index,
@@ -220,6 +221,8 @@ function DraggableBlock({
     (s) => s.selection.kind === "block" && s.selection.id === block.id
   );
   const select = useEditorStore((s) => s.select);
+  const moveUp = useEditorStore((s) => s.moveBlockUp);
+  const moveDown = useEditorStore((s) => s.moveBlockDown);
 
   const isActiveBlock = active?.kind === "block" && active.blockId === block.id;
   // a selected text block is being edited inline — don't let drag swallow clicks
@@ -246,6 +249,20 @@ function DraggableBlock({
     select({ kind: "block", id: block.id });
   }
 
+  function onKeyDown(e: KeyboardEvent) {
+    if (editingText) return; // let the rich-text editor handle keys
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      select({ kind: "block", id: block.id });
+    } else if (e.altKey && e.key === "ArrowUp") {
+      e.preventDefault();
+      moveUp(block.id);
+    } else if (e.altKey && e.key === "ArrowDown") {
+      e.preventDefault();
+      moveDown(block.id);
+    }
+  }
+
   // While editing a text block the draggable is disabled; dnd-kit then emits
   // aria-disabled on its attributes, which would mark the inline toolbar inside
   // this wrapper as disabled too. So only spread drag props when NOT editing.
@@ -257,8 +274,13 @@ function DraggableBlock({
       data-block-id={block.id}
       {...dragProps}
       onClick={onClick}
+      onKeyDown={onKeyDown}
+      tabIndex={editingText ? -1 : 0}
+      role="button"
+      aria-label={`${blockLabels[block.type]} block${selected ? ", selected" : ""}. Enter to select, Alt+Arrow to move.`}
+      aria-pressed={selected}
       style={{ opacity: drag.isDragging ? 0.4 : 1 }}
-      className={`relative cursor-pointer touch-none rounded-sm transition ${
+      className={`relative cursor-pointer touch-none rounded-sm outline-offset-1 transition focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
         selected
           ? "outline outline-2 outline-blue-500"
           : "outline outline-1 outline-transparent hover:outline-blue-200"
@@ -289,8 +311,10 @@ function DraggableBlock({
       {editingText ? (
         <TextBlockEditor block={block as Extract<Block, { type: "text" }>} />
       ) : (
-        <BlockRenderer block={block} />
+        <BlockErrorBoundary blockType={block.type}>
+          <BlockRenderer block={block} />
+        </BlockErrorBoundary>
       )}
     </div>
   );
-}
+});

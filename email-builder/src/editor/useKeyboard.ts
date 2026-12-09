@@ -38,6 +38,16 @@ export function useKeyboard() {
 
       if (typing) return;
 
+      // keyboard block reordering: Alt+ArrowUp / Alt+ArrowDown
+      if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        if (s.selection.kind === "block") {
+          e.preventDefault();
+          if (e.key === "ArrowUp") s.moveBlockUp(s.selection.id);
+          else s.moveBlockDown(s.selection.id);
+        }
+        return;
+      }
+
       if (e.key === "Delete" || e.key === "Backspace") {
         if (s.selection.kind === "block") {
           e.preventDefault();
