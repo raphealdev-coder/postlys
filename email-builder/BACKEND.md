@@ -115,9 +115,215 @@ app.MapPost("/api/emails/test", async (
 record TestEmailRequest(string? Subject, string? Preheader, string? Html, string? ToEmail);
 ```
 
+---
+
+# Email CRUD API (`/api/emails`) — editor load/save
+
+> **Adapted to Postlys, not the generic spec.** The requested `Email` entity
+> already exists here as **`Campaign`** (`Id, TenantId, Name, Subject, Preheader,
+> DesignJson, BodyHtml(=Html), CreatedAt`). So we extend `Campaign` with the two
+> missing fields and reuse it — no duplicate entity, and the editor stays wired to
+> the real send pipeline. Postlys uses `EnsureCreated()` + Program.cs column
+> patches, **not EF migrations**, so "the migration" below is the schema patch in
+> the shape every other Postlys column uses.
+
+## 1. Entity additions (`Data/Domain.cs`, class `Campaign`)
+
+```csharp
+public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+public int Version { get; set; } = 1;   // optimistic-concurrency counter
+```
+
+## 2. "The migration" — schema patch (`Program.cs`, the EnsureCreated block)
+
+In the **SQLite** branch (`db.Database.IsSqlite()`):
+
+```csharp
+try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"UpdatedAt\" TEXT NOT NULL DEFAULT '2024-01-01 00:00:00';"); } catch { /* exists */ }
+try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"Version\" INTEGER NOT NULL DEFAULT 1;"); } catch { /* exists */ }
+```
+
+In the **Npgsql** branch (`db.Database.IsNpgsql()`):
+
+```csharp
+db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"UpdatedAt\" timestamptz NOT NULL DEFAULT now();");
+db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"Version\" integer NOT NULL DEFAULT 1;");
+```
+
+> `DesignJson` is already stored as text. If you want it as real `jsonb` in
+> Postgres, add `[Column(TypeName="jsonb")]` to the property and
+> `ALTER TABLE "Campaigns" ALTER COLUMN "DesignJson" TYPE jsonb USING "DesignJson"::jsonb;`
+> (guarded). Text works fine for load/save; jsonb only matters if you query inside it.
+
+## 3. DTOs
+
+```csharp
+public record EmailDto(int Id, string Name, string Subject, string Preheader,
+                       string DesignJson, string Html, int Version, DateTime UpdatedAt);
+public record EmailListItemDto(int Id, string Name, string Subject, DateTime UpdatedAt);
+public record CreateEmailDto(string? Name);
+public record SaveEmailDto(string? Name, string? Subject, string? Preheader,
+                           string? DesignJson, string? Html, int Version);
+```
+
+ASP.NET's web JSON defaults are camelCase, so these serialize as `designJson`,
+`html`, `version`, `updatedAt` — exactly what the frontend client expects.
+
+## 4. HTML sanitizer (defense-in-depth on stored HTML)
+
+```csharp
+using System.Text.RegularExpressions;
+
+public static class EmailHtmlSanitizer
+{
+    // Our serializer produces this HTML, but we still strip active content before
+    // persisting. For user-authored Custom HTML blocks, prefer a real sanitizer
+    // (e.g. Ganss.Xss) — regex HTML cleaning is not mXSS-proof.
+    public static string Clean(string? html)
+    {
+        if (string.IsNullOrEmpty(html)) return "";
+        html = Regex.Replace(html, @"<\s*(script|iframe|object|embed|form)\b[^>]*>[\s\S]*?<\s*/\s*\1\s*>", "", RegexOptions.IgnoreCase);
+        html = Regex.Replace(html, @"<\s*(script|iframe|object|embed|form|link|meta)\b[^>]*/?>", "", RegexOptions.IgnoreCase);
+        html = Regex.Replace(html, @"\son\w+\s*=\s*(""[^""]*""|'[^']*'|[^\s>]+)", "", RegexOptions.IgnoreCase); // inline event handlers
+        html = Regex.Replace(html, @"(href|src)\s*=\s*([""']?)\s*javascript:[^""'>\s]*\2", "$1=$2#$2", RegexOptions.IgnoreCase);
+        return html;
+    }
+}
+```
+
+## 5. Controller (`Controllers/Api/EmailsApiController.cs`)
+
+```csharp
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+[ApiController]
+[Route("api/emails")]
+[Authorize]                      // same cookie session as the rest of the app
+public class EmailsApiController : ControllerBase
+{
+    private const int MaxJsonBytes = 1_000_000; // 1 MB
+
+    private readonly AppDbContext _db;
+    private readonly UserManager<ApplicationUser> _users;
+    private readonly IAntiforgery _antiforgery;
+
+    public EmailsApiController(AppDbContext db, UserManager<ApplicationUser> users, IAntiforgery antiforgery)
+    { _db = db; _users = users; _antiforgery = antiforgery; }
+
+    // Tenant comes from the signed-in user — NEVER from the request body.
+    private async Task<int?> TenantIdAsync()
+        => (await _users.GetUserAsync(User))?.TenantId;
+
+    [HttpGet]
+    public async Task<IActionResult> List()
+    {
+        var tid = await TenantIdAsync(); if (tid is null) return Unauthorized();
+        var items = await _db.Campaigns
+            .Where(c => c.TenantId == tid && !c.Archived)
+            .OrderByDescending(c => c.UpdatedAt)
+            .Select(c => new EmailListItemDto(c.Id, c.Name, c.Subject, c.UpdatedAt))
+            .ToListAsync();
+        return Ok(items);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Get(int id)
+    {
+        var tid = await TenantIdAsync(); if (tid is null) return Unauthorized();
+        var c = await _db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        return c is null ? NotFound() : Ok(ToDto(c));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateEmailDto dto)
+    {
+        await _antiforgery.ValidateRequestAsync(HttpContext);
+        var tid = await TenantIdAsync(); if (tid is null) return Unauthorized();
+        var now = DateTime.UtcNow;
+        var c = new Campaign
+        {
+            TenantId = tid.Value,
+            Name = string.IsNullOrWhiteSpace(dto.Name) ? "Untitled email" : dto.Name!.Trim(),
+            DesignJson = "", BodyHtml = "",
+            CreatedAt = now, UpdatedAt = now, Version = 1,
+        };
+        _db.Campaigns.Add(c);
+        await _db.SaveChangesAsync();
+        return CreatedAtAction(nameof(Get), new { id = c.Id }, ToDto(c));
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, [FromBody] SaveEmailDto dto)
+    {
+        await _antiforgery.ValidateRequestAsync(HttpContext);
+        var tid = await TenantIdAsync(); if (tid is null) return Unauthorized();
+
+        var c = await _db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (c is null) return NotFound();
+
+        // optimistic concurrency: another tab/client saved first
+        if (dto.Version != c.Version)
+            return Conflict(new { serverVersion = c.Version, message = "This email was changed elsewhere." });
+
+        var json = dto.DesignJson ?? "";
+        if (System.Text.Encoding.UTF8.GetByteCount(json) > MaxJsonBytes)
+            return BadRequest("Design is too large (max 1 MB).");
+        try { using var _ = System.Text.Json.JsonDocument.Parse(json); }
+        catch { return BadRequest("Design JSON is malformed."); }
+
+        c.Name = (dto.Name ?? c.Name).Trim();
+        c.Subject = dto.Subject ?? c.Subject;
+        c.Preheader = dto.Preheader ?? c.Preheader;
+        c.DesignJson = json;
+        c.BodyHtml = EmailHtmlSanitizer.Clean(dto.Html);
+        c.UpdatedAt = DateTime.UtcNow;
+        c.Version += 1;
+        await _db.SaveChangesAsync();
+        return Ok(new { version = c.Version, updatedAt = c.UpdatedAt });
+    }
+
+    private static EmailDto ToDto(Campaign c) =>
+        new(c.Id, c.Name, c.Subject, c.Preheader, c.DesignJson, c.BodyHtml, c.Version, c.UpdatedAt);
+}
+```
+
+## 6. Antiforgery + host wiring
+
+The client sends the token in a `RequestVerificationToken` header, read from a
+meta tag the editor page renders. Configure the header name once:
+
+```csharp
+builder.Services.AddAntiforgery(o => o.HeaderName = "RequestVerificationToken");
+```
+
+In the Razor page that hosts the editor (`Views/Campaigns/Editor.cshtml`):
+
+```cshtml
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{ var tokens = Antiforgery.GetAndStoreTokens(Context); }
+<meta name="af-token" content="@tokens.RequestToken" />
+<script>
+  window.__POSTLYS_EDITOR__ = {
+    emailId: @Model.Id,
+    mergeTags: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MergeTags)),
+  };
+</script>
+<div id="root"></div>
+<link rel="stylesheet" href="~/js/builder/email-builder.css" />
+<script type="module" src="~/js/builder/email-builder.js"></script>
+```
+
 ## Notes
 
-- **429** → the modal shows "Too many test sends — try again in a minute."
+- **409** → the editor shows "changed elsewhere" with **Retry** and **Reload**.
+- **401** → the editor shows "session has expired".
+- Every query is filtered by the signed-in user's `TenantId`; the body's tenant
+  (if any) is ignored.
+- **429** (test send) → the modal shows "Too many test sends — try again in a minute."
 - The modal already fills merge tags with sample data (`{{first_name}}` → "Alex")
   before POSTing, so the test matches what a recipient would see.
 - SES sandbox: until production access is granted, both the From **and** the To

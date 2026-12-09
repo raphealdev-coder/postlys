@@ -1,8 +1,20 @@
 import { useState } from "react";
-import { Undo2, Redo2, Monitor, Smartphone, Sparkles, Eye, Send } from "lucide-react";
+import {
+  Undo2,
+  Redo2,
+  Monitor,
+  Smartphone,
+  Sparkles,
+  Eye,
+  Send,
+  Loader2,
+  Check,
+  AlertCircle,
+} from "lucide-react";
 import { useEditorStore } from "../store";
 import { PreviewModal } from "./PreviewModal";
 import { TestSendModal } from "./TestSendModal";
+import { saveNow, reloadFromServer } from "../editor/save";
 
 export function TopBar() {
   const device = useEditorStore((s) => s.device);
@@ -11,7 +23,8 @@ export function TopBar() {
   const redo = useEditorStore((s) => s.redo);
   const canUndo = useEditorStore((s) => s.past.length > 0);
   const canRedo = useEditorStore((s) => s.future.length > 0);
-  const [name, setName] = useState("Untitled campaign");
+  const name = useEditorStore((s) => s.name);
+  const setName = useEditorStore((s) => s.setName);
   const [modal, setModal] = useState<"preview" | "test" | null>(null);
 
   return (
@@ -75,7 +88,9 @@ export function TopBar() {
         <Send size={15} />
         Send test
       </button>
+      <SaveIndicator />
       <button
+        onClick={() => void saveNow()}
         className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent/30"
         type="button"
       >
@@ -86,6 +101,54 @@ export function TopBar() {
       {modal === "test" && <TestSendModal onClose={() => setModal(null)} />}
     </header>
   );
+}
+
+function SaveIndicator() {
+  const status = useEditorStore((s) => s.saveStatus);
+  const error = useEditorStore((s) => s.saveError);
+  const dirty = useEditorStore((s) => s.dirty);
+  const emailId = useEditorStore((s) => s.emailId);
+
+  if (emailId == null) return null; // sample / standalone mode
+
+  if (status === "saving")
+    return (
+      <span className="flex items-center gap-1.5 text-xs text-neutral-500">
+        <Loader2 size={14} className="animate-spin" /> Saving…
+      </span>
+    );
+  if (status === "error")
+    return (
+      <span className="flex items-center gap-2 text-xs text-red-600" title={error}>
+        <AlertCircle size={14} />
+        <span className="max-w-[160px] truncate">{error || "Save failed"}</span>
+        <button
+          type="button"
+          onClick={() => void saveNow()}
+          className="font-semibold text-red-600 underline hover:text-red-700"
+        >
+          Retry
+        </button>
+        {/-changed|another|reload/i.test(error) && (
+          <button
+            type="button"
+            onClick={() => void reloadFromServer()}
+            className="font-semibold text-neutral-600 underline hover:text-neutral-800"
+          >
+            Reload
+          </button>
+        )}
+      </span>
+    );
+  if (status === "saved" && !dirty)
+    return (
+      <span className="flex items-center gap-1.5 text-xs text-neutral-400">
+        <Check size={14} className="text-green-500" /> Saved
+      </span>
+    );
+  if (dirty)
+    return <span className="text-xs text-neutral-400">Unsaved changes</span>;
+  return null;
 }
 
 function IconButton({

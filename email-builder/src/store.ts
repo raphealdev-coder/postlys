@@ -51,6 +51,17 @@ export interface MergeTag {
   label: string; // e.g. "First name"
 }
 
+/** Everything the backend returns for an email, used to hydrate the store. */
+export interface HydrateInput {
+  id: number;
+  name: string;
+  subject: string;
+  version: number;
+  design: EmailDocument;
+  preheader?: string;
+  mergeTags?: MergeTag[];
+}
+
 interface Opts {
   transient?: boolean;
 }
@@ -64,6 +75,14 @@ interface EditorState {
   dirty: boolean;
   mergeTags: MergeTag[];
 
+  // email metadata (what we persist alongside the design)
+  emailId: number | null;
+  version: number;
+  name: string;
+  subject: string;
+  saveStatus: "idle" | "saving" | "saved" | "error";
+  saveError: string;
+
   past: EmailDocument[];
   future: EmailDocument[];
   _coalesceKey: string | null; // last transient key, for history coalescing
@@ -71,7 +90,12 @@ interface EditorState {
 
   // lifecycle
   load: (doc: EmailDocument, mergeTags?: MergeTag[]) => void;
+  hydrate: (email: HydrateInput) => void;
   markSaved: () => void;
+  setName: (v: string) => void;
+  setSubject: (v: string) => void;
+  setSaveStatus: (status: EditorState["saveStatus"], error?: string) => void;
+  markSavedAt: (version: number) => void;
 
   // selection / view
   select: (sel: Selection) => void;
@@ -160,6 +184,12 @@ export const useEditorStore = create<EditorState>()(
       device: "desktop",
       dirty: false,
       mergeTags: [],
+      emailId: null,
+      version: 0,
+      name: "Untitled campaign",
+      subject: "",
+      saveStatus: "idle",
+      saveError: "",
       past: [],
       future: [],
       _coalesceKey: null,
@@ -178,9 +208,54 @@ export const useEditorStore = create<EditorState>()(
           s.dirty = false;
         }),
 
+      hydrate: (email) =>
+        set((s) => {
+          s.doc = email.design;
+          if (email.preheader !== undefined) s.doc.settings.preheader = email.preheader;
+          s.emailId = email.id;
+          s.version = email.version;
+          s.name = email.name;
+          s.subject = email.subject;
+          if (email.mergeTags) s.mergeTags = email.mergeTags;
+          s.selection = { kind: "none" };
+          s.past = [];
+          s.future = [];
+          s._coalesceKey = null;
+          s._coalesceAt = 0;
+          s.dirty = false;
+          s.saveStatus = "idle";
+          s.saveError = "";
+        }),
+
       markSaved: () =>
         set((s) => {
           s.dirty = false;
+        }),
+
+      setName: (v) =>
+        set((s) => {
+          s.name = v;
+          s.dirty = true;
+        }),
+
+      setSubject: (v) =>
+        set((s) => {
+          s.subject = v;
+          s.dirty = true;
+        }),
+
+      setSaveStatus: (status, error) =>
+        set((s) => {
+          s.saveStatus = status;
+          s.saveError = error ?? "";
+        }),
+
+      markSavedAt: (version) =>
+        set((s) => {
+          s.version = version;
+          s.dirty = false;
+          s.saveStatus = "saved";
+          s.saveError = "";
         }),
 
       // -- selection / view --
