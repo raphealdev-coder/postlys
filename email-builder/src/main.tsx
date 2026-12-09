@@ -4,7 +4,7 @@ import "./index.css";
 import { App } from "./ui/App";
 import { useEditorStore } from "./store";
 import { sampleDocument, defaultMergeTags } from "./sample";
-import { loadEmail } from "./api/client";
+import { loadEmail, getBrandKit, listSavedBlocks } from "./api/client";
 
 // The Razor host page provides the email id + merge tags on window; falls back
 // to a ?id= query param, and finally to the sample doc for standalone dev.
@@ -30,6 +30,14 @@ async function boot() {
   const store = useEditorStore.getState();
   const mergeTags = window.__POSTLYS_EDITOR__?.mergeTags ?? defaultMergeTags();
   const id = resolveEmailId();
+
+  // best-effort tenant reuse data (brand kit + saved blocks); ignored in dev
+  void getBrandKit().then((kit) => store.setBrandKit(kit)).catch(() => {});
+  void listSavedBlocks()
+    .then((items) =>
+      store.setSavedBlocks(items.map((i) => ({ id: String(i.id), name: i.name, kind: i.kind, json: i.json })))
+    )
+    .catch(() => {});
 
   if (id != null) {
     try {

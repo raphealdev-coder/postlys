@@ -324,6 +324,210 @@ In the Razor page that hosts the editor (`Views/Campaigns/Editor.cshtml`):
 - Every query is filtered by the signed-in user's `TenantId`; the body's tenant
   (if any) is ignored.
 - **429** (test send) → the modal shows "Too many test sends — try again in a minute."
+
+---
+
+# Reuse: Brand kit, Saved blocks, Templates
+
+All tenant-scoped (tenant from the signed-in user). Frontend calls already exist
+in `src/api/client.ts` (getBrandKit/saveBrandKit, listSavedBlocks/createSavedBlock
+Api/renameSavedBlockApi/deleteSavedBlockApi, listTemplates/createTemplate/deleteTemplate).
+
+## Brand kit — maps to the existing Tenant
+
+Postlys's `Tenant` already has `BrandLogoUrl, BrandPrimary, BrandSecondary,
+BrandHeadingFont, BrandBodyFont`. Add the button + footer fields:
+
+```csharp
+// Data/Domain.cs, class Tenant
+public string BrandButtonBg { get; set; } = "#ea580c";
+public string BrandButtonTextColor { get; set; } = "#ffffff";
+public int BrandButtonRadius { get; set; } = 6;
+public string BrandFooterText { get; set; } = "";
+```
+
+Schema patch (SQLite / Npgsql), same pattern as before:
+
+```csharp
+// SQLite
+try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN \"BrandButtonBg\" TEXT NOT NULL DEFAULT '#ea580c';"); } catch { }
+try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN \"BrandButtonTextColor\" TEXT NOT NULL DEFAULT '#ffffff';"); } catch { }
+try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN \"BrandButtonRadius\" INTEGER NOT NULL DEFAULT 6;"); } catch { }
+try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN \"BrandFooterText\" TEXT NOT NULL DEFAULT '';"); } catch { }
+// Npgsql
+db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN IF NOT EXISTS \"BrandButtonBg\" text NOT NULL DEFAULT '#ea580c';");
+db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN IF NOT EXISTS \"BrandButtonTextColor\" text NOT NULL DEFAULT '#ffffff';");
+db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN IF NOT EXISTS \"BrandButtonRadius\" integer NOT NULL DEFAULT 6;");
+db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN IF NOT EXISTS \"BrandFooterText\" text NOT NULL DEFAULT '';");
+```
+
+```csharp
+public record BrandKitDto(string LogoUrl, string Primary, string Secondary,
+    string HeadingFont, string BodyFont, string ButtonBg, string ButtonTextColor,
+    int ButtonRadius, string FooterText);
+
+[ApiController, Route("api/brand-kit"), Authorize]
+public class BrandKitApiController(AppDbContext db, UserManager<ApplicationUser> users,
+    IAntiforgery antiforgery) : ControllerBase
+{
+    private async Task<Tenant?> TenantAsync()
+        => await db.Tenants.FindAsync((await users.GetUserAsync(User))?.TenantId);
+
+    [HttpGet] public async Task<IActionResult> Get()
+    {
+        var t = await TenantAsync(); if (t is null) return Unauthorized();
+        return Ok(new BrandKitDto(t.BrandLogoUrl, t.BrandPrimary, t.BrandSecondary,
+            t.BrandHeadingFont, t.BrandBodyFont, t.BrandButtonBg, t.BrandButtonTextColor,
+            t.BrandButtonRadius, t.BrandFooterText));
+    }
+
+    [HttpPut] public async Task<IActionResult> Put([FromBody] BrandKitDto d)
+    {
+        await antiforgery.ValidateRequestAsync(HttpContext);
+        var t = await TenantAsync(); if (t is null) return Unauthorized();
+        t.BrandLogoUrl = d.LogoUrl; t.BrandPrimary = d.Primary; t.BrandSecondary = d.Secondary;
+        t.BrandHeadingFont = d.HeadingFont; t.BrandBodyFont = d.BodyFont;
+        t.BrandButtonBg = d.ButtonBg; t.BrandButtonTextColor = d.ButtonTextColor;
+        t.BrandButtonRadius = d.ButtonRadius; t.BrandFooterText = d.FooterText;
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+}
+```
+
+## SavedBlock + Template entities (new tables)
+
+```csharp
+public class SavedBlock
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "";
+    public string Kind { get; set; } = "block"; // "block" | "section"
+    public string Json { get; set; } = "";       // serialized block/section
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class Template
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "";
+    public string Category { get; set; } = "Newsletter";
+    public string DesignJson { get; set; } = "";
+    public string Html { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+```
+
+Register `DbSet<SavedBlock> SavedBlocks` and `DbSet<Template> Templates` on
+`AppDbContext`. Tables are created by `EnsureCreated()` on a fresh DB; for
+existing DBs, patch them in Program.cs:
+
+```csharp
+// SQLite
+db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"SavedBlocks\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_SavedBlocks\" PRIMARY KEY AUTOINCREMENT, \"TenantId\" INTEGER NOT NULL, \"Name\" TEXT NOT NULL, \"Kind\" TEXT NOT NULL, \"Json\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"Templates\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_Templates\" PRIMARY KEY AUTOINCREMENT, \"TenantId\" INTEGER NOT NULL, \"Name\" TEXT NOT NULL, \"Category\" TEXT NOT NULL, \"DesignJson\" TEXT NOT NULL, \"Html\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+// Npgsql
+db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"SavedBlocks\" (\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, \"Name\" text NOT NULL, \"Kind\" text NOT NULL, \"Json\" text NOT NULL, \"CreatedAt\" timestamptz NOT NULL);");
+db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"Templates\" (\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, \"Name\" text NOT NULL, \"Category\" text NOT NULL, \"DesignJson\" text NOT NULL, \"Html\" text NOT NULL, \"CreatedAt\" timestamptz NOT NULL);");
+```
+
+## SavedBlock + Template controllers
+
+```csharp
+public record SavedBlockDto(int Id, string Name, string Kind, string Json);
+public record CreateSavedBlockDto(string Name, string Kind, string Json);
+public record RenameDto(string Name);
+
+[ApiController, Route("api/saved-blocks"), Authorize]
+public class SavedBlocksApiController(AppDbContext db, UserManager<ApplicationUser> users,
+    IAntiforgery af) : ControllerBase
+{
+    private async Task<int?> TidAsync() => (await users.GetUserAsync(User))?.TenantId;
+
+    [HttpGet] public async Task<IActionResult> List()
+    {
+        var tid = await TidAsync(); if (tid is null) return Unauthorized();
+        return Ok(await db.SavedBlocks.Where(x => x.TenantId == tid)
+            .OrderByDescending(x => x.CreatedAt)
+            .Select(x => new SavedBlockDto(x.Id, x.Name, x.Kind, x.Json)).ToListAsync());
+    }
+
+    [HttpPost] public async Task<IActionResult> Create([FromBody] CreateSavedBlockDto d)
+    {
+        await af.ValidateRequestAsync(HttpContext);
+        var tid = await TidAsync(); if (tid is null) return Unauthorized();
+        if (System.Text.Encoding.UTF8.GetByteCount(d.Json ?? "") > 1_000_000) return BadRequest("Too large.");
+        var b = new SavedBlock { TenantId = tid.Value, Name = d.Name?.Trim() ?? "Saved block",
+            Kind = d.Kind == "section" ? "section" : "block", Json = d.Json ?? "" };
+        db.SavedBlocks.Add(b); await db.SaveChangesAsync();
+        return Ok(new SavedBlockDto(b.Id, b.Name, b.Kind, b.Json));
+    }
+
+    [HttpPut("{id:int}")] public async Task<IActionResult> Rename(int id, [FromBody] RenameDto d)
+    {
+        await af.ValidateRequestAsync(HttpContext);
+        var tid = await TidAsync(); if (tid is null) return Unauthorized();
+        var b = await db.SavedBlocks.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (b is null) return NotFound();
+        b.Name = d.Name?.Trim() ?? b.Name; await db.SaveChangesAsync(); return NoContent();
+    }
+
+    [HttpDelete("{id:int}")] public async Task<IActionResult> Delete(int id)
+    {
+        await af.ValidateRequestAsync(HttpContext);
+        var tid = await TidAsync(); if (tid is null) return Unauthorized();
+        var b = await db.SavedBlocks.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (b is null) return NotFound();
+        db.SavedBlocks.Remove(b); await db.SaveChangesAsync(); return NoContent();
+    }
+}
+
+public record TemplateDto(int Id, string Name, string Category, string DesignJson, string Html);
+public record CreateTemplateDto(string Name, string Category, string DesignJson, string Html);
+
+[ApiController, Route("api/templates"), Authorize]
+public class TemplatesApiController(AppDbContext db, UserManager<ApplicationUser> users,
+    IAntiforgery af) : ControllerBase
+{
+    private async Task<int?> TidAsync() => (await users.GetUserAsync(User))?.TenantId;
+
+    [HttpGet] public async Task<IActionResult> List()
+    {
+        var tid = await TidAsync(); if (tid is null) return Unauthorized();
+        return Ok(await db.Templates.Where(x => x.TenantId == tid)
+            .OrderByDescending(x => x.CreatedAt)
+            .Select(x => new TemplateDto(x.Id, x.Name, x.Category, x.DesignJson, x.Html)).ToListAsync());
+    }
+
+    [HttpPost] public async Task<IActionResult> Create([FromBody] CreateTemplateDto d)
+    {
+        await af.ValidateRequestAsync(HttpContext);
+        var tid = await TidAsync(); if (tid is null) return Unauthorized();
+        if (System.Text.Encoding.UTF8.GetByteCount(d.DesignJson ?? "") > 1_000_000) return BadRequest("Too large.");
+        try { using var _ = System.Text.Json.JsonDocument.Parse(d.DesignJson ?? ""); }
+        catch { return BadRequest("Malformed design JSON."); }
+        var t = new Template { TenantId = tid.Value, Name = d.Name?.Trim() ?? "Template",
+            Category = d.Category ?? "Newsletter", DesignJson = d.DesignJson ?? "",
+            Html = EmailHtmlSanitizer.Clean(d.Html) };
+        db.Templates.Add(t); await db.SaveChangesAsync();
+        return Ok(new TemplateDto(t.Id, t.Name, t.Category, t.DesignJson, t.Html));
+    }
+
+    [HttpDelete("{id:int}")] public async Task<IActionResult> Delete(int id)
+    {
+        await af.ValidateRequestAsync(HttpContext);
+        var tid = await TidAsync(); if (tid is null) return Unauthorized();
+        var t = await db.Templates.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (t is null) return NotFound();
+        db.Templates.Remove(t); await db.SaveChangesAsync(); return NoContent();
+    }
+}
+```
+
+The 6 starter templates ship in the frontend (`src/reuse/templates.ts`) and don't
+need DB rows; the Templates table holds only tenant-saved templates.
 - The modal already fills merge tags with sample data (`{{first_name}}` → "Alex")
   before POSTing, so the test matches what a recipient would see.
 - SES sandbox: until production access is granted, both the From **and** the To

@@ -4,6 +4,8 @@ import type { Control } from "./schema";
 import type { Spacing, Alignment } from "../../types";
 import { BRAND_PALETTE } from "./palette";
 import { uploadImage } from "../../lib/uploadImage";
+import { useEditorStore } from "../../store";
+import { brandColors } from "../../brand/brandKit";
 
 export interface ChangeOpts {
   transient?: boolean;
@@ -199,6 +201,8 @@ function AlignField({ value, onChange }: { value: Alignment; onChange: (v: Align
 export function ColorField({ value, onChange }: { value: string; onChange: Setter }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const brand = useEditorStore((s) => s.brandKit);
+  const palette = Array.from(new Set([...brandColors(brand), ...BRAND_PALETTE]));
   useEffect(() => {
     function onDoc(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as unknown as HTMLElement)) setOpen(false);
@@ -219,7 +223,7 @@ export function ColorField({ value, onChange }: { value: string; onChange: Sette
       {open && (
         <div className="absolute right-0 top-10 z-20 w-56 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg">
           <div className="mb-2 grid grid-cols-6 gap-1.5">
-            {BRAND_PALETTE.map((c) => (
+            {palette.map((c) => (
               <button
                 key={c}
                 type="button"

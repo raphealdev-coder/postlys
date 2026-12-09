@@ -29,8 +29,10 @@ import type {
   Id,
   VisibilityRule,
 } from "./types";
-import { createBlock, createSection, emptyDocument } from "./types";
+import { createBlock, createSection, emptyDocument, genId } from "./types";
+import type { Block } from "./types";
 import { locateBlock, locateColumn, locateSection, clampIndex } from "./tree";
+import { defaultBrandKit, styleBlockWithBrand, type BrandKit } from "./brand/brandKit";
 
 const HISTORY_LIMIT = 100;
 const COALESCE_MS = 500; // rapid edits within this window group into one history step
@@ -50,6 +52,14 @@ export type Selection =
 export interface MergeTag {
   token: string; // e.g. "{{name}}"
   label: string; // e.g. "First name"
+}
+
+/** A reusable block or section saved to the "Saved" tab. */
+export interface SavedBlock {
+  id: string;
+  name: string;
+  kind: "block" | "section";
+  json: string; // serialized Block (or Section)
 }
 
 /** Everything the backend returns for an email, used to hydrate the store. */
@@ -84,6 +94,10 @@ interface EditorState {
   saveStatus: "idle" | "saving" | "saved" | "error";
   saveError: string;
 
+  // reuse
+  brandKit: BrandKit;
+  savedBlocks: SavedBlock[];
+
   past: EmailDocument[];
   future: EmailDocument[];
   _coalesceKey: string | null; // last transient key, for history coalescing
@@ -97,6 +111,15 @@ interface EditorState {
   setSubject: (v: string) => void;
   setSaveStatus: (status: EditorState["saveStatus"], error?: string) => void;
   markSavedAt: (version: number) => void;
+  replaceDocument: (doc: EmailDocument) => void;
+
+  // reuse
+  setBrandKit: (patch: Partial<BrandKit>) => void;
+  setSavedBlocks: (items: SavedBlock[]) => void;
+  addSavedBlock: (name: string, block: Block) => SavedBlock;
+  renameSavedBlock: (id: string, name: string) => void;
+  deleteSavedBlock: (id: string) => void;
+  insertSavedBlock: (savedId: string, columnId: Id, index?: number) => void;
 
   // selection / view
   select: (sel: Selection) => void;
@@ -192,6 +215,8 @@ export const useEditorStore = create<EditorState>()(
       subject: "",
       saveStatus: "idle",
       saveError: "",
+      brandKit: defaultBrandKit(),
+      savedBlocks: [],
       past: [],
       future: [],
       _coalesceKey: null,
@@ -258,6 +283,60 @@ export const useEditorStore = create<EditorState>()(
           s.dirty = false;
           s.saveStatus = "saved";
           s.saveError = "";
+        }),
+
+      replaceDocument: (doc) =>
+        commit("replaceDocument", (d) => {
+          d.settings = doc.settings;
+          d.sections = doc.sections;
+          d.version = doc.version;
+        }),
+
+      // -- reuse --
+      setBrandKit: (patch) =>
+        set((s) => {
+          Object.assign(s.brandKit, patch);
+        }),
+
+      setSavedBlocks: (items) =>
+        set((s) => {
+          s.savedBlocks = items;
+        }),
+
+      addSavedBlock: (name, block) => {
+        const item: SavedBlock = {
+          id: genId(),
+          name: name.trim() || "Saved block",
+          kind: "block",
+          json: JSON.stringify(block),
+        };
+        set((s) => {
+          s.savedBlocks.unshift(item);
+        });
+        return item;
+      },
+
+      renameSavedBlock: (id, name) =>
+        set((s) => {
+          const it = s.savedBlocks.find((x) => x.id === id);
+          if (it) it.name = name.trim() || it.name;
+        }),
+
+      deleteSavedBlock: (id) =>
+        set((s) => {
+          s.savedBlocks = s.savedBlocks.filter((x) => x.id !== id);
+        }),
+
+      insertSavedBlock: (savedId, columnId, index) =>
+        commit(`insertSavedBlock:${savedId}`, (doc) => {
+          const item = get().savedBlocks.find((x) => x.id === savedId);
+          if (!item) return;
+          const loc = locateColumn(doc, columnId);
+          if (!loc) return;
+          const col = doc.sections[loc.si].columns[loc.ci];
+          const block = JSON.parse(item.json) as Block;
+          block.id = genId(); // fresh id so repeated inserts don't collide
+          col.blocks.splice(clampIndex(index, col.blocks.length), 0, block);
         }),
 
       // -- selection / view --
@@ -343,13 +422,16 @@ export const useEditorStore = create<EditorState>()(
         ),
 
       // -- blocks --
-      addBlock: (columnId, type, index) =>
+      addBlock: (columnId, type, index) => {
+        const brand = get().brandKit;
         commit("addBlock", (doc) => {
           const loc = locateColumn(doc, columnId);
           if (!loc) return;
           const col = doc.sections[loc.si].columns[loc.ci];
-          col.blocks.splice(clampIndex(index, col.blocks.length), 0, createBlock(type));
-        }),
+          const block = styleBlockWithBrand(createBlock(type), brand);
+          col.blocks.splice(clampIndex(index, col.blocks.length), 0, block);
+        });
+      },
 
       moveBlock: (blockId, toColumnId, toIndex) =>
         commit(`moveBlock:${blockId}`, (doc) => {

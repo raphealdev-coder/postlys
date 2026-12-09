@@ -10,10 +10,14 @@ import {
   Loader2,
   Check,
   AlertCircle,
+  Palette,
+  LayoutTemplate,
 } from "lucide-react";
 import { useEditorStore } from "../store";
 import { PreviewModal } from "./PreviewModal";
 import { TestSendModal } from "./TestSendModal";
+import { BrandKitModal } from "./BrandKitModal";
+import { TemplateGalleryModal } from "./TemplateGalleryModal";
 import { saveNow, reloadFromServer } from "../editor/save";
 
 export function TopBar() {
@@ -25,7 +29,7 @@ export function TopBar() {
   const canRedo = useEditorStore((s) => s.future.length > 0);
   const name = useEditorStore((s) => s.name);
   const setName = useEditorStore((s) => s.setName);
-  const [modal, setModal] = useState<"preview" | "test" | null>(null);
+  const [modal, setModal] = useState<"preview" | "test" | "brand" | "templates" | null>(null);
 
   return (
     <header className="flex h-14 flex-none items-center gap-4 border-b border-neutral-200 bg-white px-4">
@@ -71,6 +75,25 @@ export function TopBar() {
         </SegButton>
       </div>
 
+      {/* reuse: templates + brand kit */}
+      <button
+        type="button"
+        onClick={() => setModal("templates")}
+        className="flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-600 transition hover:bg-neutral-50"
+      >
+        <LayoutTemplate size={16} />
+        Templates
+      </button>
+      <button
+        type="button"
+        onClick={() => setModal("brand")}
+        aria-label="Brand kit"
+        title="Brand kit"
+        className="grid h-9 w-9 place-items-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:bg-neutral-50"
+      >
+        <Palette size={16} />
+      </button>
+
       {/* preview + test + save */}
       <button
         type="button"
@@ -99,6 +122,8 @@ export function TopBar() {
 
       {modal === "preview" && <PreviewModal onClose={() => setModal(null)} />}
       {modal === "test" && <TestSendModal onClose={() => setModal(null)} />}
+      {modal === "brand" && <BrandKitModal onClose={() => setModal(null)} />}
+      {modal === "templates" && <TemplateGalleryModal onClose={() => setModal(null)} />}
     </header>
   );
 }

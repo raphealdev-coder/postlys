@@ -148,3 +148,63 @@ function safeParse(json: string): EmailDocument {
     return emptyDocument();
   }
 }
+
+// ---- reuse: brand kit, saved blocks, templates -----------------------------
+
+import type { BrandKit } from "../brand/brandKit";
+
+export async function getBrandKit(): Promise<BrandKit> {
+  const res = await request("/api/brand-kit");
+  return res.json();
+}
+
+export async function saveBrandKit(kit: BrandKit): Promise<void> {
+  await request("/api/brand-kit", { method: "PUT", body: JSON.stringify(kit) });
+}
+
+export interface SavedBlockDto {
+  id: number;
+  name: string;
+  kind: "block" | "section";
+  json: string;
+}
+
+export async function listSavedBlocks(): Promise<SavedBlockDto[]> {
+  const res = await request("/api/saved-blocks");
+  return res.json();
+}
+export async function createSavedBlockApi(name: string, kind: "block" | "section", json: string): Promise<SavedBlockDto> {
+  const res = await request("/api/saved-blocks", { method: "POST", body: JSON.stringify({ name, kind, json }) });
+  return res.json();
+}
+export async function renameSavedBlockApi(id: number, name: string): Promise<void> {
+  await request(`/api/saved-blocks/${id}`, { method: "PUT", body: JSON.stringify({ name }) });
+}
+export async function deleteSavedBlockApi(id: number): Promise<void> {
+  await request(`/api/saved-blocks/${id}`, { method: "DELETE" });
+}
+
+export interface TemplateDto {
+  id: number;
+  name: string;
+  category: string;
+  designJson: string;
+  html: string;
+}
+
+export async function listTemplates(): Promise<TemplateDto[]> {
+  const res = await request("/api/templates");
+  return res.json();
+}
+export async function createTemplate(input: {
+  name: string;
+  category: string;
+  designJson: string;
+  html: string;
+}): Promise<TemplateDto> {
+  const res = await request("/api/templates", { method: "POST", body: JSON.stringify(input) });
+  return res.json();
+}
+export async function deleteTemplate(id: number): Promise<void> {
+  await request(`/api/templates/${id}`, { method: "DELETE" });
+}

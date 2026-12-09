@@ -1,7 +1,15 @@
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUp, ArrowDown, GripVertical, Copy, Trash2 } from "lucide-react";
+import { ArrowUp, ArrowDown, GripVertical, Copy, Trash2, BookmarkPlus } from "lucide-react";
 import { useEditorStore } from "../store";
+import { getBlock } from "../tree";
+import { createSavedBlockApi } from "../api/client";
+import { blockLabels } from "./blockMeta";
+import type { Block } from "../types";
+
+function blockName(block: Block): string {
+  return `My ${blockLabels[block.type]}`;
+}
 
 const TOOLBAR_W = 184;
 const TOOLBAR_H = 34;
@@ -19,6 +27,17 @@ export function FloatingToolbar() {
   const duplicate = useEditorStore((s) => s.duplicateBlock);
   const remove = useEditorStore((s) => s.deleteBlock);
   const clearSelection = useEditorStore((s) => s.clearSelection);
+  const addSavedBlock = useEditorStore((s) => s.addSavedBlock);
+
+  function saveBlock(id: string) {
+    const block = getBlock(useEditorStore.getState().doc, id);
+    if (!block) return;
+    const name = window.prompt("Name this saved block", blockName(block));
+    if (name === null) return;
+    const item = addSavedBlock(name, block);
+    // best-effort persist; harmless 404 in standalone dev
+    void createSavedBlockApi(item.name, item.kind, item.json).catch(() => {});
+  }
 
   const blockId = selection.kind === "block" ? selection.id : null;
   const [pos, setPos] = useState<{ top: number; left: number; below: boolean } | null>(null);
@@ -73,6 +92,9 @@ export function FloatingToolbar() {
         <GripVertical size={15} />
       </span>
       <span className="mx-0.5 h-5 w-px bg-neutral-200" />
+      <TBtn label="Save block" onClick={() => saveBlock(blockId)}>
+        <BookmarkPlus size={15} />
+      </TBtn>
       <TBtn label="Duplicate" onClick={() => duplicate(blockId)}>
         <Copy size={15} />
       </TBtn>
