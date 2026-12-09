@@ -101,6 +101,15 @@
 
   function initGjs(startDesign) {
     const preset = window.grapesjsPresetNewsletter || window["grapesjs-preset-newsletter"];
+    let tuiPlugin = window["grapesjs-tui-image-editor"] || window.grapesjsTuiImageEditor;
+    if (tuiPlugin && typeof tuiPlugin !== "function" && tuiPlugin.default) tuiPlugin = tuiPlugin.default;
+    const plugins = [];
+    if (preset) plugins.push(preset);
+    // Double-clicking an image opens the TOAST UI editor (crop / resize / rotate / flip / filters).
+    if (typeof tuiPlugin === "function" && window.tui && window.tui.ImageEditor) plugins.push(ed => tuiPlugin(ed, {
+      config: { includeUI: { initMenu: "crop", menuBarPosition: "left" } },
+      labelImageEditor: "Edit image", labelApply: "Apply", height: "600px", width: "100%",
+    }));
     editor = grapesjs.init({
       container: "#gjs",
       height: "100%",
@@ -118,7 +127,7 @@
         { name: "Desktop", width: "" },
         { name: "Mobile", width: "375px", widthMedia: "480px" },
       ] },
-      plugins: preset ? [preset] : [],
+      plugins: plugins,
       pluginsOpts: {},
     });
 
