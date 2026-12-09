@@ -1,0 +1,316 @@
+// =============================================================================
+// Editor store (Zustand + immer).
+//
+// Holds the document, the current selection, the preview device, and an
+// undo/redo history. All structural edits go through `commit()`, which is the
+// single place history is recorded — so no action can mutate the doc without
+// being undoable.
+//
+// History model: SNAPSHOT-based, not command-based. Email documents are small
+// (kilobytes), so storing whole-document snapshots is simpler and bulletproof
+// versus hand-writing an inverse for every action. immer gives us structural
+// sharing, so untouched subtrees are shared between snapshots rather than
+// deep-copied — cheap memory, trivial correctness.
+//
+// Transient edits: dragging a slider fires dozens of updates. Passing
+// { transient: true } coalesces consecutive edits with the same `key` into one
+// history entry, so one undo reverts the whole drag, not one pixel of it.
+// =============================================================================
+
+import { create } from "zustand";
+import { immer } from "zustand/middleware/immer";
+import type {
+  EmailDocument,
+  EmailSettings,
+  Section,
+  Column,
+  BlockType,
+  PropsOf,
+  Id,
+} from "./types";
+import { createBlock, createSection, emptyDocument } from "./types";
+import { locateBlock, locateColumn, locateSection, clampIndex } from "./tree";
+
+const HISTORY_LIMIT = 100;
+
+// ---- public value types -----------------------------------------------------
+
+export type Device = "desktop" | "mobile";
+
+export type Selection =
+  | { kind: "none" }
+  | { kind: "section"; id: Id }
+  | { kind: "column"; id: Id }
+  | { kind: "block"; id: Id };
+
+/** A merge tag offered in the insert dropdown. Injected from the backend at
+ *  load time (built-ins {{name}}/{{email}} plus the tenant's custom fields). */
+export interface MergeTag {
+  token: string; // e.g. "{{name}}"
+  label: string; // e.g. "First name"
+}
+
+interface Opts {
+  transient?: boolean;
+}
+
+// ---- state shape ------------------------------------------------------------
+
+interface EditorState {
+  doc: EmailDocument;
+  selection: Selection;
+  device: Device;
+  dirty: boolean;
+  mergeTags: MergeTag[];
+
+  past: EmailDocument[];
+  future: EmailDocument[];
+  _coalesceKey: string | null; // last transient key, for history coalescing
+
+  // lifecycle
+  load: (doc: EmailDocument, mergeTags?: MergeTag[]) => void;
+  markSaved: () => void;
+
+  // selection / view
+  select: (sel: Selection) => void;
+  clearSelection: () => void;
+  setDevice: (d: Device) => void;
+
+  // history
+  undo: () => void;
+  redo: () => void;
+  canUndo: () => boolean;
+  canRedo: () => boolean;
+
+  // section-level
+  addSection: (weights?: number[], index?: number) => void;
+  deleteSection: (id: Id) => void;
+  moveSection: (id: Id, toIndex: number) => void;
+  updateSection: (
+    id: Id,
+    patch: Partial<Omit<Section, "id" | "columns">>,
+    opts?: Opts
+  ) => void;
+
+  // column-level
+  updateColumn: (
+    id: Id,
+    patch: Partial<Omit<Column, "id" | "blocks">>,
+    opts?: Opts
+  ) => void;
+
+  // block-level
+  addBlock: (columnId: Id, type: BlockType, index?: number) => void;
+  moveBlock: (blockId: Id, toColumnId: Id, toIndex: number) => void;
+  duplicateBlock: (blockId: Id) => void;
+  deleteBlock: (blockId: Id) => void;
+  updateBlockProps: <T extends BlockType>(
+    blockId: Id,
+    patch: Partial<PropsOf<T>>,
+    opts?: Opts
+  ) => void;
+
+  // settings
+  updateSettings: (patch: Partial<EmailSettings>, opts?: Opts) => void;
+}
+
+// ---- store ------------------------------------------------------------------
+
+export const useEditorStore = create<EditorState>()(
+  immer((set, get) => {
+    /**
+     * The one path that mutates `doc`. Records history (with coalescing),
+     * clears the redo stack, marks dirty, then runs the immer recipe.
+     */
+    function commit(
+      key: string,
+      recipe: (doc: EmailDocument) => void,
+      transient = false
+    ) {
+      const before = get().doc; // frozen snapshot (immer freezes outputs)
+      set((s) => {
+        const coalesce =
+          transient && s._coalesceKey === key && s.past.length > 0;
+        if (!coalesce) {
+          s.past.push(before);
+          if (s.past.length > HISTORY_LIMIT) s.past.shift();
+          s.future = [];
+        }
+        s._coalesceKey = transient ? key : null;
+        recipe(s.doc);
+        s.dirty = true;
+      });
+    }
+
+    return {
+      doc: emptyDocument(),
+      selection: { kind: "none" },
+      device: "desktop",
+      dirty: false,
+      mergeTags: [],
+      past: [],
+      future: [],
+      _coalesceKey: null,
+
+      // -- lifecycle --
+      load: (doc, mergeTags) =>
+        set((s) => {
+          s.doc = doc;
+          s.mergeTags = mergeTags ?? s.mergeTags;
+          s.selection = { kind: "none" };
+          s.past = [];
+          s.future = [];
+          s._coalesceKey = null;
+          s.dirty = false;
+        }),
+
+      markSaved: () =>
+        set((s) => {
+          s.dirty = false;
+        }),
+
+      // -- selection / view --
+      select: (sel) =>
+        set((s) => {
+          s.selection = sel;
+        }),
+      clearSelection: () =>
+        set((s) => {
+          s.selection = { kind: "none" };
+        }),
+      setDevice: (d) =>
+        set((s) => {
+          s.device = d;
+        }),
+
+      // -- history --
+      undo: () => {
+        const { past, future, doc } = get();
+        if (past.length === 0) return;
+        set({
+          doc: past[past.length - 1],
+          past: past.slice(0, -1),
+          future: [...future, doc],
+          _coalesceKey: null,
+          dirty: true,
+        });
+      },
+      redo: () => {
+        const { past, future, doc } = get();
+        if (future.length === 0) return;
+        set({
+          doc: future[future.length - 1],
+          future: future.slice(0, -1),
+          past: [...past, doc],
+          _coalesceKey: null,
+          dirty: true,
+        });
+      },
+      canUndo: () => get().past.length > 0,
+      canRedo: () => get().future.length > 0,
+
+      // -- sections --
+      addSection: (weights = [1], index) =>
+        commit("addSection", (doc) => {
+          const at = clampIndex(index, doc.sections.length);
+          doc.sections.splice(at, 0, createSection(weights));
+        }),
+
+      deleteSection: (id) =>
+        commit(`deleteSection:${id}`, (doc) => {
+          const si = locateSection(doc, id);
+          if (si !== -1) doc.sections.splice(si, 1);
+        }),
+
+      moveSection: (id, toIndex) =>
+        commit(`moveSection:${id}`, (doc) => {
+          const from = locateSection(doc, id);
+          if (from === -1) return;
+          const [sec] = doc.sections.splice(from, 1);
+          doc.sections.splice(clampIndex(toIndex, doc.sections.length), 0, sec);
+        }),
+
+      updateSection: (id, patch, opts) =>
+        commit(
+          `updateSection:${id}`,
+          (doc) => {
+            const si = locateSection(doc, id);
+            if (si !== -1) Object.assign(doc.sections[si], patch);
+          },
+          opts?.transient
+        ),
+
+      // -- columns --
+      updateColumn: (id, patch, opts) =>
+        commit(
+          `updateColumn:${id}`,
+          (doc) => {
+            const loc = locateColumn(doc, id);
+            if (loc) Object.assign(doc.sections[loc.si].columns[loc.ci], patch);
+          },
+          opts?.transient
+        ),
+
+      // -- blocks --
+      addBlock: (columnId, type, index) =>
+        commit("addBlock", (doc) => {
+          const loc = locateColumn(doc, columnId);
+          if (!loc) return;
+          const col = doc.sections[loc.si].columns[loc.ci];
+          col.blocks.splice(clampIndex(index, col.blocks.length), 0, createBlock(type));
+        }),
+
+      moveBlock: (blockId, toColumnId, toIndex) =>
+        commit(`moveBlock:${blockId}`, (doc) => {
+          const from = locateBlock(doc, blockId);
+          const to = locateColumn(doc, toColumnId);
+          if (!from || !to) return;
+          const [block] = doc.sections[from.si].columns[from.ci].blocks.splice(
+            from.bi,
+            1
+          );
+          const dest = doc.sections[to.si].columns[to.ci].blocks;
+          dest.splice(clampIndex(toIndex, dest.length), 0, block);
+        }),
+
+      duplicateBlock: (blockId) =>
+        commit(`duplicateBlock:${blockId}`, (doc) => {
+          const loc = locateBlock(doc, blockId);
+          if (!loc) return;
+          const col = doc.sections[loc.si].columns[loc.ci];
+          const src = col.blocks[loc.bi];
+          // deep clone + fresh id so the copy is an independent node
+          const copy = { ...structuredClone(src), id: createBlock(src.type).id };
+          col.blocks.splice(loc.bi + 1, 0, copy);
+        }),
+
+      deleteBlock: (blockId) =>
+        commit(`deleteBlock:${blockId}`, (doc) => {
+          const loc = locateBlock(doc, blockId);
+          if (loc) doc.sections[loc.si].columns[loc.ci].blocks.splice(loc.bi, 1);
+        }),
+
+      updateBlockProps: (blockId, patch, opts) =>
+        commit(
+          `updateBlockProps:${blockId}`,
+          (doc) => {
+            const loc = locateBlock(doc, blockId);
+            if (!loc) return;
+            const block = doc.sections[loc.si].columns[loc.ci].blocks[loc.bi];
+            Object.assign(block.props, patch);
+          },
+          opts?.transient
+        ),
+
+      // -- settings --
+      updateSettings: (patch, opts) =>
+        commit(
+          "updateSettings",
+          (doc) => {
+            Object.assign(doc.settings, patch);
+          },
+          opts?.transient
+        ),
+    };
+  })
+);
