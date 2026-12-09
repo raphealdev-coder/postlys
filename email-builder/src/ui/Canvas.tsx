@@ -1,9 +1,12 @@
-import type { CSSProperties, MouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
+import { Plus } from "lucide-react";
 import { useEditorStore } from "../store";
-import type { Block, Column, Section, Spacing } from "../types";
+import type { Block, BlockType, Column, Section, Spacing } from "../types";
 import { BlockRenderer } from "./BlockRenderer";
 import { useDragState } from "../dnd/dragTypes";
+import { TextBlockEditor } from "../editor/TextBlockEditor";
+import { paletteItems } from "./blockMeta";
 
 function padStyle(p: Spacing): CSSProperties {
   return {
@@ -94,10 +97,12 @@ function ColumnView({ column }: { column: Column }) {
           {column.blocks.map((block, i) => (
             <div key={block.id}>
               {targetsThisColumn && dropTarget?.index === i && <InsertionLine />}
+              {!dragging && <AddBetween columnId={column.id} index={i} />}
               <DraggableBlock block={block} columnId={column.id} index={i} />
             </div>
           ))}
           {targetsThisColumn && dropTarget?.index === column.blocks.length && <InsertionLine />}
+          {!dragging && <AddBetween columnId={column.id} index={column.blocks.length} />}
         </>
       )}
     </div>
@@ -116,6 +121,63 @@ function EmptyDropZone({ active, highlighted }: { active: boolean; highlighted: 
       }`}
     >
       Drag a block here
+    </div>
+  );
+}
+
+function AddBetween({ columnId, index }: { columnId: string; index: number }) {
+  const addBlock = useEditorStore((s) => s.addBlock);
+  const select = useEditorStore((s) => s.select);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onDoc(e: globalThis.MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as unknown as HTMLElement)) setOpen(false);
+    }
+    if (open) document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [open]);
+
+  const blockTypes = paletteItems.filter((p) => p.key !== "columns");
+
+  return (
+    <div
+      ref={ref}
+      className="group/add relative flex h-3 items-center justify-center"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* hover line */}
+      <span className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-blue-300 opacity-0 transition group-hover/add:opacity-100" />
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`relative z-10 grid h-5 w-5 place-items-center rounded-full border border-blue-300 bg-white text-blue-500 shadow-sm transition ${
+          open ? "opacity-100" : "opacity-0 group-hover/add:opacity-100"
+        }`}
+        title="Add block"
+      >
+        <Plus size={13} />
+      </button>
+      {open && (
+        <div className="absolute top-6 z-20 grid w-56 grid-cols-2 gap-1 rounded-xl border border-neutral-200 bg-white p-2 shadow-lg">
+          {blockTypes.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs font-medium text-neutral-600 transition hover:bg-accent-soft hover:text-accent"
+              onClick={() => {
+                addBlock(columnId, key as BlockType, index);
+                setOpen(false);
+                select({ kind: "none" });
+              }}
+            >
+              <Icon size={15} />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -144,10 +206,13 @@ function DraggableBlock({
   const select = useEditorStore((s) => s.select);
 
   const isActiveBlock = active?.kind === "block" && active.blockId === block.id;
+  // a selected text block is being edited inline — don't let drag swallow clicks
+  const editingText = selected && block.type === "text";
 
   const drag = useDraggable({
     id: `block:${block.id}`,
     data: { kind: "block", blockId: block.id, blockType: block.type, columnId },
+    disabled: editingText,
   });
   const drop = useDroppable({
     id: `blockdrop:${block.id}`,
@@ -165,11 +230,16 @@ function DraggableBlock({
     select({ kind: "block", id: block.id });
   }
 
+  // While editing a text block the draggable is disabled; dnd-kit then emits
+  // aria-disabled on its attributes, which would mark the inline toolbar inside
+  // this wrapper as disabled too. So only spread drag props when NOT editing.
+  const dragProps = editingText ? {} : { ...drag.attributes, ...drag.listeners };
+
   return (
     <div
       ref={setRefs}
-      {...drag.attributes}
-      {...drag.listeners}
+      data-block-id={block.id}
+      {...dragProps}
       onClick={onClick}
       style={{ opacity: drag.isDragging ? 0.4 : 1 }}
       className={`relative cursor-pointer touch-none rounded-sm transition ${
@@ -178,7 +248,11 @@ function DraggableBlock({
           : "outline outline-1 outline-transparent hover:outline-blue-200"
       }`}
     >
-      <BlockRenderer block={block} />
+      {editingText ? (
+        <TextBlockEditor block={block as Extract<Block, { type: "text" }>} />
+      ) : (
+        <BlockRenderer block={block} />
+      )}
     </div>
   );
 }

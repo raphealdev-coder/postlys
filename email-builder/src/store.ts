@@ -32,6 +32,7 @@ import { createBlock, createSection, emptyDocument } from "./types";
 import { locateBlock, locateColumn, locateSection, clampIndex } from "./tree";
 
 const HISTORY_LIMIT = 100;
+const COALESCE_MS = 500; // rapid edits within this window group into one history step
 
 // ---- public value types -----------------------------------------------------
 
@@ -66,6 +67,7 @@ interface EditorState {
   past: EmailDocument[];
   future: EmailDocument[];
   _coalesceKey: string | null; // last transient key, for history coalescing
+  _coalesceAt: number; // timestamp of last commit, for the debounce window
 
   // lifecycle
   load: (doc: EmailDocument, mergeTags?: MergeTag[]) => void;
@@ -104,6 +106,8 @@ interface EditorState {
   moveBlock: (blockId: Id, toColumnId: Id, toIndex: number) => void;
   duplicateBlock: (blockId: Id) => void;
   deleteBlock: (blockId: Id) => void;
+  moveBlockUp: (blockId: Id) => void;
+  moveBlockDown: (blockId: Id) => void;
   updateBlockProps: <T extends BlockType>(
     blockId: Id,
     patch: Partial<PropsOf<T>>,
@@ -128,15 +132,23 @@ export const useEditorStore = create<EditorState>()(
       transient = false
     ) {
       const before = get().doc; // frozen snapshot (immer freezes outputs)
+      const now = Date.now();
       set((s) => {
+        // Coalesce only transient edits of the same target that land within the
+        // debounce window — so a burst of typing / a slider drag is one step,
+        // but a pause (or a different edit) starts a new one.
         const coalesce =
-          transient && s._coalesceKey === key && s.past.length > 0;
+          transient &&
+          s._coalesceKey === key &&
+          now - s._coalesceAt < COALESCE_MS &&
+          s.past.length > 0;
         if (!coalesce) {
           s.past.push(before);
           if (s.past.length > HISTORY_LIMIT) s.past.shift();
           s.future = [];
         }
         s._coalesceKey = transient ? key : null;
+        s._coalesceAt = now;
         recipe(s.doc);
         s.dirty = true;
       });
@@ -151,6 +163,7 @@ export const useEditorStore = create<EditorState>()(
       past: [],
       future: [],
       _coalesceKey: null,
+      _coalesceAt: 0,
 
       // -- lifecycle --
       load: (doc, mergeTags) =>
@@ -161,6 +174,7 @@ export const useEditorStore = create<EditorState>()(
           s.past = [];
           s.future = [];
           s._coalesceKey = null;
+          s._coalesceAt = 0;
           s.dirty = false;
         }),
 
@@ -279,8 +293,11 @@ export const useEditorStore = create<EditorState>()(
           if (!loc) return;
           const col = doc.sections[loc.si].columns[loc.ci];
           const src = col.blocks[loc.bi];
-          // deep clone + fresh id so the copy is an independent node
-          const copy = { ...structuredClone(src), id: createBlock(src.type).id };
+          // deep clone + fresh id so the copy is an independent node. JSON clone
+          // (not structuredClone) because `src` is an immer draft Proxy here,
+          // which structuredClone refuses; blocks are plain JSON-safe data.
+          const copy = JSON.parse(JSON.stringify(src));
+          copy.id = createBlock(src.type).id;
           col.blocks.splice(loc.bi + 1, 0, copy);
         }),
 
@@ -289,6 +306,23 @@ export const useEditorStore = create<EditorState>()(
           const loc = locateBlock(doc, blockId);
           if (loc) doc.sections[loc.si].columns[loc.ci].blocks.splice(loc.bi, 1);
         }),
+
+      moveBlockUp: (blockId) => {
+        const doc = get().doc;
+        const loc = locateBlock(doc, blockId);
+        if (!loc || loc.bi === 0) return;
+        const col = doc.sections[loc.si].columns[loc.ci];
+        get().moveBlock(blockId, col.id, loc.bi - 1);
+      },
+
+      moveBlockDown: (blockId) => {
+        const doc = get().doc;
+        const loc = locateBlock(doc, blockId);
+        if (!loc) return;
+        const col = doc.sections[loc.si].columns[loc.ci];
+        if (loc.bi >= col.blocks.length - 1) return;
+        get().moveBlock(blockId, col.id, loc.bi + 1);
+      },
 
       updateBlockProps: (blockId, patch, opts) =>
         commit(

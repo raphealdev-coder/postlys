@@ -63,9 +63,9 @@ export function sampleDocument(): EmailDocument {
  *  backend injects this list (name/email + the tenant's custom field keys). */
 export function defaultMergeTags(): MergeTag[] {
   return [
-    { token: "{{name}}", label: "First name" },
+    { token: "{{first_name}}", label: "First name" },
+    { token: "{{last_name}}", label: "Last name" },
     { token: "{{email}}", label: "Email address" },
-    { token: "{{city}}", label: "City" },
-    { token: "{{coupon}}", label: "Coupon code" },
+    { token: "{{company}}", label: "Company" },
   ];
 }

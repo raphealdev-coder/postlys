@@ -2,6 +2,7 @@ import { MousePointer2 } from "lucide-react";
 import { useEditorStore } from "../store";
 import { getBlock } from "../tree";
 import { blockLabels } from "./blockMeta";
+import { SettingsForm } from "./settings/SettingsForm";
 
 export function RightPanel() {
   const selection = useEditorStore((s) => s.selection);
@@ -19,17 +20,7 @@ export function RightPanel() {
       </div>
 
       <div className="scroll-thin flex-1 overflow-y-auto p-4">
-        {block ? (
-          <div className="space-y-3">
-            <Row label="Block type" value={blockLabels[block.type]} />
-            <Row label="Block id" value={block.id} mono />
-            <p className="pt-2 text-xs text-neutral-400">
-              Property controls for this block land in the next phase.
-            </p>
-          </div>
-        ) : (
-          <EmptyState />
-        )}
+        {block ? <SettingsForm block={block} /> : <EmptyState />}
       </div>
     </aside>
   );
@@ -45,19 +36,6 @@ function EmptyState() {
       <p className="text-xs text-neutral-400">
         Click any block on the canvas to see its settings here.
       </p>
-    </div>
-  );
-}
-
-function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-lg bg-neutral-50 px-3 py-2">
-      <span className="text-xs font-medium text-neutral-500">{label}</span>
-      <span
-        className={`truncate text-xs text-neutral-800 ${mono ? "font-mono" : "font-medium"}`}
-      >
-        {value}
-      </span>
     </div>
   );
 }

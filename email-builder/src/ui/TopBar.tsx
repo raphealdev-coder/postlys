@@ -5,6 +5,10 @@ import { useEditorStore } from "../store";
 export function TopBar() {
   const device = useEditorStore((s) => s.device);
   const setDevice = useEditorStore((s) => s.setDevice);
+  const undo = useEditorStore((s) => s.undo);
+  const redo = useEditorStore((s) => s.redo);
+  const canUndo = useEditorStore((s) => s.past.length > 0);
+  const canRedo = useEditorStore((s) => s.future.length > 0);
   const [name, setName] = useState("Untitled campaign");
 
   return (
@@ -29,12 +33,12 @@ export function TopBar() {
 
       <div className="mx-1 h-6 w-px bg-neutral-200" />
 
-      {/* undo / redo — disabled in the shell */}
+      {/* undo / redo */}
       <div className="flex items-center gap-1">
-        <IconButton label="Undo" disabled>
+        <IconButton label="Undo (Ctrl+Z)" disabled={!canUndo} onClick={undo}>
           <Undo2 size={18} />
         </IconButton>
-        <IconButton label="Redo" disabled>
+        <IconButton label="Redo (Ctrl+Shift+Z)" disabled={!canRedo} onClick={redo}>
           <Redo2 size={18} />
         </IconButton>
       </div>
