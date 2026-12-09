@@ -28,6 +28,7 @@ import type {
   PropsOf,
   Id,
   VisibilityRule,
+  MobileOverrides,
 } from "./types";
 import { createBlock, createSection, emptyDocument, genId } from "./types";
 import type { Block } from "./types";
@@ -162,6 +163,8 @@ interface EditorState {
     opts?: Opts
   ) => void;
   setBlockVisibility: (blockId: Id, rule: VisibilityRule | null) => void;
+  setBlockResponsive: (blockId: Id, patch: { hideMobile?: boolean; hideDesktop?: boolean }) => void;
+  setBlockMobile: (blockId: Id, patch: Partial<MobileOverrides>, opts?: Opts) => void;
 
   // settings
   updateSettings: (patch: Partial<EmailSettings>, opts?: Opts) => void;
@@ -503,6 +506,27 @@ export const useEditorStore = create<EditorState>()(
           if (rule) block.visibility = rule;
           else delete block.visibility;
         }),
+
+      setBlockResponsive: (blockId, patch) =>
+        commit(`setBlockResponsive:${blockId}`, (doc) => {
+          const loc = locateBlock(doc, blockId);
+          if (!loc) return;
+          const block = doc.sections[loc.si].columns[loc.ci].blocks[loc.bi];
+          if (patch.hideMobile !== undefined) block.hideMobile = patch.hideMobile;
+          if (patch.hideDesktop !== undefined) block.hideDesktop = patch.hideDesktop;
+        }),
+
+      setBlockMobile: (blockId, patch, opts) =>
+        commit(
+          `setBlockMobile:${blockId}`,
+          (doc) => {
+            const loc = locateBlock(doc, blockId);
+            if (!loc) return;
+            const block = doc.sections[loc.si].columns[loc.ci].blocks[loc.bi];
+            block.mobile = { ...block.mobile, ...patch };
+          },
+          opts?.transient
+        ),
 
       // -- settings --
       updateSettings: (patch, opts) =>

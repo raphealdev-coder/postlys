@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Monitor, Smartphone, Moon, Sun, User } from "lucide-react";
+import { Monitor, Smartphone, Moon, Sun, User, AlertTriangle } from "lucide-react";
 import { useEditorStore } from "../store";
 import { renderEmail } from "../render/renderEmail";
 import { applyContact, sampleContacts } from "../render/personalization";
@@ -21,6 +21,10 @@ export function PreviewModal({ onClose }: { onClose: () => void }) {
     return contact ? applyContact(raw, contact.data) : raw;
   }, [doc, dark, contactId]);
   const width = device === "mobile" ? 375 : 600;
+  const hasImages = useMemo(
+    () => doc.sections.some((s) => s.columns.some((c) => c.blocks.some((b) => b.type === "image" && b.props.src))),
+    [doc]
+  );
 
   return (
     <Modal title="Preview" wide onClose={onClose}>
@@ -64,6 +68,15 @@ export function PreviewModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </div>
+      {dark && hasImages && (
+        <div className="flex flex-none items-start gap-2 border-b border-amber-100 bg-amber-50 px-5 py-2 text-[11px] text-amber-700">
+          <AlertTriangle size={13} className="mt-px flex-none" />
+          <span>
+            Images with transparent backgrounds can look wrong in dark mode (dark icons on a dark
+            canvas). Add a dark-mode version on the image, or give logos a solid background.
+          </span>
+        </div>
+      )}
       <div className="flex flex-1 justify-center overflow-auto bg-neutral-100 p-6">
         <iframe
           title="Email preview"

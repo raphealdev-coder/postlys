@@ -29,6 +29,14 @@ import type {
 import { applySampleData } from "./sampleData";
 import { mergeTagLiquid, ruleToLiquid } from "./personalization";
 import { getProducts } from "../lib/getProducts";
+import {
+  blockWrapperAttrs,
+  sectionClass,
+  collectMobileCss,
+  collectDarkCss,
+  imageDarkSwapCss,
+  prefixSelectors,
+} from "./responsive";
 
 export interface RenderOptions {
   /** Replace merge tags with sample values (for test sends / preview). */
@@ -97,8 +105,16 @@ function renderText(b: TextBlock, doc: EmailDocument): string {
 function renderImage(b: ImageBlock): string {
   const p = b.props;
   if (!p.src) return `<div style="padding:${pad(p.padding)}"></div>`;
-  const img = `<img src="${esc(p.src)}" alt="${esc(p.alt)}" width="${p.width}%" style="display:block;width:${p.width}%;max-width:100%;height:auto;border:0;border-radius:${p.borderRadius}px;margin:0 auto" />`;
-  const linked = p.href ? `<a href="${esc(p.href)}" target="_blank">${img}</a>` : img;
+  const imgStyle = `display:block;width:${p.width}%;max-width:100%;height:auto;border:0;border-radius:${p.borderRadius}px;margin:0 auto`;
+  const mkImg = (src: string) => `<img src="${esc(src)}" alt="${esc(p.alt)}" width="${p.width}%" style="${imgStyle}" />`;
+  let media: string;
+  if (p.darkSrc) {
+    // light/dark swap: classes toggled by the dark-mode rules in <style>
+    media = `<span class="img-light">${mkImg(p.src)}</span><span class="img-dark" style="display:none;mso-hide:all">${mkImg(p.darkSrc)}</span>`;
+  } else {
+    media = mkImg(p.src);
+  }
+  const linked = p.href ? `<a href="${esc(p.href)}" target="_blank">${media}</a>` : media;
   return `<div style="padding:${pad(p.padding)};text-align:${p.align}">${linked}</div>`;
 }
 
@@ -210,7 +226,14 @@ function renderColumn(col: Column, totalWeight: number): string {
 // the column signature small.
 let currentDoc: EmailDocument;
 function renderBlockInColumn(b: Block): string {
-  return withVisibility(b, renderBlock(b, currentDoc));
+  const { className, style } = blockWrapperAttrs(b);
+  const styleAttr = style ? ` style="${style}"` : "";
+  const wrapped = `<div class="${className}"${styleAttr}>${renderBlock(b, currentDoc)}</div>`;
+  return withVisibility(b, wrapped);
+}
+
+function allBlocks(doc: EmailDocument): Block[] {
+  return doc.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks));
 }
 
 function renderSection(section: Section): string {
@@ -218,7 +241,7 @@ function renderSection(section: Section): string {
   const cols = section.columns.map((c) => renderColumn(c, totalWeight)).join("");
   const outerBg = section.backgroundColor ? `background:${section.backgroundColor};` : "";
   const innerBg = section.contentBackgroundColor ? `background:${section.contentBackgroundColor};` : "";
-  return `<tr><td style="${outerBg}"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="${innerBg}"><tr><td style="padding:${pad(
+  return `<tr><td style="${outerBg}"><table role="presentation" class="${sectionClass(section.id)}" border="0" cellspacing="0" cellpadding="0" width="100%" style="${innerBg}"><tr><td style="padding:${pad(
     section.padding
   )}"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row">${cols}</tr></table></td></tr></table></td></tr>`;
 }
@@ -228,6 +251,20 @@ export function renderEmail(doc: EmailDocument, opts: RenderOptions = {}): strin
   const s = doc.settings;
   const bodyBg = opts.darkMode ? "#111827" : s.backgroundColor;
   const sections = doc.sections.map(renderSection).join("");
+
+  // responsive (mobile) + dark-mode CSS, generated per node
+  const mobileCss = collectMobileCss(allBlocks(doc), doc.sections);
+  const hasDarkImages = allBlocks(doc).some((b) => b.type === "image" && b.props.darkSrc);
+  const darkCss = collectDarkCss(doc.sections, hasDarkImages);
+  const responsiveBlock = mobileCss
+    ? `@media only screen and (max-width:600px){${mobileCss}}`
+    : "";
+  // real clients: prefers-color-scheme + Outlook.com [data-ogsc]/[data-ogsb].
+  // preview (opts.darkMode): also apply unscoped so the iframe shows dark now.
+  const darkBlock =
+    `@media (prefers-color-scheme: dark){${darkCss}}` +
+    prefixSelectors(darkCss, "[data-ogsc]") +
+    (opts.darkMode ? darkCss : "");
 
   const preheader = s.preheader
     ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(s.preheader)}</div>`
@@ -246,10 +283,13 @@ export function renderEmail(doc: EmailDocument, opts: RenderOptions = {}): strin
   table{border-collapse:collapse}
   img{border:0;line-height:100%;outline:none;text-decoration:none}
   a{color:${s.linkColor}}
+  ${imageDarkSwapCss}
   @media only screen and (max-width:600px){
     .col{display:block!important;width:100%!important;box-sizing:border-box!important}
     .container{width:100%!important}
   }
+  ${responsiveBlock}
+  ${darkBlock}
 </style>
 </head>
 <body style="margin:0;padding:0;background:${bodyBg};${opts.darkMode ? "color:#e5e7eb;" : ""}font-family:${s.fontFamily}">

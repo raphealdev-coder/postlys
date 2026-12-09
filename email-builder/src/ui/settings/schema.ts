@@ -58,6 +58,7 @@ export const blockSchemas: Record<BlockType, BlockSchema> = {
           { kind: "image", path: "src", label: "Source" },
           { kind: "text", path: "alt", label: "Alt text", placeholder: "Describe the image" },
           { kind: "url", path: "href", label: "Link to" },
+          { kind: "image", path: "darkSrc", label: "Dark-mode image (optional)" },
         ],
       },
       {

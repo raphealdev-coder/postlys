@@ -174,7 +174,7 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
   );
 }
 
-function AlignField({ value, onChange }: { value: Alignment; onChange: (v: Alignment) => void }) {
+export function AlignField({ value, onChange }: { value: Alignment; onChange: (v: Alignment) => void }) {
   const opts: { v: Alignment; icon: typeof AlignLeft }[] = [
     { v: "left", icon: AlignLeft },
     { v: "center", icon: AlignCenter },
@@ -253,7 +253,7 @@ export function ColorField({ value, onChange }: { value: string; onChange: Sette
   );
 }
 
-function PaddingField({
+export function PaddingField({
   value,
   onChange,
 }: {

@@ -35,6 +35,15 @@ export interface VisibilityRule {
   value: string; // ignored for "isset"
 }
 
+// ---- responsive: per-block mobile overrides --------------------------------
+
+/** Values that can differ on mobile. Unset fields fall back to the desktop prop. */
+export interface MobileOverrides {
+  padding?: Spacing;
+  fontSize?: number;
+  align?: Alignment;
+}
+
 /** Per-side spacing in px. Serializer maps this to cellpadding / padding. */
 export interface Spacing {
   top: number;
@@ -68,6 +77,7 @@ export interface ImageProps {
   src: string;
   alt: string;
   href: string; // "" = not linked
+  darkSrc: string; // optional alternate image shown in dark mode; "" = none
   width: number; // percent of column, 1–100
   align: Alignment;
   borderRadius: number; // px
@@ -160,6 +170,11 @@ interface BlockBase<TType extends string, TProps> {
   props: TProps;
   /** Optional conditional-display rule (personalization). */
   visibility?: VisibilityRule;
+  /** Responsive visibility. */
+  hideMobile?: boolean;
+  hideDesktop?: boolean;
+  /** Per-field mobile overrides (padding / font size / alignment). */
+  mobile?: MobileOverrides;
 }
 
 export type TextBlock = BlockBase<"text", TextProps>;
@@ -207,6 +222,9 @@ export interface Section {
   contentBackgroundColor: string; // inner 600px container background
   padding: Spacing; // around the inner content
   stackOnMobile: boolean; // columns stack vertically under the mobile breakpoint
+  reverseStackMobile?: boolean; // reverse column order when stacked on mobile
+  darkBackground?: string; // content background in dark mode ("" = inherit)
+  darkText?: string; // text color in dark mode ("" = inherit)
 }
 
 export interface EmailSettings {
@@ -273,6 +291,7 @@ export const blockFactories: BlockFactories = {
       src: "",
       alt: "",
       href: "",
+      darkSrc: "",
       width: 100,
       align: "center",
       borderRadius: 0,
@@ -392,6 +411,9 @@ export function createSection(weights: number[] = [1]): Section {
     contentBackgroundColor: "#ffffff",
     padding: pad(16, 0, 16, 0),
     stackOnMobile: true,
+    reverseStackMobile: false,
+    darkBackground: "",
+    darkText: "",
   };
 }
 

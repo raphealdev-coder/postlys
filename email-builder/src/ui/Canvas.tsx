@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import { Plus, Eye } from "lucide-react";
+import { Plus, Eye, Smartphone, Monitor } from "lucide-react";
 import { useEditorStore } from "../store";
 import type { Block, BlockType, Column, Section, Spacing } from "../types";
 import { BlockRenderer } from "./BlockRenderer";
@@ -42,8 +42,24 @@ export function Canvas() {
 }
 
 function SectionView({ section }: { section: Section }) {
+  const select = useEditorStore((s) => s.select);
+  const selected = useEditorStore(
+    (s) => s.selection.kind === "section" && s.selection.id === section.id
+  );
   return (
-    <div style={{ background: section.backgroundColor || undefined }}>
+    <div
+      style={{ background: section.backgroundColor || undefined }}
+      onClick={(e) => {
+        e.stopPropagation();
+        select({ kind: "section", id: section.id });
+      }}
+      className={`relative transition ${selected ? "outline outline-2 outline-violet-400" : ""}`}
+    >
+      {selected && (
+        <span className="absolute right-1 top-1 z-10 rounded bg-violet-500 px-1.5 py-0.5 text-[10px] font-medium text-white">
+          Section
+        </span>
+      )}
       <div
         style={{
           ...padStyle(section.padding),
@@ -248,12 +264,26 @@ function DraggableBlock({
           : "outline outline-1 outline-transparent hover:outline-blue-200"
       }`}
     >
-      {block.visibility && (
-        <span
-          className="absolute left-1 top-1 z-10 flex items-center gap-1 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-medium text-violet-700"
-          title={`Conditional: ${block.visibility.field}`}
-        >
-          <Eye size={10} /> Conditional
+      {(block.visibility || block.hideMobile || block.hideDesktop) && (
+        <span className="absolute left-1 top-1 z-10 flex items-center gap-1">
+          {block.visibility && (
+            <span
+              className="flex items-center gap-1 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-medium text-violet-700"
+              title={`Conditional: ${block.visibility.field}`}
+            >
+              <Eye size={10} /> Conditional
+            </span>
+          )}
+          {block.hideMobile && (
+            <span className="flex items-center gap-1 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700" title="Hidden on mobile">
+              <Smartphone size={10} />✕
+            </span>
+          )}
+          {block.hideDesktop && (
+            <span className="flex items-center gap-1 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700" title="Hidden on desktop">
+              <Monitor size={10} />✕
+            </span>
+          )}
         </span>
       )}
       {editingText ? (
