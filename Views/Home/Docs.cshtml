@@ -44,10 +44,10 @@
             <h2 class="text-sm font-bold uppercase tracking-wider text-stone-400">Start here</h2>
             <div class="mt-3 grid md:grid-cols-2 gap-4">
                 <a href="/docs/quickstart" class="card p-5 hover:-translate-y-0.5 transition block">
-                    <div class="flex items-start gap-3"><span class="w-9 h-9 rounded-lg grad text-white inline-flex items-center justify-center shrink-0">🚀</span><div><p class="font-bold">Quickstart</p><p class="mt-1 text-sm text-stone-500 leading-relaxed">Go from signup to your first send in five steps.</p></div></div>
+                    <div class="flex items-start gap-3"><span class="w-9 h-9 rounded-lg grad text-white inline-flex items-center justify-center shrink-0">@MailFlows.Models.Icons.Svg("rocket","w-5 h-5")</span><div><p class="font-bold">Quickstart</p><p class="mt-1 text-sm text-stone-500 leading-relaxed">Go from signup to your first send in five steps.</p></div></div>
                 </a>
                 <a href="/docs/concepts" class="card p-5 hover:-translate-y-0.5 transition block">
-                    <div class="flex items-start gap-3"><span class="w-9 h-9 rounded-lg bg-stone-100 inline-flex items-center justify-center shrink-0">🧱</span><div><p class="font-bold">Core concepts</p><p class="mt-1 text-sm text-stone-500 leading-relaxed">Workspaces, contacts, lists and campaigns — the four things to know.</p></div></div>
+                    <div class="flex items-start gap-3"><span class="w-9 h-9 rounded-lg bg-stone-100 text-stone-600 inline-flex items-center justify-center shrink-0">@MailFlows.Models.Icons.Svg("blocks","w-5 h-5")</span><div><p class="font-bold">Core concepts</p><p class="mt-1 text-sm text-stone-500 leading-relaxed">Workspaces, contacts, lists and campaigns — the four things to know.</p></div></div>
                 </a>
             </div>
         </section>
@@ -64,8 +64,9 @@
                     ("🗂️","Lists & contacts","Organise subscribers and keep your lists clean.","/docs/lists-contacts"),
                 })
                 {
+                    var gic = MailFlows.Models.Icons.DocIcon(g.Item4.Split('/').Last());
                     <a href="@g.Item4" class="flex items-center gap-3 px-5 py-4 hover:bg-stone-50 transition">
-                        <span class="w-9 h-9 rounded-lg bg-stone-100 inline-flex items-center justify-center shrink-0">@g.Item1</span>
+                        <span class="w-9 h-9 rounded-lg bg-stone-100 text-stone-600 inline-flex items-center justify-center shrink-0">@MailFlows.Models.Icons.Svg(gic ?? "file","w-5 h-5")</span>
                         <div class="min-w-0"><p class="font-semibold text-stone-800">@g.Item2</p><p class="text-sm text-stone-500 truncate">@Html.Raw(g.Item3)</p></div>
                         <span class="ml-auto text-stone-300">→</span>
                     </a>
@@ -87,9 +88,11 @@
                     ("🧩","cURL / REST","Any HTTP client at all.","/guides/curl"),
                 })
                 {
-                    var slp = MailFlows.Models.Brand.Logo(s.Item4.Split('/').Last());
+                    var sslug = s.Item4.Split('/').Last();
+                    var slp = MailFlows.Models.Brand.Logo(sslug);
+                    var sic = MailFlows.Models.Icons.GuideIcon(sslug);
                     <a href="@s.Item4" class="card p-5 hover:-translate-y-0.5 transition block">
-                        <span class="w-10 h-10 rounded-xl bg-white border border-stone-200 inline-flex items-center justify-center overflow-hidden">@if (slp != null){<img src="@slp" alt="@s.Item2" class="w-5 h-5" />}else{<span class="text-xl">@s.Item1</span>}</span>
+                        <span class="w-10 h-10 rounded-xl bg-white border border-stone-200 inline-flex items-center justify-center overflow-hidden text-stone-700">@if (slp != null){<img src="@slp" alt="@s.Item2" class="w-5 h-5" />}else{@MailFlows.Models.Icons.Svg(sic ?? "terminal","w-5 h-5")}</span>
                         <p class="mt-2 font-bold">@s.Item2</p>
                         <p class="mt-0.5 text-sm text-stone-500">@s.Item3</p>
                     </a>
