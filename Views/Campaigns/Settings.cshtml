@@ -1,0 +1,110 @@
+@using MailFlows.Data
+@model Campaign
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Campaign settings";
+    var lists = (IEnumerable<ContactList>)(ViewBag.Lists ?? new List<ContactList>());
+    var segments = (IEnumerable<Segment>)(ViewBag.Segments ?? new List<Segment>());
+    string currentTarget = Model.SegmentId != null ? $"seg:{Model.SegmentId}" : (Model.ListId != null ? $"list:{Model.ListId}" : "");
+    string Sel(string v) => v == currentTarget ? "selected" : "";
+}
+
+<div class="max-w-2xl mx-auto px-5 py-8">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-xl font-bold text-stone-800">Campaign settings</h1>
+            <p class="text-sm text-stone-500">@Model.Name</p>
+        </div>
+        <a href="/campaigns/edit/@Model.Id" class="text-sm font-semibold px-3 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">← Back to editor</a>
+    </div>
+
+    @if (TempData["Ok"] != null)
+    {
+        <div class="mb-4 rounded-lg bg-emerald-50 text-emerald-700 text-sm px-4 py-2">@TempData["Ok"]</div>
+    }
+    @if (TempData["Err"] != null)
+    {
+        <div class="mb-4 rounded-lg bg-rose-50 text-rose-700 text-sm px-4 py-2">@TempData["Err"]</div>
+    }
+
+    <form method="post" action="/campaigns/savesettings" class="space-y-6">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@Model.Id" />
+
+        <section class="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+            <h2 class="text-sm font-semibold text-stone-700">Audience</h2>
+            <label class="block">
+                <span class="text-xs font-medium text-stone-500">Send to</span>
+                <select name="target" class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm">
+                    <option value="" selected="@(currentTarget == "")">— choose a list or segment —</option>
+                    @if (lists.Any())
+                    {
+                        <optgroup label="Lists">
+                            @foreach (var l in lists)
+                            {
+                                <option value="list:@l.Id" selected="@(Sel($"list:{l.Id}") == "selected")">@l.Name</option>
+                            }
+                        </optgroup>
+                    }
+                    @if (segments.Any())
+                    {
+                        <optgroup label="Segments">
+                            @foreach (var s in segments)
+                            {
+                                <option value="seg:@s.Id" selected="@(Sel($"seg:{s.Id}") == "selected")">@s.Name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+            </label>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+            <h2 class="text-sm font-semibold text-stone-700">Sender</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <label class="block">
+                    <span class="text-xs font-medium text-stone-500">From name</span>
+                    <input name="FromName" value="@Model.FromName" class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm" />
+                </label>
+                <label class="block">
+                    <span class="text-xs font-medium text-stone-500">From email</span>
+                    <input name="FromEmail" type="email" value="@Model.FromEmail" class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm" />
+                </label>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+            <h2 class="text-sm font-semibold text-stone-700">A/B subject test</h2>
+            <label class="flex items-center gap-2">
+                <input type="checkbox" name="IsAbTest" value="true" @(Model.IsAbTest ? "checked" : "") class="accent-orange-600" />
+                <span class="text-sm text-stone-600">Run an A/B subject-line test</span>
+            </label>
+            <label class="block">
+                <span class="text-xs font-medium text-stone-500">Variant B subject</span>
+                <input name="AbSubjectB" value="@Model.AbSubjectB" placeholder="Alternate subject line" class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm" />
+            </label>
+            <div class="grid grid-cols-3 gap-4">
+                <label class="block">
+                    <span class="text-xs font-medium text-stone-500">Test %</span>
+                    <input name="AbTestPercent" type="number" min="5" max="50" value="@(Model.AbTestPercent == 0 ? 20 : Model.AbTestPercent)" class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm" />
+                </label>
+                <label class="block">
+                    <span class="text-xs font-medium text-stone-500">Winner by</span>
+                    <select name="AbWinnerMetric" class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm">
+                        <option value="opens" selected="@(Model.AbWinnerMetric != "clicks")">Opens</option>
+                        <option value="clicks" selected="@(Model.AbWinnerMetric == "clicks")">Clicks</option>
+                    </select>
+                </label>
+                <label class="block">
+                    <span class="text-xs font-medium text-stone-500">Test hours</span>
+                    <input name="AbTestHours" type="number" min="1" max="72" value="@(Model.AbTestHours == 0 ? 4 : Model.AbTestHours)" class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm" />
+                </label>
+            </div>
+        </section>
+
+        <div class="flex items-center justify-between">
+            <a href="/campaigns" class="text-sm font-semibold px-4 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">Done</a>
+            <button class="grad text-white text-sm font-semibold px-5 py-2 rounded-lg">Save settings</button>
+        </div>
+    </form>
+</div>

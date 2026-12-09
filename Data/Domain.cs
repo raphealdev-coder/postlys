@@ -492,6 +492,11 @@ public class Campaign
     public DateTime? AbTestStartedAt { get; set; }
     public string? AbWinner { get; set; }             // "A" | "B" once decided
     public bool SendTimeOptimize { get; set; }        // send each recipient at THEIR best hour (queued per-contact)
+    // --- Drag-drop editor: optimistic concurrency + "last edited by" ---
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public int Version { get; set; } = 1;              // bumped each save; PUT with a stale value gets 409
+    public string UpdatedByName { get; set; } = "";
+    public string? UpdatedByUserId { get; set; }
 }
 
 /// <summary>A purchase reported by the customer's store (via the API), attributed to the campaign or automation

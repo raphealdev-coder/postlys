@@ -11,7 +11,7 @@ export default defineConfig({
   build: {
     outDir: "../wwwroot/js/builder",
     emptyOutDir: true,
-    sourcemap: true,
+    sourcemap: false, // committed bundle ships without the 3.7 MB map
     rollupOptions: {
       input: "src/main.tsx", // UI entry — added in the next phase
       output: {

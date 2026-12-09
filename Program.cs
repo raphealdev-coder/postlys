@@ -83,6 +83,8 @@ builder.Services.AddHostedService<SendTimeScanner>();
 // Persist data-protection keys in the database so auth cookies survive redeploys and work across instances.
 builder.Services.AddDataProtection().SetApplicationName("Postlys").PersistKeysToDbContext<AppDbContext>();
 builder.Services.AddControllersWithViews();
+// The drag-drop editor SPA sends the antiforgery token in this header on its API calls.
+builder.Services.AddAntiforgery(o => o.HeaderName = "RequestVerificationToken");
 
 var app = builder.Build();
 
@@ -190,6 +192,11 @@ using (var scope = app.Services.CreateScope())
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"SegmentId\" INTEGER NULL;"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"ScheduledAt\" TEXT NULL;"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"SendTimeOptimize\" INTEGER NOT NULL DEFAULT 0;"); } catch { /* exists */ }
+    // drag-drop editor
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"UpdatedAt\" TEXT NOT NULL DEFAULT '2024-01-01 00:00:00';"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"Version\" INTEGER NOT NULL DEFAULT 1;"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"UpdatedByName\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"UpdatedByUserId\" TEXT NULL;"); } catch { /* exists */ }
     db.Database.ExecuteSqlRaw(
         "CREATE TABLE IF NOT EXISTS \"ScheduledSends\" (" +
         "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_ScheduledSends\" PRIMARY KEY AUTOINCREMENT, " +
@@ -318,6 +325,11 @@ using (var scope = app.Services.CreateScope())
         { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Tenants\" ADD COLUMN IF NOT EXISTS {col};"); } catch { /* exists */ } }
         // New columns on other existing tables + new tables also need patching on prod Postgres.
         try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"SendTimeOptimize\" boolean NOT NULL DEFAULT false;"); } catch { }
+        // drag-drop editor: optimistic concurrency + last-edited-by
+        try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"UpdatedAt\" timestamp NOT NULL DEFAULT now();"); } catch { }
+        try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"Version\" integer NOT NULL DEFAULT 1;"); } catch { }
+        try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"UpdatedByName\" text NOT NULL DEFAULT '';"); } catch { }
+        try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"UpdatedByUserId\" text NULL;"); } catch { }
         try { db.Database.ExecuteSqlRaw(
             "CREATE TABLE IF NOT EXISTS \"ScheduledSends\" (" +
             "\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, \"CampaignId\" integer NOT NULL, " +

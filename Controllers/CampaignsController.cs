@@ -146,9 +146,18 @@ public class CampaignsController : AppBaseController
     [HttpGet]
     public async Task<IActionResult> Create()
     {
-        ViewData["Title"] = "New campaign";
-        await FillTargets();
-        return View("Editor", new Campaign { FromName = TenantName });
+        if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
+        // The drag-drop editor saves design via the API, which needs a real id, so
+        // create a draft immediately and open it.
+        var now = DateTime.UtcNow;
+        var c = new Campaign
+        {
+            TenantId = TenantId, Name = "Untitled campaign", FromName = TenantName,
+            CreatedAt = now, UpdatedAt = now, Version = 1,
+        };
+        Db.Campaigns.Add(c);
+        await Db.SaveChangesAsync();
+        return RedirectToAction(nameof(Edit), new { id = c.Id });
     }
 
     [HttpGet]
@@ -162,12 +171,52 @@ public class CampaignsController : AppBaseController
         return View("Editor", c);
     }
 
+    // Campaign send settings (target / from / A-B). The drag-drop editor is
+    // design-only, so these live on their own page, reachable from the editor.
+    [HttpGet]
+    public async Task<IActionResult> Settings(int id)
+    {
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        ViewData["Title"] = "Campaign settings";
+        await FillTargets();
+        return View("Settings", c);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSettings(Campaign vm)
+    {
+        if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
+        var c = await Db.Campaigns.FirstOrDefaultAsync(x => x.Id == vm.Id && x.TenantId == TenantId);
+        if (c == null) return NotFound();
+        if (c.Status == CampaignStatus.Sent) { TempData["Err"] = "A sent campaign can't be edited."; return RedirectToAction(nameof(Index)); }
+        c.FromName = string.IsNullOrWhiteSpace(vm.FromName) ? TenantName : vm.FromName.Trim();
+        c.FromEmail = vm.FromEmail?.Trim() ?? "";
+        ApplyTarget(c, Request.Form["target"]);
+        ApplyAb(c, vm);
+        c.UpdatedAt = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        TempData["Ok"] = "Campaign settings saved.";
+        return RedirectToAction(nameof(Edit), new { id = c.Id });
+    }
+
     private async Task FillTargets()
     {
         ViewBag.Lists = await Db.ContactLists.Where(l => l.TenantId == TenantId).OrderBy(l => l.Name).ToListAsync();
         ViewBag.Segments = await Db.Segments.Where(s => s.TenantId == TenantId).OrderBy(s => s.Name).ToListAsync();
         ViewBag.SavedTemplates = await Db.ContentTemplates.Where(t => t.TenantId == TenantId).OrderByDescending(t => t.CreatedAt)
             .Select(t => new { t.Id, t.Name, t.DesignJson }).ToListAsync();
+
+        // Merge tags for the editor's insert dropdown: built-ins + the tenant's custom fields.
+        var fields = await Db.ContactFields.Where(f => f.TenantId == TenantId).OrderBy(f => f.Key).ToListAsync();
+        var tags = new List<object>
+        {
+            new { token = "{{name}}", label = "Name" },
+            new { token = "{{email}}", label = "Email" },
+        };
+        foreach (var f in fields)
+            tags.Add(new { token = "{{" + f.Key + "}}", label = string.IsNullOrWhiteSpace(f.Label) ? f.Key : f.Label });
+        ViewBag.MergeTags = tags;
     }
 
     /// <summary>Copies the A/B test settings from the submitted form onto the campaign.</summary>

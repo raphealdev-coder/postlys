@@ -15,10 +15,19 @@ import {
   ImagePlus,
   Link2,
   History as HistoryIcon,
+  ArrowLeft,
+  Settings2,
 } from "lucide-react";
 import { useEditorStore } from "../store";
 import { HistoryDrawer } from "./HistoryDrawer";
 import { timeAgo } from "../lib/time";
+
+interface HostCfg {
+  settingsUrl?: string;
+  backUrl?: string;
+}
+const host: HostCfg =
+  (typeof window !== "undefined" && (window as unknown as { __POSTLYS_EDITOR__?: HostCfg }).__POSTLYS_EDITOR__) || {};
 import { PreviewModal } from "./PreviewModal";
 import { TestSendModal } from "./TestSendModal";
 import { BrandKitModal } from "./BrandKitModal";
@@ -43,6 +52,20 @@ export function TopBar() {
 
   return (
     <header className="flex h-14 flex-none items-center gap-4 border-b border-neutral-200 bg-white px-4">
+      {host.backUrl && (
+        <button
+          type="button"
+          aria-label="Back to campaigns"
+          title="Back to campaigns"
+          onClick={() => {
+            void saveNow();
+            window.location.assign(host.backUrl!);
+          }}
+          className="grid h-8 w-8 place-items-center rounded-lg text-neutral-500 transition hover:bg-neutral-100"
+        >
+          <ArrowLeft size={18} />
+        </button>
+      )}
       {/* logo placeholder */}
       <div className="flex items-center gap-2">
         <div className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-white">
@@ -86,6 +109,20 @@ export function TopBar() {
           <span>Mobile</span>
         </SegButton>
       </div>
+
+      {host.settingsUrl && (
+        <button
+          type="button"
+          onClick={() => {
+            void saveNow();
+            window.location.assign(host.settingsUrl!);
+          }}
+          className="flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-600 transition hover:bg-neutral-50"
+        >
+          <Settings2 size={16} />
+          Campaign settings
+        </button>
+      )}
 
       {/* reuse: templates + brand kit */}
       <button
