@@ -7,21 +7,25 @@ let inFlight = false;
 
 /** Persist the current design + rendered HTML. No-op in standalone/sample mode
  *  (no emailId). Updates saveStatus and the version on success. */
-export async function saveNow(): Promise<void> {
+export async function saveNow(kind: "manual" | "auto" = "manual"): Promise<void> {
   const s = useEditorStore.getState();
-  if (s.emailId == null || inFlight) return;
+  if (s.emailId == null || inFlight || s.viewOnly) return;
   inFlight = true;
   s.setSaveStatus("saving");
   try {
     const html = renderEmail(s.doc);
-    const res = await saveEmail(s.emailId, {
-      name: s.name,
-      subject: s.subject,
-      preheader: s.doc.settings.preheader,
-      design: s.doc,
-      html,
-      version: s.version,
-    });
+    const res = await saveEmail(
+      s.emailId,
+      {
+        name: s.name,
+        subject: s.subject,
+        preheader: s.doc.settings.preheader,
+        design: s.doc,
+        html,
+        version: s.version,
+      },
+      kind
+    );
     useEditorStore.getState().markSavedAt(res.version);
   } catch (e) {
     const set = useEditorStore.getState().setSaveStatus;

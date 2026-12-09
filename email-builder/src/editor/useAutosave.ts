@@ -15,7 +15,7 @@ export function useAutosave(delay = 2000) {
         state.subject !== prev.subject;
       if (edited && state.dirty) {
         clearTimeout(timer);
-        timer = setTimeout(() => void saveNow(), delay);
+        timer = setTimeout(() => void saveNow("auto"), delay);
       }
     });
     return () => {

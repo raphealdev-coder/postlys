@@ -53,6 +53,8 @@ async function boot() {
         design: email.design,
         preheader: email.preheader,
         mergeTags,
+        lastEditedBy: email.lastEditedBy,
+        lastEditedAt: email.lastEditedAt,
       });
     } catch {
       // couldn't load — fall back to a blank doc so the editor still opens

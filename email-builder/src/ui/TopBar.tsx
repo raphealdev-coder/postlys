@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Undo2,
   Redo2,
@@ -14,8 +14,11 @@ import {
   LayoutTemplate,
   ImagePlus,
   Link2,
+  History as HistoryIcon,
 } from "lucide-react";
 import { useEditorStore } from "../store";
+import { HistoryDrawer } from "./HistoryDrawer";
+import { timeAgo } from "../lib/time";
 import { PreviewModal } from "./PreviewModal";
 import { TestSendModal } from "./TestSendModal";
 import { BrandKitModal } from "./BrandKitModal";
@@ -33,8 +36,9 @@ export function TopBar() {
   const canRedo = useEditorStore((s) => s.future.length > 0);
   const name = useEditorStore((s) => s.name);
   const setName = useEditorStore((s) => s.setName);
+  const viewOnly = useEditorStore((s) => s.viewOnly);
   const [modal, setModal] = useState<
-    "preview" | "test" | "brand" | "templates" | "assets" | "links" | null
+    "preview" | "test" | "brand" | "templates" | "assets" | "links" | "history" | null
   >(null);
 
   return (
@@ -56,6 +60,8 @@ export function TopBar() {
         className="w-56 rounded-md border border-transparent px-2 py-1 text-sm font-medium text-neutral-700 hover:border-neutral-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
         aria-label="Campaign name"
       />
+
+      <LastEdited />
 
       <div className="mx-1 h-6 w-px bg-neutral-200" />
 
@@ -110,6 +116,15 @@ export function TopBar() {
       </button>
       <button
         type="button"
+        onClick={() => setModal("history")}
+        aria-label="Version history"
+        title="Version history"
+        className="grid h-9 w-9 place-items-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:bg-neutral-50"
+      >
+        <HistoryIcon size={16} />
+      </button>
+      <button
+        type="button"
         onClick={() => setModal("brand")}
         aria-label="Brand kit"
         title="Brand kit"
@@ -138,7 +153,8 @@ export function TopBar() {
       <SaveIndicator />
       <button
         onClick={() => void saveNow()}
-        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent/30"
+        disabled={viewOnly}
+        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
         type="button"
       >
         Save
@@ -150,7 +166,24 @@ export function TopBar() {
       {modal === "templates" && <TemplateGalleryModal onClose={() => setModal(null)} />}
       {modal === "assets" && <AssetLibraryModal onClose={() => setModal(null)} />}
       {modal === "links" && <LinkTrackingModal onClose={() => setModal(null)} />}
+      {modal === "history" && <HistoryDrawer onClose={() => setModal(null)} />}
     </header>
+  );
+}
+
+function LastEdited() {
+  const by = useEditorStore((s) => s.lastEditedBy);
+  const at = useEditorStore((s) => s.lastEditedAt);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 30_000); // refresh "N min ago"
+    return () => clearInterval(t);
+  }, []);
+  if (!by || !at) return null;
+  return (
+    <span className="hidden text-xs text-neutral-400 md:inline">
+      Last edited by {by}, {timeAgo(at)}
+    </span>
   );
 }
 

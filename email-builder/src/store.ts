@@ -82,6 +82,8 @@ export interface HydrateInput {
   design: EmailDocument;
   preheader?: string;
   mergeTags?: MergeTag[];
+  lastEditedBy?: string;
+  lastEditedAt?: string;
 }
 
 interface Opts {
@@ -105,6 +107,13 @@ interface EditorState {
   saveStatus: "idle" | "saving" | "saved" | "error";
   saveError: string;
 
+  // collaboration / history
+  lastEditedBy: string;
+  lastEditedAt: string | null;
+  lockedByOther: boolean;
+  lockOwnerName: string;
+  viewOnly: boolean;
+
   // reuse
   brandKit: BrandKit;
   savedBlocks: SavedBlock[];
@@ -127,6 +136,9 @@ interface EditorState {
   setSaveStatus: (status: EditorState["saveStatus"], error?: string) => void;
   markSavedAt: (version: number) => void;
   replaceDocument: (doc: EmailDocument) => void;
+  setLastEdited: (by: string, at: string) => void;
+  setLock: (heldByOther: boolean, ownerName: string) => void;
+  setViewOnly: (v: boolean) => void;
 
   // reuse
   setBrandKit: (patch: Partial<BrandKit>) => void;
@@ -240,6 +252,11 @@ export const useEditorStore = create<EditorState>()(
       subject: "",
       saveStatus: "idle",
       saveError: "",
+      lastEditedBy: "",
+      lastEditedAt: null,
+      lockedByOther: false,
+      lockOwnerName: "",
+      viewOnly: false,
       brandKit: defaultBrandKit(),
       savedBlocks: [],
       assets: [],
@@ -270,6 +287,8 @@ export const useEditorStore = create<EditorState>()(
           s.version = email.version;
           s.name = email.name;
           s.subject = email.subject;
+          s.lastEditedBy = email.lastEditedBy ?? "";
+          s.lastEditedAt = email.lastEditedAt ?? null;
           if (email.mergeTags) s.mergeTags = email.mergeTags;
           s.selection = { kind: "none" };
           s.past = [];
@@ -310,6 +329,25 @@ export const useEditorStore = create<EditorState>()(
           s.dirty = false;
           s.saveStatus = "saved";
           s.saveError = "";
+          s.lastEditedBy = "You";
+          s.lastEditedAt = new Date().toISOString();
+        }),
+
+      setLastEdited: (by, at) =>
+        set((s) => {
+          s.lastEditedBy = by;
+          s.lastEditedAt = at;
+        }),
+
+      setLock: (heldByOther, ownerName) =>
+        set((s) => {
+          s.lockedByOther = heldByOther;
+          s.lockOwnerName = ownerName;
+        }),
+
+      setViewOnly: (v) =>
+        set((s) => {
+          s.viewOnly = v;
         }),
 
       replaceDocument: (doc) =>

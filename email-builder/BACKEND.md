@@ -704,6 +704,164 @@ app.MapGet("/r/{token}", async (string token, AppDbContext db, LinkTokenService 
   given report, to keep tokens short.
 - Postlys already has `Tenant.UtmTracking` / `Tenant.UtmSource`; the editor's
   per-campaign UTM (in `settings.utm`) overrides/augments those at render.
+
+---
+
+# Version history + soft locking
+
+## Entities
+
+```csharp
+public class EmailVersion
+{
+    public int Id { get; set; }
+    public int CampaignId { get; set; }   // the email
+    public int TenantId { get; set; }
+    public string DesignJson { get; set; } = "";
+    public string Html { get; set; } = "";
+    public string AuthorName { get; set; } = "";
+    public string? AuthorUserId { get; set; }
+    public string Kind { get; set; } = "manual"; // manual | auto | restore
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class EmailLock
+{
+    public int Id { get; set; }
+    public int CampaignId { get; set; }   // unique index
+    public int TenantId { get; set; }
+    public string UserId { get; set; } = "";
+    public string UserName { get; set; } = "";
+    public DateTime HeartbeatAt { get; set; } = DateTime.UtcNow;
+}
+```
+
+Add to `Campaign`: `UpdatedByName` + `UpdatedByUserId` (for "Last edited by X").
+Register both DbSets; CREATE-TABLE patches as before (unique index on
+`EmailLocks.CampaignId`).
+
+## Snapshot on save
+
+Augment the existing `PUT /api/emails/{id}` (section above): after applying the
+update, write a snapshot — **always for a manual save**, and for autosave only if
+the newest `auto` snapshot is older than 5 minutes. Then prune to the last 50.
+
+```csharp
+// after c.Version += 1; and setting UpdatedByName = user.FullName:
+var isManual = dto.Kind != "auto";          // client sends kind:"auto" on autosave
+var lastAuto = await db.EmailVersions
+    .Where(v => v.CampaignId == id && v.Kind == "auto")
+    .OrderByDescending(v => v.CreatedAt).FirstOrDefaultAsync();
+if (isManual || lastAuto is null || lastAuto.CreatedAt < DateTime.UtcNow.AddMinutes(-5))
+{
+    db.EmailVersions.Add(new EmailVersion {
+        CampaignId = id, TenantId = tid.Value, DesignJson = c.DesignJson, Html = c.BodyHtml,
+        AuthorName = user.FullName ?? "Unknown", AuthorUserId = user.Id, Kind = isManual ? "manual" : "auto",
+    });
+    await db.SaveChangesAsync();
+    // prune to last 50
+    var old = await db.EmailVersions.Where(v => v.CampaignId == id)
+        .OrderByDescending(v => v.CreatedAt).Skip(50).ToListAsync();
+    if (old.Count > 0) { db.EmailVersions.RemoveRange(old); await db.SaveChangesAsync(); }
+}
+```
+
+(The frontend already sends the design + html on every autosave; add a `kind`
+field to the PUT body — `"auto"` from `saveNow` when triggered by autosave,
+`"manual"` from the Save button — if you want the 5-minute throttle. The current
+client sends neither and would snapshot every save; add the field to throttle.)
+
+## Version endpoints
+
+```csharp
+[ApiController, Route("api/emails/{id:int}/versions"), Authorize]
+public class EmailVersionsApiController(AppDbContext db, UserManager<ApplicationUser> users, IAntiforgery af) : ControllerBase
+{
+    private async Task<(int tid, ApplicationUser user)?> CtxAsync()
+    { var u = await users.GetUserAsync(User); return u?.TenantId is int t ? (t, u) : null; }
+
+    [HttpGet] public async Task<IActionResult> List(int id)
+    {
+        var ctx = await CtxAsync(); if (ctx is null) return Unauthorized();
+        return Ok(await db.EmailVersions.Where(v => v.CampaignId == id && v.TenantId == ctx.Value.tid)
+            .OrderByDescending(v => v.CreatedAt)
+            .Select(v => new { v.Id, v.CreatedAt, v.AuthorName, v.Kind }).ToListAsync());
+    }
+
+    [HttpGet("{vid:int}")] public async Task<IActionResult> Get(int id, int vid)
+    {
+        var ctx = await CtxAsync(); if (ctx is null) return Unauthorized();
+        var v = await db.EmailVersions.FirstOrDefaultAsync(x => x.Id == vid && x.CampaignId == id && x.TenantId == ctx.Value.tid);
+        return v is null ? NotFound() : Ok(new { v.DesignJson, v.Html });
+    }
+
+    [HttpPost("{vid:int}/restore")] public async Task<IActionResult> Restore(int id, int vid)
+    {
+        await af.ValidateRequestAsync(HttpContext);
+        var ctx = await CtxAsync(); if (ctx is null) return Unauthorized();
+        var (tid, user) = ctx.Value;
+        var v = await db.EmailVersions.FirstOrDefaultAsync(x => x.Id == vid && x.CampaignId == id && x.TenantId == tid);
+        var c = await db.Campaigns.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (v is null || c is null) return NotFound();
+        // restore = write a NEW current version from the old snapshot
+        c.DesignJson = v.DesignJson; c.BodyHtml = v.Html; c.Version += 1; c.UpdatedAt = DateTime.UtcNow;
+        c.UpdatedByName = user.FullName; 
+        db.EmailVersions.Add(new EmailVersion { CampaignId = id, TenantId = tid, DesignJson = v.DesignJson,
+            Html = v.Html, AuthorName = user.FullName ?? "Unknown", AuthorUserId = user.Id, Kind = "restore" });
+        await db.SaveChangesAsync();
+        return Ok(new { version = c.Version, updatedAt = c.UpdatedAt, designJson = c.DesignJson });
+    }
+}
+```
+
+## Lock endpoints
+
+A lock is "held by someone else" only if its `HeartbeatAt` is within the last
+~90 s; older locks are stale and can be taken silently.
+
+```csharp
+[ApiController, Route("api/emails/{id:int}/lock"), Authorize]
+public class EmailLockApiController(AppDbContext db, UserManager<ApplicationUser> users, IAntiforgery af) : ControllerBase
+{
+    private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(90);
+
+    [HttpPost] public async Task<IActionResult> Acquire(int id, [FromBody] ForceDto body)
+    {
+        await af.ValidateRequestAsync(HttpContext);
+        var user = await users.GetUserAsync(User); if (user?.TenantId is not int tid) return Unauthorized();
+        var now = DateTime.UtcNow;
+        var lk = await db.EmailLocks.FirstOrDefaultAsync(l => l.CampaignId == id && l.TenantId == tid);
+        var heldByOther = lk is not null && lk.UserId != user.Id && lk.HeartbeatAt > now - Fresh;
+        if (heldByOther && !body.Force)
+            return Ok(new { heldBy = lk!.UserName, isYou = false });
+        if (lk is null) { lk = new EmailLock { CampaignId = id, TenantId = tid }; db.EmailLocks.Add(lk); }
+        lk.UserId = user.Id; lk.UserName = user.FullName ?? "You"; lk.HeartbeatAt = now;
+        await db.SaveChangesAsync();
+        return Ok(new { heldBy = (string?)null, isYou = true });
+    }
+
+    [HttpPost("heartbeat")] public async Task<IActionResult> Heartbeat(int id)
+    {
+        var user = await users.GetUserAsync(User); if (user?.TenantId is not int tid) return Unauthorized();
+        var lk = await db.EmailLocks.FirstOrDefaultAsync(l => l.CampaignId == id && l.TenantId == tid && l.UserId == user.Id);
+        if (lk is not null) { lk.HeartbeatAt = DateTime.UtcNow; await db.SaveChangesAsync(); }
+        return Ok(new { heldBy = (string?)null, isYou = lk is not null });
+    }
+
+    [HttpDelete] public async Task<IActionResult> Release(int id)
+    {
+        var user = await users.GetUserAsync(User); if (user?.TenantId is not int tid) return Unauthorized();
+        var lk = await db.EmailLocks.FirstOrDefaultAsync(l => l.CampaignId == id && l.TenantId == tid && l.UserId == user.Id);
+        if (lk is not null) { db.EmailLocks.Remove(lk); await db.SaveChangesAsync(); }
+        return NoContent();
+    }
+}
+public record ForceDto(bool Force);
+```
+
+- `GET /api/emails/{id}` should also return `lastEditedBy` (= `UpdatedByName`) and
+  `lastEditedAt` (= `UpdatedAt`) so the "Last edited by X" indicator fills on load.
+- The editor heartbeats every 30 s and releases on tab close (keepalive DELETE).
 - The modal already fills merge tags with sample data (`{{first_name}}` → "Alex")
   before POSTing, so the test matches what a recipient would see.
 - SES sandbox: until production access is granted, both the From **and** the To

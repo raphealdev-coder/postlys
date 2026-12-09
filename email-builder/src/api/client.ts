@@ -35,6 +35,8 @@ export interface EmailData {
   design: EmailDocument;
   html: string;
   version: number;
+  lastEditedBy?: string;
+  lastEditedAt?: string;
 }
 
 export interface SaveResult {
@@ -92,6 +94,8 @@ export async function loadEmail(id: number): Promise<EmailData> {
     html: d.html ?? "",
     version: d.version ?? 0,
     design: d.designJson ? safeParse(d.designJson) : emptyDocument(),
+    lastEditedBy: d.lastEditedBy ?? d.updatedByName ?? "",
+    lastEditedAt: d.lastEditedAt ?? d.updatedAt ?? undefined,
   };
 }
 
@@ -104,7 +108,11 @@ export interface SaveEmailInput {
   version: number;
 }
 
-export async function saveEmail(id: number, data: SaveEmailInput): Promise<SaveResult> {
+export async function saveEmail(
+  id: number,
+  data: SaveEmailInput,
+  kind: "manual" | "auto" = "manual"
+): Promise<SaveResult> {
   const res = await request(`/api/emails/${id}`, {
     method: "PUT",
     body: JSON.stringify({
@@ -114,6 +122,7 @@ export async function saveEmail(id: number, data: SaveEmailInput): Promise<SaveR
       designJson: JSON.stringify(data.design),
       html: data.html,
       version: data.version,
+      kind, // manual save always snapshots; auto is throttled server-side
     }),
   });
   return res.json();
@@ -247,4 +256,58 @@ export async function renameAssetApi(id: number, name: string): Promise<void> {
 }
 export async function deleteAssetApi(id: number): Promise<void> {
   await request(`/api/assets/${id}`, { method: "DELETE" });
+}
+
+// ---- version history --------------------------------------------------------
+
+export interface VersionDto {
+  id: number;
+  createdAt: string;
+  authorName: string;
+  kind: "manual" | "auto" | "restore";
+}
+
+export async function listVersions(emailId: number): Promise<VersionDto[]> {
+  const res = await request(`/api/emails/${emailId}/versions`);
+  return res.json();
+}
+
+export async function getVersion(emailId: number, versionId: number): Promise<{ designJson: string; html: string }> {
+  const res = await request(`/api/emails/${emailId}/versions/${versionId}`);
+  return res.json();
+}
+
+/** Restore a version — the backend writes it as a NEW current version. */
+export async function restoreVersion(emailId: number, versionId: number): Promise<SaveResult & { designJson: string }> {
+  const res = await request(`/api/emails/${emailId}/versions/${versionId}/restore`, { method: "POST" });
+  return res.json();
+}
+
+// ---- soft lock --------------------------------------------------------------
+
+export interface LockDto {
+  heldBy: string | null; // display name of the current holder, null if free
+  isYou: boolean; // true if you hold it
+}
+
+/** Acquire (or refresh) the edit lock; pass force to take over from someone. */
+export async function acquireLock(emailId: number, force = false): Promise<LockDto> {
+  const res = await request(`/api/emails/${emailId}/lock`, {
+    method: "POST",
+    body: JSON.stringify({ force }),
+  });
+  return res.json();
+}
+export async function heartbeatLock(emailId: number): Promise<LockDto> {
+  const res = await request(`/api/emails/${emailId}/lock/heartbeat`, { method: "POST" });
+  return res.json();
+}
+export async function releaseLock(emailId: number): Promise<void> {
+  // keepalive so it still fires during tab close
+  await fetch(`/api/emails/${emailId}/lock`, {
+    method: "DELETE",
+    credentials: "same-origin",
+    headers: { RequestVerificationToken: afToken() },
+    keepalive: true,
+  }).catch(() => {});
 }
