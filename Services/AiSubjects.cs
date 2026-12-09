@@ -107,7 +107,9 @@ public class AiSubjects : IAiSubjects
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
             var subject = root.TryGetProperty("subject", out var s) ? (s.GetString() ?? "").Trim() : "";
-            var blocks = new List<object>();
+            // Build email-safe HTML rows (the editor is GrapesJS now, which imports HTML).
+            static string Enc(string s) => System.Net.WebUtility.HtmlEncode(s);
+            var rows = new StringBuilder();
             if (root.TryGetProperty("blocks", out var bl) && bl.ValueKind == JsonValueKind.Array)
             {
                 foreach (var blk in bl.EnumerateArray())
@@ -115,19 +117,22 @@ public class AiSubjects : IAiSubjects
                     var type = blk.TryGetProperty("type", out var ty) ? (ty.GetString() ?? "").ToLowerInvariant() : "";
                     var text = blk.TryGetProperty("text", out var tx) ? (tx.GetString() ?? "").Trim() : "";
                     if (text.Length == 0 && type != "divider") continue;
-                    if (type == "heading") blocks.Add(new { type = "heading", text, level = 2, size = 24, align = "left", color = "#231a15" });
-                    else if (type == "text") blocks.Add(new { type = "text", text, align = "left", color = "#55504a", size = 15 });
+                    if (type == "heading")
+                        rows.Append($"<tr><td style=\"padding:10px 32px;\"><h2 style=\"margin:0;font-size:24px;line-height:1.25;color:#231a15;\">{Enc(text)}</h2></td></tr>");
+                    else if (type == "text")
+                        rows.Append($"<tr><td style=\"padding:10px 32px;\"><div style=\"font-size:15px;line-height:1.6;color:#55504a;\">{Enc(text)}</div></td></tr>");
                     else if (type == "button")
                     {
                         var href = blk.TryGetProperty("href", out var h) ? (h.GetString() ?? "https://").Trim() : "https://";
-                        blocks.Add(new { type = "button", text = text.Length > 0 ? text : "Shop now", href, align = "left", bg = "#ea580c", color = "#ffffff", radius = 8 });
+                        rows.Append($"<tr><td style=\"padding:14px 32px;\"><a href=\"{Enc(href)}\" style=\"display:inline-block;background:#ea580c;color:#ffffff;font-weight:600;font-size:15px;text-decoration:none;padding:12px 26px;border-radius:8px;\">{Enc(text.Length > 0 ? text : "Shop now")}</a></td></tr>");
                     }
-                    else if (type == "divider") blocks.Add(new { type = "divider", color = "#e7e2da" });
+                    else if (type == "divider")
+                        rows.Append("<tr><td style=\"padding:8px 32px;\"><div style=\"border-top:1px solid #e7e2da;\"></div></td></tr>");
                 }
             }
-            if (blocks.Count == 0) return (subject, null);
-            var design = JsonSerializer.Serialize(new { settings = new { }, blocks });
-            return (subject, design);
+            if (rows.Length == 0) return (subject, null);
+            var html = $"<table width=\"600\" style=\"width:600px;max-width:100%;margin:0 auto;background:#ffffff;font-family:Arial,Helvetica,sans-serif;\">{rows}</table>";
+            return (subject, html);
         }
         catch { return ("", null); }
     }

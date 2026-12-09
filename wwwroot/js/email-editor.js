@@ -31,6 +31,20 @@
   const uid = () => "b" + Math.random().toString(36).slice(2, 8);
   const el = id => document.getElementById(id);
 
+  let deviceMode = "desktop";   // canvas preview width: desktop (600) | mobile (375)
+
+  // Per-block container styling (padding / background / corner radius). All optional with type-aware
+  // defaults, so existing designs render unchanged. Applied to both the email <td> and the canvas wrapper.
+  function padDefV(t) { return t === "button" ? 14 : (t === "image" || t === "product") ? 12 : t === "divider" ? 8 : t === "spacer" ? 0 : 10; }
+  function tdStyle(b) {
+    const pv = b._padV != null ? b._padV : padDefV(b.type);
+    const ph = b._padH != null ? b._padH : (b.type === "spacer" ? 0 : 32);
+    let s = `padding:${pv}px ${ph}px;`;
+    if (b._bg) s += `background:${b._bg};`;
+    if (b._rad) s += `border-radius:${b._rad}px;`;
+    return s;
+  }
+
   function defaults(type) {
     const b = { id: uid(), type };
     if (type === "heading") Object.assign(b, { text: "Your heading", level: 2, size: 24, align: "left", color: "#231a15" });
@@ -45,7 +59,7 @@
 
   // ── Rendering: email-safe HTML (what we send) ───────────────────────────────
   function blockEmailHtml(b) {
-    const pad = "padding:10px 32px;";
+    const pad = tdStyle(b);
     if (b.type === "heading") {
       const tag = "h" + Math.min(3, Math.max(1, b.level || 2));
       return `<tr><td style="${pad}"><${tag} style="margin:0;font-family:inherit;font-weight:700;font-size:${b.size}px;line-height:1.25;color:${b.color};text-align:${b.align};">${b.text || ""}</${tag}></td></tr>`;
@@ -59,17 +73,17 @@
     }
     if (b.type === "button") {
       const a = `<a href="${escAttr(b.href)}" target="_blank" style="display:inline-block;background:${b.bg};color:${b.color};font-weight:600;font-size:15px;text-decoration:none;padding:12px 26px;border-radius:${b.radius}px;">${esc(b.text)}</a>`;
-      return `<tr><td align="${b.align}" style="padding:14px 32px;">${a}</td></tr>`;
+      return `<tr><td align="${b.align}" style="${pad}">${a}</td></tr>`;
     }
     if (b.type === "divider")
-      return `<tr><td style="padding:8px 32px;"><div style="border-top:1px solid ${b.color};font-size:0;line-height:0;">&nbsp;</div></td></tr>`;
+      return `<tr><td style="${pad}"><div style="border-top:1px solid ${b.color};font-size:0;line-height:0;">&nbsp;</div></td></tr>`;
     if (b.type === "spacer")
       return `<tr><td style="font-size:0;line-height:0;height:${b.height}px;">&nbsp;</td></tr>`;
     if (b.type === "product") {
       const img = b.image ? `<img src="${escAttr(b.image)}" width="260" alt="${escAttr(b.title)}" style="width:100%;max-width:260px;height:auto;border-radius:8px;display:inline-block;border:0;" />` : "";
       const price = b.price ? `<div style="font-size:15px;font-weight:700;color:#231a15;margin:4px 0;">${esc(b.price)}</div>` : "";
       const btn = `<a href="${escAttr(b.href)}" target="_blank" style="display:inline-block;background:#ea580c;color:#ffffff;font-weight:600;font-size:14px;text-decoration:none;padding:9px 22px;border-radius:8px;margin-top:6px;">${esc(b.buttonText || "Shop now")}</a>`;
-      return `<tr><td align="${b.align}" style="padding:12px 32px;"><div style="text-align:${b.align};">${img}<div style="font-size:16px;font-weight:600;color:#231a15;margin-top:8px;">${esc(b.title)}</div>${price}${btn}</div></td></tr>`;
+      return `<tr><td align="${b.align}" style="${pad}"><div style="text-align:${b.align};">${img}<div style="font-size:16px;font-weight:600;color:#231a15;margin-top:8px;">${esc(b.title)}</div>${price}${btn}</div></td></tr>`;
     }
     return "";
   }
@@ -118,7 +132,7 @@
     }
     const inner = design.blocks.map(b => {
       return `<div class="ced-block relative ${b.id === selId ? "sel-on" : ""}" data-id="${b.id}">
-          <div style="padding:10px 32px;">${blockCanvasInner(b)}</div>
+          <div style="${tdStyle(b)}">${blockCanvasInner(b)}</div>
           <div class="ced-tools absolute -left-9 top-1/2 -translate-y-1/2 flex-col gap-1">
             <button type="button" title="Drag to reorder" class="ced-handle w-7 h-7 rounded-md bg-white border border-stone-200 shadow-sm flex items-center justify-center text-stone-400 cursor-grab" draggable="true" data-id="${b.id}">⠿</button>
           </div>
@@ -128,9 +142,79 @@
           </div>
         </div>`;
     }).join("");
-    c.innerHTML = `<div class="mx-auto my-8 w-[600px] max-w-full rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_24px_-12px_rgba(0,0,0,0.12)] ring-1 ring-black/5" style="background:${s.contentBg};font-family:${s.font};">${inner}</div>`;
+    const pageW = deviceMode === "mobile" ? 375 : 600;
+    c.innerHTML = deviceBar() +
+      `<div class="mx-auto my-6 max-w-full rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_24px_-12px_rgba(0,0,0,0.12)] ring-1 ring-black/5 transition-all" style="width:${pageW}px;background:${s.contentBg};font-family:${s.font};">${inner}</div>`;
     wireCanvas();
+    wireDeviceBar();
   }
+
+  // Desktop / mobile preview toggle shown above the email page on the canvas.
+  function deviceBar() {
+    const on = "bg-white shadow-sm text-stone-800", off = "text-stone-500 hover:text-stone-700";
+    const b = (m, label, svg) => `<button type="button" data-device="${m}" class="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold ${deviceMode === m ? on : off}">${svg}${label}</button>`;
+    const deskIcon = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M8 20h8M12 17v3"/></svg>';
+    const mobIcon = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>';
+    return `<div class="sticky top-0 z-10 flex justify-center py-2"><div class="inline-flex gap-1 bg-stone-200/70 backdrop-blur rounded-lg p-1">${b("desktop", "Desktop", deskIcon)}${b("mobile", "Mobile", mobIcon)}</div></div>`;
+  }
+  function wireDeviceBar() {
+    el("ed-canvas").querySelectorAll("[data-device]").forEach(btn => btn.onclick = () => {
+      if (deviceMode === btn.dataset.device) return;
+      deviceMode = btn.dataset.device; renderCanvas();
+    });
+  }
+
+  // ── Floating rich-text toolbar (bold / italic / underline / link) ────────────
+  let rteEl = null, rteBlockId = null;
+  function ensureRte() {
+    if (rteEl) return rteEl;
+    rteEl = document.createElement("div");
+    rteEl.id = "ed-rte";
+    rteEl.className = "hidden fixed z-[60] flex items-center gap-0.5 bg-stone-900 text-white rounded-lg shadow-xl px-1 py-1";
+    rteEl.innerHTML =
+      `<button type="button" data-cmd="bold" title="Bold" class="w-8 h-8 rounded hover:bg-white/15 font-bold text-sm">B</button>` +
+      `<button type="button" data-cmd="italic" title="Italic" class="w-8 h-8 rounded hover:bg-white/15 italic text-sm">I</button>` +
+      `<button type="button" data-cmd="underline" title="Underline" class="w-8 h-8 rounded hover:bg-white/15 underline text-sm">U</button>` +
+      `<span class="w-px h-5 bg-white/20 mx-0.5"></span>` +
+      `<button type="button" data-cmd="link" title="Add link" class="px-2.5 h-8 rounded hover:bg-white/15 text-xs font-semibold">Link</button>` +
+      `<button type="button" data-cmd="unlink" title="Remove link" class="px-2.5 h-8 rounded hover:bg-white/15 text-xs font-semibold">Unlink</button>` +
+      `<button type="button" data-cmd="removeFormat" title="Clear formatting" class="px-2.5 h-8 rounded hover:bg-white/15 text-xs font-semibold">Clear</button>`;
+    document.body.appendChild(rteEl);
+    rteEl.querySelectorAll("[data-cmd]").forEach(btn => {
+      // mousedown + preventDefault so clicking a button never drops the text selection.
+      btn.addEventListener("mousedown", e => {
+        e.preventDefault();
+        const cmd = btn.dataset.cmd;
+        try {
+          if (cmd === "link") { const url = prompt("Link URL:", "https://"); if (url) document.execCommand("createLink", false, url); }
+          else if (cmd === "unlink") document.execCommand("unlink");
+          else document.execCommand(cmd);
+        } catch (_) {}
+        commitRte();
+      });
+    });
+    return rteEl;
+  }
+  function commitRte() {
+    if (!rteBlockId) return;
+    const node = el("ed-canvas").querySelector(`.ced-block[data-id="${rteBlockId}"] .ced[contenteditable]`);
+    const b = design.blocks.find(x => x.id === rteBlockId);
+    if (node && b) { b.text = node.innerHTML; sync(); }
+  }
+  function showRte(ce, blockId) {
+    rteBlockId = blockId;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) { hideRte(); return; }
+    const r = sel.getRangeAt(0).getBoundingClientRect();
+    if (!r || (r.width === 0 && r.height === 0)) { hideRte(); return; }
+    const t = ensureRte();
+    t.classList.remove("hidden");
+    const tw = t.offsetWidth || 240, th = t.offsetHeight || 40;
+    let left = Math.max(8, Math.min(r.left + r.width / 2 - tw / 2, window.innerWidth - tw - 8));
+    let top = r.top - th - 8; if (top < 8) top = r.bottom + 8;
+    t.style.left = left + "px"; t.style.top = top + "px";
+  }
+  function hideRte() { if (rteEl) rteEl.classList.add("hidden"); }
 
   // Update selection chrome without rebuilding the DOM (so a click into text keeps the caret).
   function setSelUI() {
@@ -151,6 +235,9 @@
           if (b) { b.text = ce.innerHTML; sync(); }
         });
         ce.addEventListener("focus", () => select(id));
+        ce.addEventListener("mouseup", () => showRte(ce, id));
+        ce.addEventListener("keyup", () => showRte(ce, id));
+        ce.addEventListener("blur", () => setTimeout(hideRte, 150));
       });
       node.querySelector('[data-act="dup"]').onclick = () => dup(id);
       node.querySelector('[data-act="del"]').onclick = () => del(id);
@@ -202,8 +289,29 @@
     if (b.type === "spacer") h += row("Height (px)", inp("height", b.height, "number"));
     if (b.type === "product") h += `<div class="mb-3"><button type="button" id="prod-pick-btn" class="w-full text-sm font-semibold text-orange-600 border border-orange-200 rounded-lg py-2 hover:bg-orange-50">🛍 Pick from catalogue</button><select id="prod-pick" class="hidden mt-2 w-full border border-stone-200 rounded-lg px-2.5 py-1.5 text-sm bg-white"></select></div>`
       + row("Title", inp("title", b.title)) + row("Price", inp("price", b.price)) + row("Image URL", inp("image", b.image)) + row("Links to", inp("href", b.href)) + row("Button text", inp("buttonText", b.buttonText)) + row("Alignment", alignBtns("align", b.align));
+    h += blockStyleSection(b);
     box.innerHTML = h;
     wireInspector(b);
+  }
+
+  // Shared "Block styling" controls shown for every block type (padding / radius / background).
+  function blockStyleSection(b) {
+    const pv = b._padV != null ? b._padV : padDefV(b.type);
+    const ph = b._padH != null ? b._padH : (b.type === "spacer" ? 0 : 32);
+    return `<div class="mt-4 pt-4 border-t border-stone-100">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2">Block styling</p>
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <label class="block"><span class="text-xs font-semibold text-stone-500">Padding ↕</span>${inp("_padV", pv, "number")}</label>
+        <label class="block"><span class="text-xs font-semibold text-stone-500">Padding ↔</span>${inp("_padH", ph, "number")}</label>
+      </div>
+      ${row("Corner radius (px)", inp("_rad", b._rad || 0, "number"))}
+      <label class="block"><span class="text-xs font-semibold text-stone-500">Background</span>
+        <div class="mt-1 flex gap-2 items-center">
+          <input data-prop="_bg" type="color" value="${escAttr(b._bg || "#ffffff")}" class="ed-in h-9 flex-1 border border-stone-200 rounded-lg">
+          <button type="button" id="blk-bg-clear" class="text-xs font-semibold text-stone-500 hover:text-stone-800 px-2.5 py-2 border border-stone-200 rounded-lg">None</button>
+        </div>
+      </label>
+    </div>`;
   }
 
   function emailSettingsPanel() {
@@ -231,6 +339,8 @@
         if (b) { b[group.dataset.align] = btn.dataset.v; renderCanvas(); renderInspector(); sync(); }
       });
     });
+    const bgClear = el("blk-bg-clear");
+    if (bgClear && b) bgClear.onclick = () => { b._bg = ""; renderCanvas(); renderInspector(); sync(); };
     // Product block: load the catalogue into the picker, then fill the block from the chosen product.
     const pickBtn = el("prod-pick-btn"), pick = el("prod-pick");
     if (pickBtn && pick && b) {
