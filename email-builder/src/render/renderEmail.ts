@@ -29,6 +29,7 @@ import type {
 import { applySampleData } from "./sampleData";
 import { mergeTagLiquid, ruleToLiquid } from "./personalization";
 import { getProducts } from "../lib/getProducts";
+import { appendUtm, applyUtmToHtml, disabledUtm } from "./links";
 import {
   blockWrapperAttrs,
   sectionClass,
@@ -97,7 +98,8 @@ function renderText(b: TextBlock, doc: EmailDocument): string {
     `line-height:${p.lineHeight}`,
     `word-break:break-word`,
   ].join(";");
-  const inner = unwrapMergeChips(p.html || "");
+  const utm = doc.settings.utm ?? disabledUtm;
+  const inner = applyUtmToHtml(unwrapMergeChips(p.html || ""), utm);
   // link color inherits from settings
   return `<div style="${style}"><!--[if mso]><style>a{color:${doc.settings.linkColor}}</style><![endif]-->${inner}</div>`;
 }
@@ -114,7 +116,7 @@ function renderImage(b: ImageBlock): string {
   } else {
     media = mkImg(p.src);
   }
-  const linked = p.href ? `<a href="${esc(p.href)}" target="_blank">${media}</a>` : media;
+  const linked = p.href ? `<a href="${esc(appendUtm(p.href, utmOf()))}" target="_blank">${media}</a>` : media;
   return `<div style="padding:${pad(p.padding)};text-align:${p.align}">${linked}</div>`;
 }
 
@@ -130,7 +132,7 @@ function renderButton(b: ButtonBlock): string {
     p.fullWidth ? "width:100%;" : ""
   }margin:0 auto"><tr><td align="center" bgcolor="${p.backgroundColor}" style="border-radius:${radius}px;${border}background:${p.backgroundColor};padding:${pad(
     p.innerPadding
-  )}"><a href="${esc(p.href)}" target="_blank" style="display:inline-block;color:${p.textColor};font-family:inherit;font-size:${p.fontSize}px;font-weight:${p.fontWeight};text-decoration:none;${
+  )}"><a href="${esc(appendUtm(p.href, utmOf(), p.utmOverride))}" target="_blank" style="display:inline-block;color:${p.textColor};font-family:inherit;font-size:${p.fontSize}px;font-weight:${p.fontWeight};text-decoration:none;${
     p.fullWidth ? "width:100%;" : ""
   }">${esc(p.text)}</a></td></tr></table>`;
   return `<div style="padding:${pad(p.padding)};text-align:${p.align}">${btn}</div>`;
@@ -171,7 +173,7 @@ function renderProduct(b: ProductBlock): string {
     p.title
   )}</div>${
     p.price ? `<div style="font-family:Arial,sans-serif;font-size:14px;color:#6b7280;padding-top:2px">${esc(p.price)}</div>` : ""
-  }<a href="${esc(p.href)}" target="_blank" style="display:inline-block;margin-top:10px;background:#ea580c;color:#fff;font-family:Arial,sans-serif;font-size:13px;font-weight:600;text-decoration:none;padding:8px 14px;border-radius:6px">${esc(
+  }<a href="${esc(appendUtm(p.href, utmOf()))}" target="_blank" style="display:inline-block;margin-top:10px;background:#ea580c;color:#fff;font-family:Arial,sans-serif;font-size:13px;font-weight:600;text-decoration:none;padding:8px 14px;border-radius:6px">${esc(
     p.buttonText
   )}</a></td></tr></table></div>`;
 }
@@ -192,7 +194,7 @@ function renderProductList(b: ProductListBlock): string {
         : `<div style="background:#f3f4f6;border-radius:6px;height:120px"></div>`;
       const price = p.showPrice && prod.price ? `<div style="font-size:13px;color:#6b7280;padding-top:2px">${esc(prod.price)}</div>` : "";
       const btn = p.showButton
-        ? `<a href="${esc(prod.href)}" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">${esc(p.buttonText)}</a>`
+        ? `<a href="${esc(appendUtm(prod.href, utmOf()))}" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">${esc(p.buttonText)}</a>`
         : "";
       return `<td class="col" width="${colW}%" valign="top" style="width:${colW}%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box">${img}<div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">${esc(prod.title)}</div>${price}${btn}</td>`;
     })
@@ -225,6 +227,9 @@ function renderColumn(col: Column, totalWeight: number): string {
 // renderBlock needs the doc for link color; thread it via a module ref to keep
 // the column signature small.
 let currentDoc: EmailDocument;
+function utmOf() {
+  return currentDoc?.settings.utm ?? disabledUtm;
+}
 function renderBlockInColumn(b: Block): string {
   const { className, style } = blockWrapperAttrs(b);
   const styleAttr = style ? ` style="${style}"` : "";

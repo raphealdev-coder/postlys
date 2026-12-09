@@ -93,6 +93,12 @@ export const blockSchemas: Record<BlockType, BlockSchema> = {
           { kind: "align", path: "align", label: "Alignment" },
         ],
       },
+      {
+        title: "Link tracking",
+        controls: [
+          { kind: "text", path: "utmOverride", label: "UTM override", placeholder: 'blank = campaign, "off", or a=b&c=d' },
+        ],
+      },
       { title: "Button padding", controls: [{ kind: "padding", path: "innerPadding", label: "Inner padding" }] },
       spacingGroup("padding", "Block spacing"),
     ],

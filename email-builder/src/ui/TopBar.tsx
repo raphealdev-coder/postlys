@@ -12,12 +12,16 @@ import {
   AlertCircle,
   Palette,
   LayoutTemplate,
+  ImagePlus,
+  Link2,
 } from "lucide-react";
 import { useEditorStore } from "../store";
 import { PreviewModal } from "./PreviewModal";
 import { TestSendModal } from "./TestSendModal";
 import { BrandKitModal } from "./BrandKitModal";
 import { TemplateGalleryModal } from "./TemplateGalleryModal";
+import { AssetLibraryModal } from "./AssetLibraryModal";
+import { LinkTrackingModal } from "./LinkTrackingModal";
 import { saveNow, reloadFromServer } from "../editor/save";
 
 export function TopBar() {
@@ -29,7 +33,9 @@ export function TopBar() {
   const canRedo = useEditorStore((s) => s.future.length > 0);
   const name = useEditorStore((s) => s.name);
   const setName = useEditorStore((s) => s.setName);
-  const [modal, setModal] = useState<"preview" | "test" | "brand" | "templates" | null>(null);
+  const [modal, setModal] = useState<
+    "preview" | "test" | "brand" | "templates" | "assets" | "links" | null
+  >(null);
 
   return (
     <header className="flex h-14 flex-none items-center gap-4 border-b border-neutral-200 bg-white px-4">
@@ -86,6 +92,24 @@ export function TopBar() {
       </button>
       <button
         type="button"
+        onClick={() => setModal("assets")}
+        aria-label="Media library"
+        title="Media library"
+        className="grid h-9 w-9 place-items-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:bg-neutral-50"
+      >
+        <ImagePlus size={16} />
+      </button>
+      <button
+        type="button"
+        onClick={() => setModal("links")}
+        aria-label="Link tracking"
+        title="Link tracking"
+        className="grid h-9 w-9 place-items-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:bg-neutral-50"
+      >
+        <Link2 size={16} />
+      </button>
+      <button
+        type="button"
         onClick={() => setModal("brand")}
         aria-label="Brand kit"
         title="Brand kit"
@@ -124,6 +148,8 @@ export function TopBar() {
       {modal === "test" && <TestSendModal onClose={() => setModal(null)} />}
       {modal === "brand" && <BrandKitModal onClose={() => setModal(null)} />}
       {modal === "templates" && <TemplateGalleryModal onClose={() => setModal(null)} />}
+      {modal === "assets" && <AssetLibraryModal onClose={() => setModal(null)} />}
+      {modal === "links" && <LinkTrackingModal onClose={() => setModal(null)} />}
     </header>
   );
 }

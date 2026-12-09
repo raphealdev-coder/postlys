@@ -528,6 +528,182 @@ public class TemplatesApiController(AppDbContext db, UserManager<ApplicationUser
 
 The 6 starter templates ship in the frontend (`src/reuse/templates.ts`) and don't
 need DB rows; the Templates table holds only tenant-saved templates.
+
+---
+
+# Assets (media library) — `POST /api/assets` to S3 + CDN
+
+The editor resizes to 1200px + re-encodes to WebP **before** upload, so the
+server receives a small file; it still validates and strips EXIF as
+defense-in-depth.
+
+```csharp
+public class Asset
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "";
+    public string Folder { get; set; } = "";   // "" = unfiled
+    public string Url { get; set; } = "";       // CDN URL
+    public string Key { get; set; } = "";       // S3 object key
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public long Bytes { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+```
+
+Schema patch (CREATE TABLE IF NOT EXISTS, both providers — same shape as the
+SavedBlocks/Templates patches above). Register `DbSet<Asset> Assets`.
+
+```csharp
+// Program.cs — S3-compatible client (Cloudflare R2 / AWS S3 / MinIO)
+builder.Services.AddSingleton<IAmazonS3>(_ =>
+{
+    var cfg = new AmazonS3Config { ServiceURL = builder.Configuration["Assets:S3Endpoint"], ForcePathStyle = true };
+    return new AmazonS3Client(builder.Configuration["Assets:AccessKey"],
+        builder.Configuration["Assets:Secret"], cfg);
+});
+```
+
+```csharp
+[ApiController, Route("api/assets"), Authorize]
+public class AssetsApiController(AppDbContext db, UserManager<ApplicationUser> users,
+    IAmazonS3 s3, IConfiguration cfg, IAntiforgery af) : ControllerBase
+{
+    private static readonly HashSet<string> Allowed = new() { "image/webp", "image/jpeg", "image/png", "image/gif" };
+    private const long MaxBytes = 5 * 1024 * 1024; // 5 MB after client-side resize
+    private async Task<int?> TidAsync() => (await users.GetUserAsync(User))?.TenantId;
+
+    [HttpGet] public async Task<IActionResult> List()
+    {
+        var tid = await TidAsync(); if (tid is null) return Unauthorized();
+        return Ok(await db.Assets.Where(a => a.TenantId == tid).OrderByDescending(a => a.CreatedAt)
+            .Select(a => new { a.Id, a.Name, a.Url, a.Folder, a.Width, a.Height }).ToListAsync());
+    }
+
+    [HttpPost, RequestSizeLimit(MaxBytes + 1024)]
+    public async Task<IActionResult> Upload([FromForm] IFormFile file, [FromForm] string? name, [FromForm] string? folder)
+    {
+        await af.ValidateRequestAsync(HttpContext);
+        var tid = await TidAsync(); if (tid is null) return Unauthorized();
+        if (file is null || file.Length == 0) return BadRequest("No file.");
+        if (file.Length > MaxBytes) return BadRequest("File too large.");
+        if (!Allowed.Contains(file.ContentType)) return BadRequest("Unsupported image type.");
+
+        // Re-encode through ImageSharp to STRIP EXIF/metadata and confirm it's a real image.
+        using var input = file.OpenReadStream();
+        using var image = await SixLabors.ImageSharp.Image.LoadAsync(input); // throws on non-image
+        image.Metadata.ExifProfile = null;
+        image.Metadata.IptcProfile = null;
+        image.Metadata.XmpProfile = null;
+        using var outStream = new MemoryStream();
+        await image.SaveAsWebpAsync(outStream);
+        outStream.Position = 0;
+
+        var key = $"assets/{tid}/{Guid.NewGuid():N}.webp";
+        await s3.PutObjectAsync(new PutObjectRequest
+        {
+            BucketName = cfg["Assets:Bucket"],
+            Key = key,
+            InputStream = outStream,
+            ContentType = "image/webp",
+            DisablePayloadSigning = true,
+        });
+
+        var asset = new Asset
+        {
+            TenantId = tid.Value, Name = (name ?? file.FileName), Folder = folder ?? "",
+            Key = key, Url = $"{cfg["Assets:CdnBase"]}/{key}",
+            Width = image.Width, Height = image.Height, Bytes = outStream.Length,
+        };
+        db.Assets.Add(asset); await db.SaveChangesAsync();
+        return Ok(new { asset.Id, asset.Name, asset.Url, asset.Folder, asset.Width, asset.Height });
+    }
+
+    [HttpPut("{id:int}")] public async Task<IActionResult> Rename(int id, [FromBody] RenameDto d)
+    {
+        await af.ValidateRequestAsync(HttpContext);
+        var tid = await TidAsync(); if (tid is null) return Unauthorized();
+        var a = await db.Assets.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (a is null) return NotFound();
+        a.Name = d.Name?.Trim() ?? a.Name; await db.SaveChangesAsync(); return NoContent();
+    }
+
+    [HttpDelete("{id:int}")] public async Task<IActionResult> Delete(int id)
+    {
+        await af.ValidateRequestAsync(HttpContext);
+        var tid = await TidAsync(); if (tid is null) return Unauthorized();
+        var a = await db.Assets.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tid);
+        if (a is null) return NotFound();
+        await s3.DeleteObjectAsync(cfg["Assets:Bucket"], a.Key);
+        db.Assets.Remove(a); await db.SaveChangesAsync(); return NoContent();
+    }
+}
+```
+
+> ImageSharp note: Postlys is pinned to ImageSharp 2.1.x (Apache). `LoadAsync` /
+> `SaveAsWebpAsync` + clearing the metadata profiles strips EXIF there too.
+
+---
+
+# Link tracking — UTM + click redirect
+
+The editor already appends UTM to links in the stored HTML (unsubscribe
+excluded). The **send pipeline** rewrites each trackable link to a signed
+redirect and logs the click.
+
+```csharp
+public class ClickEvent
+{
+    public long Id { get; set; }
+    public int TenantId { get; set; }
+    public int CampaignId { get; set; }
+    public int ContactId { get; set; }
+    public string Url { get; set; } = "";
+    public DateTime ClickedAt { get; set; } = DateTime.UtcNow;
+}
+```
+
+**At send time**, per recipient, rewrite `href`s to `/r/{token}` where the token
+encodes {campaignId, contactId, url}. Never rewrite the unsubscribe link.
+
+```csharp
+public static string RewriteLinks(string html, int campaignId, int contactId, Func<string,string> tokenFor)
+{
+    return Regex.Replace(html, "href=\"([^\"]+)\"", m =>
+    {
+        var url = System.Net.WebUtility.HtmlDecode(m.Groups[1].Value);
+        if (url.StartsWith("#") || url.StartsWith("mailto:") || url.StartsWith("tel:")
+            || url.Contains("{{") || Regex.IsMatch(url, "unsub", RegexOptions.IgnoreCase))
+            return m.Value; // leave unsubscribe + non-http links alone
+        return $"href=\"/r/{tokenFor(url)}\"";
+    });
+}
+```
+
+The token is an HMAC-signed, URL-safe payload (so it can't be forged); store the
+signing key in config. The redirect endpoint logs then 302s:
+
+```csharp
+app.MapGet("/r/{token}", async (string token, AppDbContext db, LinkTokenService tokens, HttpContext ctx) =>
+{
+    if (!tokens.TryDecode(token, out var t))   // verifies HMAC, returns {TenantId,CampaignId,ContactId,Url}
+        return Results.NotFound();
+    db.ClickEvents.Add(new ClickEvent
+    {
+        TenantId = t.TenantId, CampaignId = t.CampaignId, ContactId = t.ContactId, Url = t.Url,
+    });
+    await db.SaveChangesAsync();
+    return Results.Redirect(t.Url);          // 302 to the real destination (UTM already on it)
+});
+```
+
+- The unsubscribe link bypasses rewrite, so it is never logged as a click.
+- `tokenFor` can cache per (campaign,url) when `contactId` isn't needed for a
+  given report, to keep tokens short.
+- Postlys already has `Tenant.UtmTracking` / `Tenant.UtmSource`; the editor's
+  per-campaign UTM (in `settings.utm`) overrides/augments those at render.
 - The modal already fills merge tags with sample data (`{{first_name}}` → "Alex")
   before POSTing, so the test matches what a recipient would see.
 - SES sandbox: until production access is granted, both the From **and** the To

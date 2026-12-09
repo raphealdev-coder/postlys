@@ -208,3 +208,43 @@ export async function createTemplate(input: {
 export async function deleteTemplate(id: number): Promise<void> {
   await request(`/api/templates/${id}`, { method: "DELETE" });
 }
+
+// ---- assets (media library) ------------------------------------------------
+
+export interface AssetDto {
+  id: number;
+  name: string;
+  url: string;
+  folder: string;
+  width?: number;
+  height?: number;
+}
+
+export async function listAssets(): Promise<AssetDto[]> {
+  const res = await request("/api/assets");
+  return res.json();
+}
+
+/** Multipart upload — don't set Content-Type, the browser adds the boundary. */
+export async function uploadAsset(blob: Blob, name: string, folder: string): Promise<AssetDto> {
+  const fd = new FormData();
+  fd.append("file", blob, name);
+  fd.append("name", name);
+  fd.append("folder", folder);
+  const res = await fetch("/api/assets", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { RequestVerificationToken: afToken() },
+    body: fd,
+  });
+  if (res.status === 401) throw new AuthError(401, "Your session has expired.");
+  if (!res.ok) throw new ApiError(res.status, (await res.text().catch(() => "")) || `Upload failed (${res.status}).`);
+  return res.json();
+}
+
+export async function renameAssetApi(id: number, name: string): Promise<void> {
+  await request(`/api/assets/${id}`, { method: "PUT", body: JSON.stringify({ name }) });
+}
+export async function deleteAssetApi(id: number): Promise<void> {
+  await request(`/api/assets/${id}`, { method: "DELETE" });
+}

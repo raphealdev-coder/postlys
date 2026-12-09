@@ -55,6 +55,16 @@ export interface MergeTag {
   label: string; // e.g. "First name"
 }
 
+/** An uploaded image in the media library. */
+export interface Asset {
+  id: string;
+  name: string;
+  url: string;
+  folder: string; // "" = unfiled
+  width?: number;
+  height?: number;
+}
+
 /** A reusable block or section saved to the "Saved" tab. */
 export interface SavedBlock {
   id: string;
@@ -99,6 +109,10 @@ interface EditorState {
   brandKit: BrandKit;
   savedBlocks: SavedBlock[];
 
+  // assets (media library)
+  assets: Asset[];
+  assetFolders: string[];
+
   past: EmailDocument[];
   future: EmailDocument[];
   _coalesceKey: string | null; // last transient key, for history coalescing
@@ -121,6 +135,14 @@ interface EditorState {
   renameSavedBlock: (id: string, name: string) => void;
   deleteSavedBlock: (id: string) => void;
   insertSavedBlock: (savedId: string, columnId: Id, index?: number) => void;
+
+  // assets
+  setAssets: (items: Asset[]) => void;
+  addAsset: (asset: Asset) => void;
+  renameAsset: (id: string, name: string) => void;
+  deleteAsset: (id: string) => void;
+  addFolder: (name: string) => void;
+  moveAsset: (id: string, folder: string) => void;
 
   // selection / view
   select: (sel: Selection) => void;
@@ -220,6 +242,8 @@ export const useEditorStore = create<EditorState>()(
       saveError: "",
       brandKit: defaultBrandKit(),
       savedBlocks: [],
+      assets: [],
+      assetFolders: [],
       past: [],
       future: [],
       _coalesceKey: null,
@@ -340,6 +364,37 @@ export const useEditorStore = create<EditorState>()(
           const block = JSON.parse(item.json) as Block;
           block.id = genId(); // fresh id so repeated inserts don't collide
           col.blocks.splice(clampIndex(index, col.blocks.length), 0, block);
+        }),
+
+      // -- assets --
+      setAssets: (items) =>
+        set((s) => {
+          s.assets = items;
+          s.assetFolders = Array.from(new Set(items.map((a) => a.folder).filter(Boolean)));
+        }),
+      addAsset: (asset) =>
+        set((s) => {
+          s.assets.unshift(asset);
+          if (asset.folder && !s.assetFolders.includes(asset.folder)) s.assetFolders.push(asset.folder);
+        }),
+      renameAsset: (id, name) =>
+        set((s) => {
+          const a = s.assets.find((x) => x.id === id);
+          if (a) a.name = name.trim() || a.name;
+        }),
+      deleteAsset: (id) =>
+        set((s) => {
+          s.assets = s.assets.filter((x) => x.id !== id);
+        }),
+      addFolder: (name) =>
+        set((s) => {
+          const n = name.trim();
+          if (n && !s.assetFolders.includes(n)) s.assetFolders.push(n);
+        }),
+      moveAsset: (id, folder) =>
+        set((s) => {
+          const a = s.assets.find((x) => x.id === id);
+          if (a) a.folder = folder;
         }),
 
       // -- selection / view --

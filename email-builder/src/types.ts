@@ -97,6 +97,9 @@ export interface ButtonProps {
   padding: Spacing; // padding *around* the button
   border: Border;
   fullWidth: boolean;
+  /** Per-link UTM override: "" = use campaign UTM, "off" = no tracking, or a
+   *  literal query string (without ?) to append instead. */
+  utmOverride: string;
 }
 
 export interface DividerProps {
@@ -227,6 +230,13 @@ export interface Section {
   darkText?: string; // text color in dark mode ("" = inherit)
 }
 
+export interface UtmSettings {
+  enabled: boolean;
+  source: string;
+  medium: string;
+  campaign: string;
+}
+
 export interface EmailSettings {
   contentWidth: number; // px, default 600
   backgroundColor: string; // page/body background
@@ -234,6 +244,7 @@ export interface EmailSettings {
   textColor: string;
   linkColor: string;
   preheader: string; // hidden inbox preview text
+  utm?: UtmSettings; // auto-append UTM params to links
 }
 
 export interface EmailDocument {
@@ -314,6 +325,7 @@ export const blockFactories: BlockFactories = {
       padding: pad(16, 24, 16, 24),
       border: { width: 0, style: "none", color: "#000000", radius: 6 },
       fullWidth: false,
+      utmOverride: "",
     },
   }),
   divider: () => ({
@@ -425,6 +437,7 @@ export function defaultSettings(): EmailSettings {
     textColor: "#1f2937",
     linkColor: "#ea580c",
     preheader: "",
+    utm: { enabled: false, source: "", medium: "email", campaign: "" },
   };
 }
 

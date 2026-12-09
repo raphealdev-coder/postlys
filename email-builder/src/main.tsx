@@ -4,7 +4,7 @@ import "./index.css";
 import { App } from "./ui/App";
 import { useEditorStore } from "./store";
 import { sampleDocument, defaultMergeTags } from "./sample";
-import { loadEmail, getBrandKit, listSavedBlocks } from "./api/client";
+import { loadEmail, getBrandKit, listSavedBlocks, listAssets } from "./api/client";
 
 // The Razor host page provides the email id + merge tags on window; falls back
 // to a ?id= query param, and finally to the sample doc for standalone dev.
@@ -37,6 +37,9 @@ async function boot() {
     .then((items) =>
       store.setSavedBlocks(items.map((i) => ({ id: String(i.id), name: i.name, kind: i.kind, json: i.json })))
     )
+    .catch(() => {});
+  void listAssets()
+    .then((items) => store.setAssets(items.map((a) => ({ ...a, id: String(a.id) }))))
     .catch(() => {});
 
   if (id != null) {

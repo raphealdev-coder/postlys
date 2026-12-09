@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { AlignLeft, AlignCenter, AlignRight, Link as LinkIcon, Unlink, Upload, AlertTriangle } from "lucide-react";
+import { AlignLeft, AlignCenter, AlignRight, Link as LinkIcon, Unlink, Upload, AlertTriangle, Image as ImageIcon } from "lucide-react";
+import { AssetLibraryModal } from "../AssetLibraryModal";
 import type { Control } from "./schema";
 import type { Spacing, Alignment } from "../../types";
 import { BRAND_PALETTE } from "./palette";
@@ -314,6 +315,7 @@ export function PaddingField({
 
 function ImageField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [busy, setBusy] = useState(false);
+  const [showLib, setShowLib] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -338,15 +340,24 @@ function ImageField({ value, onChange }: { value: string; onChange: (v: string) 
           No image
         </div>
       )}
-      <button
-        type="button"
-        onClick={() => fileRef.current?.click()}
-        disabled={busy}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-800 py-2 text-xs font-semibold text-white transition hover:bg-neutral-700 disabled:opacity-50"
-      >
-        <Upload size={14} />
-        {busy ? "Uploading…" : "Upload image"}
-      </button>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setShowLib(true)}
+          className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-neutral-200 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+        >
+          <ImageIcon size={14} /> Library
+        </button>
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={busy}
+          className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-neutral-800 py-2 text-xs font-semibold text-white transition hover:bg-neutral-700 disabled:opacity-50"
+        >
+          <Upload size={14} />
+          {busy ? "Uploading…" : "Upload"}
+        </button>
+      </div>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
       <input
         type="url"
@@ -355,6 +366,15 @@ function ImageField({ value, onChange }: { value: string; onChange: (v: string) 
         onChange={(e) => onChange(e.target.value)}
         className={inputCls}
       />
+      {showLib && (
+        <AssetLibraryModal
+          onClose={() => setShowLib(false)}
+          onPick={(url) => {
+            onChange(url);
+            setShowLib(false);
+          }}
+        />
+      )}
     </div>
   );
 }
