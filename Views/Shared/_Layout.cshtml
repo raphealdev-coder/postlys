@@ -127,9 +127,9 @@
                             <div>
                                 <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 px-2">Best practices</p>
                                 <div class="mt-2 space-y-0.5">
-                                    @foreach (var m in new[] { ("Getting your API key","🔑","/guides/api-key"), ("Sending a campaign","✉️","/guides/send-campaign"), ("Deliverability","📬","/guides/deliverability"), ("API reference","⚙️","/docs#api") })
+                                    @foreach (var m in new[] { ("Getting your API key","key","/guides/api-key"), ("Sending a campaign","send","/guides/send-campaign"), ("Deliverability","inbox","/guides/deliverability"), ("API reference","settings","/docs#api") })
                                     {
-                                        <a href="@m.Item3" class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-stone-50 transition">@{ var _lp = MailFlows.Models.Brand.Logo(m.Item3.Split('/', '#').Last()); }<span class="w-7 h-7 rounded-lg bg-white border border-stone-200 inline-flex items-center justify-center overflow-hidden">@if (_lp != null){<img src="@_lp" alt="@m.Item1" class="w-4 h-4" />}else{<span class="text-sm">@m.Item2</span>}</span><span class="font-semibold text-stone-800 text-sm">@m.Item1</span></a>
+                                        <a href="@m.Item3" class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-stone-50 transition"><span class="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 inline-flex items-center justify-center">@MailFlows.Models.Icons.Svg(m.Item2,"w-4 h-4")</span><span class="font-semibold text-stone-800 text-sm">@m.Item1</span></a>
                                     }
                                 </div>
                             </div>

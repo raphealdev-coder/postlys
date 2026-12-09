@@ -76,12 +76,14 @@
         <div class="mt-6 max-w-2xl grid sm:grid-cols-2 gap-3">
             @if (prev != null)
             {
-                <a href="/guides/@prev.Slug" class="card p-4 hover:-translate-y-0.5 transition"><p class="text-xs text-stone-400 font-semibold">← Previous</p><p class="mt-1 font-semibold text-stone-800">@prev.Icon @prev.Title</p></a>
+                var plp = Brand.Logo(prev.Slug); var pic = Icons.GuideIcon(prev.Slug);
+                <a href="/guides/@prev.Slug" class="card p-4 hover:-translate-y-0.5 transition"><p class="text-xs text-stone-400 font-semibold">← Previous</p><p class="mt-1 font-semibold text-stone-800 flex items-center gap-2"><span class="w-5 h-5 inline-flex items-center justify-center shrink-0 text-orange-600">@if (plp != null){<img src="@plp" alt="" class="w-4 h-4" />}else{@Icons.Svg(pic ?? "book","w-4 h-4")}</span>@prev.Title</p></a>
             }
             else { <span></span> }
             @if (next != null)
             {
-                <a href="/guides/@next.Slug" class="card p-4 hover:-translate-y-0.5 transition sm:text-right"><p class="text-xs text-stone-400 font-semibold">Next →</p><p class="mt-1 font-semibold text-stone-800">@next.Icon @next.Title</p></a>
+                var nlp = Brand.Logo(next.Slug); var nic = Icons.GuideIcon(next.Slug);
+                <a href="/guides/@next.Slug" class="card p-4 hover:-translate-y-0.5 transition sm:text-right"><p class="text-xs text-stone-400 font-semibold">Next →</p><p class="mt-1 font-semibold text-stone-800 flex items-center gap-2 sm:justify-end"><span class="w-5 h-5 inline-flex items-center justify-center shrink-0 text-orange-600">@if (nlp != null){<img src="@nlp" alt="" class="w-4 h-4" />}else{@Icons.Svg(nic ?? "book","w-4 h-4")}</span>@next.Title</p></a>
             }
         </div>
     </article>
