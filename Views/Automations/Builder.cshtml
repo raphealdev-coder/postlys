@@ -116,9 +116,9 @@
     if (!Array.isArray(steps)) steps = [];
 
     var META = {
-        email:{label:'Send Email',icon:'✉️',badge:'Action'}, wait:{label:'Wait',icon:'⏱️',badge:'Timing'},
-        listadd:{label:'Add to list',icon:'🗂️',badge:'Action'}, listremove:{label:'Remove from list',icon:'🗂️',badge:'Action'},
-        branch:{label:'Yes/No branch',icon:'🔀',badge:'Logic'}, exit:{label:'Exit workflow',icon:'⏹️',badge:'Flow'}
+        email:{label:'Send Email',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("mail","w-5 h-5"))',badge:'Action'}, wait:{label:'Wait',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("clock","w-5 h-5"))',badge:'Timing'},
+        listadd:{label:'Add to list',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("folder","w-5 h-5"))',badge:'Action'}, listremove:{label:'Remove from list',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("folder","w-5 h-5"))',badge:'Action'},
+        branch:{label:'Yes/No branch',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("shuffle","w-5 h-5"))',badge:'Logic'}, exit:{label:'Exit workflow',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("flag","w-5 h-5"))',badge:'Flow'}
     };
     function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
     function makeStep(t){ var s={type:t}; if(t==='email'){s.subject='Subject line';s.html='<p>Hi {{name}},</p>';} if(t==='wait'){s.value=1;s.unit='days';} if(t==='branch'){s.condition='opened';s.yes=[];s.no=[];} return s; }
