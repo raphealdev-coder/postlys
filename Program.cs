@@ -223,6 +223,7 @@ using (var scope = app.Services.CreateScope())
     db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"SavedBlocks\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_SavedBlocks\" PRIMARY KEY AUTOINCREMENT, \"TenantId\" INTEGER NOT NULL, \"Name\" TEXT NOT NULL, \"Kind\" TEXT NOT NULL, \"Json\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
     db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"EmailVersions\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_EmailVersions\" PRIMARY KEY AUTOINCREMENT, \"CampaignId\" INTEGER NOT NULL, \"TenantId\" INTEGER NOT NULL, \"DesignJson\" TEXT NOT NULL, \"Html\" TEXT NOT NULL, \"AuthorName\" TEXT NOT NULL, \"AuthorUserId\" TEXT NULL, \"Kind\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
     db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"EmailLocks\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_EmailLocks\" PRIMARY KEY AUTOINCREMENT, \"CampaignId\" INTEGER NOT NULL, \"TenantId\" INTEGER NOT NULL, \"UserId\" TEXT NOT NULL, \"UserName\" TEXT NOT NULL, \"HeartbeatAt\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"MediaAssets\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_MediaAssets\" PRIMARY KEY AUTOINCREMENT, \"TenantId\" INTEGER NOT NULL, \"Name\" TEXT NOT NULL, \"Folder\" TEXT NOT NULL, \"ContentType\" TEXT NOT NULL, \"Bytes\" BLOB NOT NULL, \"Width\" INTEGER NOT NULL, \"Height\" INTEGER NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
     db.Database.ExecuteSqlRaw(
         "CREATE TABLE IF NOT EXISTS \"ScheduledSends\" (" +
         "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_ScheduledSends\" PRIMARY KEY AUTOINCREMENT, " +
@@ -365,6 +366,8 @@ using (var scope = app.Services.CreateScope())
         try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_EmailVersions_Campaign\" ON \"EmailVersions\" (\"CampaignId\", \"CreatedAt\");"); } catch { }
         try { db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"EmailLocks\" (\"Id\" serial PRIMARY KEY, \"CampaignId\" integer NOT NULL, \"TenantId\" integer NOT NULL, \"UserId\" text NOT NULL, \"UserName\" text NOT NULL, \"HeartbeatAt\" timestamp NOT NULL);"); } catch { }
         try { db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_EmailLocks_Campaign\" ON \"EmailLocks\" (\"CampaignId\");"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"MediaAssets\" (\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, \"Name\" text NOT NULL, \"Folder\" text NOT NULL, \"ContentType\" text NOT NULL, \"Bytes\" bytea NOT NULL, \"Width\" integer NOT NULL, \"Height\" integer NOT NULL, \"CreatedAt\" timestamp NOT NULL);"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_MediaAssets_Tenant\" ON \"MediaAssets\" (\"TenantId\", \"CreatedAt\");"); } catch { }
         try { db.Database.ExecuteSqlRaw(
             "CREATE TABLE IF NOT EXISTS \"ScheduledSends\" (" +
             "\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, \"CampaignId\" integer NOT NULL, " +

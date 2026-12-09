@@ -436,6 +436,22 @@ public class EmailVersion
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>An image uploaded via the editor's media library. Stored in the DB
+/// (like the brand logo) since Postlys has no object storage configured; served
+/// publicly at /assets/media/{id} so it loads in recipients' inboxes.</summary>
+public class MediaAsset
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "";
+    public string Folder { get; set; } = "";
+    public string ContentType { get; set; } = "image/webp";
+    public byte[] Bytes { get; set; } = Array.Empty<byte>();
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>Soft edit-lock so two people don't clobber each other in the editor.</summary>
 public class EmailLock
 {

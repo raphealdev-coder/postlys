@@ -36,6 +36,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
     public DbSet<SavedBlock> SavedBlocks => Set<SavedBlock>();
     public DbSet<EmailVersion> EmailVersions => Set<EmailVersion>();
     public DbSet<EmailLock> EmailLocks => Set<EmailLock>();
+    public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
     public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
     public DbSet<ScheduledSend> ScheduledSends => Set<ScheduledSend>();
