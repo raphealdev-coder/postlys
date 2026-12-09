@@ -2,8 +2,10 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using MailFlows.Data;
+using IEmailSender = MailFlows.Services.IEmailSender;
 
 namespace MailFlows.Controllers.Api;
 
@@ -19,12 +21,14 @@ public class EmailsApiController : ControllerBase
     private readonly AppDbContext _db;
     private readonly UserManager<ApplicationUser> _users;
     private readonly IAntiforgery _antiforgery;
+    private readonly IEmailSender _email;
 
-    public EmailsApiController(AppDbContext db, UserManager<ApplicationUser> users, IAntiforgery antiforgery)
+    public EmailsApiController(AppDbContext db, UserManager<ApplicationUser> users, IAntiforgery antiforgery, IEmailSender email)
     {
         _db = db;
         _users = users;
         _antiforgery = antiforgery;
+        _email = email;
     }
 
     private async Task<ApplicationUser?> UserAsync() => await _users.GetUserAsync(User);
@@ -105,7 +109,46 @@ public class EmailsApiController : ControllerBase
         c.UpdatedByName = u.FullName;
         c.UpdatedByUserId = u.Id;
         await _db.SaveChangesAsync();
+
+        // Snapshot: always for a manual save; for autosave only if the newest auto
+        // snapshot is >5 min old. Keep the last 50.
+        var isManual = dto.Kind != "auto";
+        var lastAuto = await _db.EmailVersions.Where(v => v.CampaignId == id && v.Kind == "auto")
+            .OrderByDescending(v => v.CreatedAt).FirstOrDefaultAsync();
+        if (isManual || lastAuto is null || lastAuto.CreatedAt < DateTime.UtcNow.AddMinutes(-5))
+        {
+            _db.EmailVersions.Add(new EmailVersion
+            {
+                CampaignId = id, TenantId = tid, DesignJson = c.DesignJson, Html = c.BodyHtml,
+                AuthorName = u.FullName, AuthorUserId = u.Id, Kind = isManual ? "manual" : "auto",
+            });
+            await _db.SaveChangesAsync();
+            var old = await _db.EmailVersions.Where(v => v.CampaignId == id)
+                .OrderByDescending(v => v.CreatedAt).Skip(50).ToListAsync();
+            if (old.Count > 0) { _db.EmailVersions.RemoveRange(old); await _db.SaveChangesAsync(); }
+        }
         return Ok(new { version = c.Version, updatedAt = c.UpdatedAt });
+    }
+
+    /// <summary>Send a test copy of the current design to one address (rate-limited).</summary>
+    [HttpPost("test")]
+    [EnableRateLimiting("email-test")]
+    public async Task<IActionResult> TestSend([FromBody] TestEmailDto dto)
+    {
+        await _antiforgery.ValidateRequestAsync(HttpContext);
+        var u = await UserAsync();
+        if (u?.TenantId is not int tid) return Unauthorized();
+        if (string.IsNullOrWhiteSpace(dto.ToEmail) || !dto.ToEmail.Contains('@'))
+            return BadRequest("A valid recipient email is required.");
+        if (string.IsNullOrWhiteSpace(dto.Html)) return BadRequest("The email body is empty.");
+
+        var subject = string.IsNullOrWhiteSpace(dto.Subject) ? "Test email" : dto.Subject!;
+        var html = EmailHtmlSanitizer.Clean(dto.Html);
+        if (!string.IsNullOrWhiteSpace(dto.Preheader))
+            html = $"<div style=\"display:none;max-height:0;overflow:hidden;opacity:0\">{System.Net.WebUtility.HtmlEncode(dto.Preheader)}</div>" + html;
+
+        var (ok, error) = await _email.SendAsync(dto.ToEmail!.Trim(), subject, html, tenantId: tid);
+        return ok ? Ok(new { ok = true }) : Problem(error ?? "Could not send the test.", statusCode: 502);
     }
 
     private static EmailDto ToDto(Campaign c) =>
@@ -119,3 +162,4 @@ public record EmailListItemDto(int Id, string Name, string Subject, DateTime Upd
 public record CreateEmailDto(string? Name);
 public record SaveEmailDto(string? Name, string? Subject, string? Preheader, string? DesignJson,
     string? Html, int Version, string? Kind);
+public record TestEmailDto(string? Subject, string? Preheader, string? Html, string? ToEmail);

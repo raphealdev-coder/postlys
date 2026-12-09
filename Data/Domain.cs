@@ -38,6 +38,11 @@ public class Tenant
     public string BrandHeadingFont { get; set; } = "Helvetica, Arial, sans-serif";
     public string BrandBodyFont { get; set; } = "Helvetica, Arial, sans-serif";
     public string BrandSocialJson { get; set; } = "";     // JSON array of {network,url}
+    // --- Drag-drop editor brand kit (button + footer defaults) ---
+    public string BrandButtonBg { get; set; } = "#ea580c";
+    public string BrandButtonTextColor { get; set; } = "#ffffff";
+    public int BrandButtonRadius { get; set; } = 6;
+    public string BrandFooterText { get; set; } = "";
 
     // --- Currency & time zone (reporting + money formatting). ---
     public string DisplayCurrency { get; set; } = "NGN";  // ISO code used to format revenue/reports
@@ -402,7 +407,44 @@ public class ContentTemplate
     public string Name { get; set; } = "Untitled template";
     public string DesignJson { get; set; } = "";   // the block model (editor round-trips this)
     public string BodyHtml { get; set; } = "";      // rendered preview/body
+    public string Category { get; set; } = "";      // editor template-gallery category
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>A reusable block/section saved from the editor's floating toolbar.</summary>
+public class SavedBlock
+{
+    public int Id { get; set; }
+    public int TenantId { get; set; }
+    public string Name { get; set; } = "";
+    public string Kind { get; set; } = "block"; // block | section
+    public string Json { get; set; } = "";       // serialized block/section
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>A point-in-time snapshot of a campaign's design (version history).</summary>
+public class EmailVersion
+{
+    public int Id { get; set; }
+    public int CampaignId { get; set; }
+    public int TenantId { get; set; }
+    public string DesignJson { get; set; } = "";
+    public string Html { get; set; } = "";
+    public string AuthorName { get; set; } = "";
+    public string? AuthorUserId { get; set; }
+    public string Kind { get; set; } = "manual"; // manual | auto | restore
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Soft edit-lock so two people don't clobber each other in the editor.</summary>
+public class EmailLock
+{
+    public int Id { get; set; }
+    public int CampaignId { get; set; }
+    public int TenantId { get; set; }
+    public string UserId { get; set; } = "";
+    public string UserName { get; set; } = "";
+    public DateTime HeartbeatAt { get; set; } = DateTime.UtcNow;
 }
 
 public enum CampaignStatus { Draft = 0, Sending = 1, Sent = 2, Failed = 3, Scheduled = 4, Testing = 5 }

@@ -85,6 +85,23 @@ builder.Services.AddDataProtection().SetApplicationName("Postlys").PersistKeysTo
 builder.Services.AddControllersWithViews();
 // The drag-drop editor SPA sends the antiforgery token in this header on its API calls.
 builder.Services.AddAntiforgery(o => o.HeaderName = "RequestVerificationToken");
+// Rate-limit test sends: 5 per minute per signed-in user (falls back to IP).
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("email-test", httpContext =>
+    {
+        var key = httpContext.User?.Identity?.Name
+                  ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anon";
+        return System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(key,
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            });
+    });
+});
 
 var app = builder.Build();
 
@@ -197,6 +214,15 @@ using (var scope = app.Services.CreateScope())
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"Version\" INTEGER NOT NULL DEFAULT 1;"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"UpdatedByName\" TEXT NOT NULL DEFAULT '';"); } catch { /* exists */ }
     try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN \"UpdatedByUserId\" TEXT NULL;"); } catch { /* exists */ }
+    // drag-drop editor: brand kit, template category, reuse + history + lock tables
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN \"BrandButtonBg\" TEXT NOT NULL DEFAULT '#ea580c';"); } catch { }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN \"BrandButtonTextColor\" TEXT NOT NULL DEFAULT '#ffffff';"); } catch { }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN \"BrandButtonRadius\" INTEGER NOT NULL DEFAULT 6;"); } catch { }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Tenants\" ADD COLUMN \"BrandFooterText\" TEXT NOT NULL DEFAULT '';"); } catch { }
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE \"ContentTemplates\" ADD COLUMN \"Category\" TEXT NOT NULL DEFAULT '';"); } catch { }
+    db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"SavedBlocks\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_SavedBlocks\" PRIMARY KEY AUTOINCREMENT, \"TenantId\" INTEGER NOT NULL, \"Name\" TEXT NOT NULL, \"Kind\" TEXT NOT NULL, \"Json\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"EmailVersions\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_EmailVersions\" PRIMARY KEY AUTOINCREMENT, \"CampaignId\" INTEGER NOT NULL, \"TenantId\" INTEGER NOT NULL, \"DesignJson\" TEXT NOT NULL, \"Html\" TEXT NOT NULL, \"AuthorName\" TEXT NOT NULL, \"AuthorUserId\" TEXT NULL, \"Kind\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL);");
+    db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"EmailLocks\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_EmailLocks\" PRIMARY KEY AUTOINCREMENT, \"CampaignId\" INTEGER NOT NULL, \"TenantId\" INTEGER NOT NULL, \"UserId\" TEXT NOT NULL, \"UserName\" TEXT NOT NULL, \"HeartbeatAt\" TEXT NOT NULL);");
     db.Database.ExecuteSqlRaw(
         "CREATE TABLE IF NOT EXISTS \"ScheduledSends\" (" +
         "\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_ScheduledSends\" PRIMARY KEY AUTOINCREMENT, " +
@@ -321,7 +347,9 @@ using (var scope = app.Services.CreateScope())
             "\"AttributePrioritizeAutomation\" boolean NOT NULL DEFAULT false",
             "\"BlockedDomainsCsv\" text NOT NULL DEFAULT ''", "\"BounceProtection\" boolean NOT NULL DEFAULT true",
             "\"WhatsAppNumber\" text NOT NULL DEFAULT ''", "\"WhatsAppRequested\" boolean NOT NULL DEFAULT false",
-            "\"OnboardingCompletedAt\" timestamp NULL", "\"PixelKey\" text NOT NULL DEFAULT ''" })
+            "\"OnboardingCompletedAt\" timestamp NULL", "\"PixelKey\" text NOT NULL DEFAULT ''",
+            "\"BrandButtonBg\" text NOT NULL DEFAULT '#ea580c'", "\"BrandButtonTextColor\" text NOT NULL DEFAULT '#ffffff'",
+            "\"BrandButtonRadius\" integer NOT NULL DEFAULT 6", "\"BrandFooterText\" text NOT NULL DEFAULT ''" })
         { try { db.Database.ExecuteSqlRaw($"ALTER TABLE \"Tenants\" ADD COLUMN IF NOT EXISTS {col};"); } catch { /* exists */ } }
         // New columns on other existing tables + new tables also need patching on prod Postgres.
         try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"SendTimeOptimize\" boolean NOT NULL DEFAULT false;"); } catch { }
@@ -330,6 +358,13 @@ using (var scope = app.Services.CreateScope())
         try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"Version\" integer NOT NULL DEFAULT 1;"); } catch { }
         try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"UpdatedByName\" text NOT NULL DEFAULT '';"); } catch { }
         try { db.Database.ExecuteSqlRaw("ALTER TABLE \"Campaigns\" ADD COLUMN IF NOT EXISTS \"UpdatedByUserId\" text NULL;"); } catch { }
+        // drag-drop editor: template category + reuse / history / lock tables
+        try { db.Database.ExecuteSqlRaw("ALTER TABLE \"ContentTemplates\" ADD COLUMN IF NOT EXISTS \"Category\" text NOT NULL DEFAULT '';"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"SavedBlocks\" (\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, \"Name\" text NOT NULL, \"Kind\" text NOT NULL, \"Json\" text NOT NULL, \"CreatedAt\" timestamp NOT NULL);"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"EmailVersions\" (\"Id\" serial PRIMARY KEY, \"CampaignId\" integer NOT NULL, \"TenantId\" integer NOT NULL, \"DesignJson\" text NOT NULL, \"Html\" text NOT NULL, \"AuthorName\" text NOT NULL, \"AuthorUserId\" text NULL, \"Kind\" text NOT NULL, \"CreatedAt\" timestamp NOT NULL);"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_EmailVersions_Campaign\" ON \"EmailVersions\" (\"CampaignId\", \"CreatedAt\");"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS \"EmailLocks\" (\"Id\" serial PRIMARY KEY, \"CampaignId\" integer NOT NULL, \"TenantId\" integer NOT NULL, \"UserId\" text NOT NULL, \"UserName\" text NOT NULL, \"HeartbeatAt\" timestamp NOT NULL);"); } catch { }
+        try { db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_EmailLocks_Campaign\" ON \"EmailLocks\" (\"CampaignId\");"); } catch { }
         try { db.Database.ExecuteSqlRaw(
             "CREATE TABLE IF NOT EXISTS \"ScheduledSends\" (" +
             "\"Id\" serial PRIMARY KEY, \"TenantId\" integer NOT NULL, \"CampaignId\" integer NOT NULL, " +
@@ -383,6 +418,7 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers(); // attribute-routed API (/api/v1/*)
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
