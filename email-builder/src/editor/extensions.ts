@@ -20,24 +20,28 @@ export const MergeTag = Node.create({
   selectable: true,
 
   addAttributes() {
-    return { token: { default: "" } };
+    return { token: { default: "" }, fallback: { default: "" } };
   },
   parseHTML() {
     return [{ tag: "span[data-merge-tag]" }];
   },
   renderHTML({ node, HTMLAttributes }) {
     const token = String(node.attrs.token ?? "");
+    const fallback = String(node.attrs.fallback ?? "");
+    const label = fallback ? `{{${token}|${fallback}}}` : `{{${token}}}`;
     return [
       "span",
       mergeAttributes(HTMLAttributes, {
         "data-merge-tag": token,
+        "data-fallback": fallback,
         class: "merge-chip",
       }),
-      `{{${token}}}`,
+      label,
     ];
   },
   renderText({ node }) {
-    return `{{${node.attrs.token}}}`;
+    const fb = String(node.attrs.fallback ?? "");
+    return fb ? `{{${node.attrs.token}|${fb}}}` : `{{${node.attrs.token}}}`;
   },
 });
 

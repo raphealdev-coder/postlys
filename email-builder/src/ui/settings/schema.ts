@@ -19,7 +19,8 @@ export type Control =
   | { kind: "align"; path: string; label: string }
   | { kind: "toggle"; path: string; label: string }
   | { kind: "padding"; path: string; label: string }
-  | { kind: "image"; path: string; label: string };
+  | { kind: "image"; path: string; label: string }
+  | { kind: "code"; path: string; label: string };
 
 export interface Group {
   title: string;
@@ -162,6 +163,44 @@ export const blockSchemas: Record<BlockType, BlockSchema> = {
         ],
       },
       { title: "Layout", controls: [{ kind: "align", path: "align", label: "Alignment" }] },
+      spacingGroup(),
+    ],
+  },
+
+  productList: {
+    groups: [
+      {
+        title: "Source",
+        controls: [
+          {
+            kind: "select",
+            path: "source",
+            label: "Pick products by",
+            options: [
+              { value: "collection", label: "Collection" },
+              { value: "ids", label: "Specific products" },
+            ],
+          },
+          { kind: "text", path: "collectionId", label: "Collection ID", placeholder: "e.g. new-arrivals" },
+          { kind: "text", path: "productIds", label: "Product IDs", placeholder: "comma-separated, e.g. p1,p2" },
+        ],
+      },
+      {
+        title: "Layout",
+        controls: [
+          { kind: "number", path: "columns", label: "Per row", min: 1, max: 4 },
+          { kind: "toggle", path: "showPrice", label: "Show price" },
+          { kind: "toggle", path: "showButton", label: "Show button" },
+          { kind: "text", path: "buttonText", label: "Button label" },
+        ],
+      },
+      spacingGroup(),
+    ],
+  },
+
+  html: {
+    groups: [
+      { title: "Custom HTML", controls: [{ kind: "code", path: "html", label: "HTML" }] },
       spacingGroup(),
     ],
   },

@@ -1,6 +1,7 @@
 import { Image as ImageIcon, ShoppingBag } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Block, Spacing } from "../types";
+import { getProducts } from "../lib/getProducts";
 
 function padStyle(p: Spacing): CSSProperties {
   return {
@@ -153,6 +154,48 @@ export function BlockRenderer({ block }: { block: Block }) {
             </div>
           </div>
         </div>
+      );
+    }
+
+    case "productList": {
+      const p = block.props;
+      const products = getProducts({
+        source: p.source,
+        collectionId: p.collectionId,
+        productIds: p.productIds,
+        limit: p.columns * 2,
+      });
+      return (
+        <div style={{ ...padStyle(p.padding), display: "flex", flexWrap: "wrap" }}>
+          {products.map((prod) => (
+            <div
+              key={prod.id}
+              style={{ width: `${100 / Math.max(1, p.columns)}%`, padding: 8, textAlign: "center", boxSizing: "border-box" }}
+            >
+              <div className="grid aspect-square place-items-center rounded-md bg-neutral-100 text-neutral-400">
+                {prod.imageUrl ? (
+                  <img src={prod.imageUrl} alt={prod.title} className="h-full w-full rounded-md object-cover" />
+                ) : (
+                  <ShoppingBag size={22} strokeWidth={1.5} />
+                )}
+              </div>
+              <div className="pt-1.5 text-sm font-medium text-neutral-800">{prod.title}</div>
+              {p.showPrice && prod.price && <div className="text-xs text-neutral-500">{prod.price}</div>}
+              {p.showButton && (
+                <span className="mt-1.5 inline-block rounded bg-accent px-2.5 py-1 text-[11px] font-semibold text-white">
+                  {p.buttonText}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    case "html": {
+      const p = block.props;
+      return (
+        <div style={padStyle(p.padding)} dangerouslySetInnerHTML={{ __html: p.html }} />
       );
     }
 

@@ -27,6 +27,7 @@ import type {
   BlockType,
   PropsOf,
   Id,
+  VisibilityRule,
 } from "./types";
 import { createBlock, createSection, emptyDocument } from "./types";
 import { locateBlock, locateColumn, locateSection, clampIndex } from "./tree";
@@ -137,6 +138,7 @@ interface EditorState {
     patch: Partial<PropsOf<T>>,
     opts?: Opts
   ) => void;
+  setBlockVisibility: (blockId: Id, rule: VisibilityRule | null) => void;
 
   // settings
   updateSettings: (patch: Partial<EmailSettings>, opts?: Opts) => void;
@@ -410,6 +412,15 @@ export const useEditorStore = create<EditorState>()(
           },
           opts?.transient
         ),
+
+      setBlockVisibility: (blockId, rule) =>
+        commit(`setBlockVisibility:${blockId}`, (doc) => {
+          const loc = locateBlock(doc, blockId);
+          if (!loc) return;
+          const block = doc.sections[loc.si].columns[loc.ci].blocks[loc.bi];
+          if (rule) block.visibility = rule;
+          else delete block.visibility;
+        }),
 
       // -- settings --
       updateSettings: (patch, opts) =>

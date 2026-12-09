@@ -22,6 +22,19 @@
 export type Id = string;
 export type Alignment = "left" | "center" | "right";
 
+// ---- personalization: per-block visibility rules ---------------------------
+
+export type VisibilityOp = "eq" | "neq" | "contains" | "isset";
+
+/** Show a block only when this condition holds for the contact. `field` is a
+ *  contact property name or the special "segment". Serialized to a Liquid
+ *  {% if %} marker the backend (Fluid) evaluates at send time. */
+export interface VisibilityRule {
+  field: string;
+  op: VisibilityOp;
+  value: string; // ignored for "isset"
+}
+
 /** Per-side spacing in px. Serializer maps this to cellpadding / padding. */
 export interface Spacing {
   top: number;
@@ -122,12 +135,31 @@ export interface ProductProps {
   padding: Spacing;
 }
 
+export interface ProductListProps {
+  source: "collection" | "ids";
+  collectionId: string; // when source === "collection"
+  productIds: string; // comma-separated ids when source === "ids"
+  columns: number; // 1–4 products per row
+  showPrice: boolean;
+  showButton: boolean;
+  buttonText: string;
+  align: Alignment;
+  padding: Spacing;
+}
+
+export interface HtmlProps {
+  html: string; // raw custom HTML (sanitized on save)
+  padding: Spacing;
+}
+
 // ---- block union ------------------------------------------------------------
 
 interface BlockBase<TType extends string, TProps> {
   id: Id;
   type: TType;
   props: TProps;
+  /** Optional conditional-display rule (personalization). */
+  visibility?: VisibilityRule;
 }
 
 export type TextBlock = BlockBase<"text", TextProps>;
@@ -137,6 +169,8 @@ export type DividerBlock = BlockBase<"divider", DividerProps>;
 export type SpacerBlock = BlockBase<"spacer", SpacerProps>;
 export type SocialBlock = BlockBase<"social", SocialProps>;
 export type ProductBlock = BlockBase<"product", ProductProps>;
+export type ProductListBlock = BlockBase<"productList", ProductListProps>;
+export type HtmlBlock = BlockBase<"html", HtmlProps>;
 
 export type Block =
   | TextBlock
@@ -145,7 +179,9 @@ export type Block =
   | DividerBlock
   | SpacerBlock
   | SocialBlock
-  | ProductBlock;
+  | ProductBlock
+  | ProductListBlock
+  | HtmlBlock;
 
 export type BlockType = Block["type"];
 
@@ -304,6 +340,29 @@ export const blockFactories: BlockFactories = {
       href: "https://",
       buttonText: "View",
       align: "center",
+      padding: pad(),
+    },
+  }),
+  productList: () => ({
+    id: genId(),
+    type: "productList",
+    props: {
+      source: "collection",
+      collectionId: "",
+      productIds: "",
+      columns: 3,
+      showPrice: true,
+      showButton: true,
+      buttonText: "Shop",
+      align: "center",
+      padding: pad(16, 12, 16, 12),
+    },
+  }),
+  html: () => ({
+    id: genId(),
+    type: "html",
+    props: {
+      html: "<!-- Your HTML here -->\n<p style=\"font-family:Arial,sans-serif\">Custom HTML block</p>",
       padding: pad(),
     },
   }),

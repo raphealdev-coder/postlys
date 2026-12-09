@@ -1,25 +1,21 @@
-// Sample values used in previews and test sends, so {{first_name}} shows as a
-// real name instead of a raw token. Unknown tokens fall back to a readable
-// humanized version of the key.
+// Sample values for previews and test sends, so {{ first_name | default: "x" }}
+// shows a real name and {% if %} blocks resolve. Delegates to the same Liquid
+// subset used by "Preview as contact".
 
-const SAMPLE: Record<string, string> = {
+import { fillMergeTags, evalConditionals, type Contact } from "./personalization";
+
+const SAMPLE: Contact = {
   first_name: "Alex",
   last_name: "Morgan",
   name: "Alex",
   email: "alex@example.com",
   company: "Acme Co.",
   city: "Lagos",
+  segment: "vip",
   coupon: "WELCOME10",
 };
 
-function humanize(token: string): string {
-  return token.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-/** Replace every {{token}} in a string with its sample value. */
+/** Fill merge tags + evaluate conditionals with sample contact data. */
 export function applySampleData(input: string): string {
-  return input.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_m, token: string) => {
-    const key = token.toLowerCase();
-    return SAMPLE[key] ?? humanize(token);
-  });
+  return evalConditionals(fillMergeTags(input, SAMPLE), SAMPLE);
 }

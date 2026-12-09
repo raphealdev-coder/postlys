@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AlignLeft, AlignCenter, AlignRight, Link as LinkIcon, Unlink, Upload } from "lucide-react";
+import { AlignLeft, AlignCenter, AlignRight, Link as LinkIcon, Unlink, Upload, AlertTriangle } from "lucide-react";
 import type { Control } from "./schema";
 import type { Spacing, Alignment } from "../../types";
 import { BRAND_PALETTE } from "./palette";
@@ -112,6 +112,24 @@ export function ControlField({
 
     case "image":
       return <ImageField value={(value as string) || ""} onChange={(v) => onChange(v)} />;
+
+    case "code":
+      return (
+        <div className="space-y-2">
+          <span className="block text-xs font-medium text-neutral-500">{control.label}</span>
+          <textarea
+            value={(value as string) ?? ""}
+            onChange={(e) => onChange(e.target.value, { transient: true })}
+            spellCheck={false}
+            rows={10}
+            className="w-full rounded-lg border border-neutral-200 bg-neutral-900 px-3 py-2 font-mono text-xs leading-relaxed text-neutral-100 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+          />
+          <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
+            <AlertTriangle size={13} className="mt-px flex-none" />
+            <span>Custom HTML is sanitized on save and may not render in all email clients.</span>
+          </div>
+        </div>
+      );
   }
 }
 

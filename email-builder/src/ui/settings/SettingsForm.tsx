@@ -3,6 +3,7 @@ import type { Block } from "../../types";
 import { blockSchemas } from "./schema";
 import { ControlField, type ChangeOpts } from "./controls";
 import { getByPath, buildPatch } from "./paths";
+import { VisibilityEditor } from "./VisibilityEditor";
 
 /** Renders the settings form for a block entirely from its schema. */
 export function SettingsForm({ block }: { block: Block }) {
@@ -33,6 +34,8 @@ export function SettingsForm({ block }: { block: Block }) {
           </div>
         </section>
       ))}
+      {/* every block gets conditional-visibility settings */}
+      <VisibilityEditor block={block} />
     </div>
   );
 }

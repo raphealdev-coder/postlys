@@ -84,6 +84,7 @@ function Toolbar({
 }) {
   const [showColor, setShowColor] = useState(false);
   const [showMerge, setShowMerge] = useState(false);
+  const [fallback, setFallback] = useState("");
 
   function setLink() {
     const prev = editor.getAttributes("link").href as string | undefined;
@@ -195,7 +196,19 @@ function Toolbar({
         </button>
         {showMerge && (
           <Popover onClose={() => setShowMerge(false)}>
-            <div className="flex w-44 flex-col">
+            <div className="flex w-52 flex-col gap-1">
+              <div className="px-1 pb-1">
+                <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-neutral-400">
+                  Fallback value
+                </label>
+                <input
+                  value={fallback}
+                  onChange={(e) => setFallback(e.target.value)}
+                  placeholder="e.g. there"
+                  className="w-full rounded-md border border-neutral-200 px-2 py-1 text-xs focus:border-accent focus:outline-none"
+                />
+              </div>
+              <div className="my-1 h-px bg-neutral-100" />
               {mergeTags.map((t) => (
                 <button
                   key={t.token}
@@ -203,7 +216,11 @@ function Toolbar({
                   className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-xs text-neutral-700 hover:bg-neutral-100"
                   onClick={() => {
                     const token = t.token.replace(/[{}]/g, "");
-                    editor.chain().focus().insertContent({ type: "mergeTag", attrs: { token } }).run();
+                    editor
+                      .chain()
+                      .focus()
+                      .insertContent({ type: "mergeTag", attrs: { token, fallback: fallback.trim() } })
+                      .run();
                     setShowMerge(false);
                   }}
                 >

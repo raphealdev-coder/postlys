@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import { Plus } from "lucide-react";
+import { Plus, Eye } from "lucide-react";
 import { useEditorStore } from "../store";
 import type { Block, BlockType, Column, Section, Spacing } from "../types";
 import { BlockRenderer } from "./BlockRenderer";
@@ -248,6 +248,14 @@ function DraggableBlock({
           : "outline outline-1 outline-transparent hover:outline-blue-200"
       }`}
     >
+      {block.visibility && (
+        <span
+          className="absolute left-1 top-1 z-10 flex items-center gap-1 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-medium text-violet-700"
+          title={`Conditional: ${block.visibility.field}`}
+        >
+          <Eye size={10} /> Conditional
+        </span>
+      )}
       {editingText ? (
         <TextBlockEditor block={block as Extract<Block, { type: "text" }>} />
       ) : (

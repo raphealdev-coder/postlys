@@ -6,6 +6,8 @@ import {
   MoveVertical,
   Share2,
   ShoppingBag,
+  LayoutGrid,
+  Code2,
   Columns2,
   type LucideIcon,
 } from "lucide-react";
@@ -27,6 +29,8 @@ export const paletteItems: PaletteItem[] = [
   { key: "spacer", label: "Spacer", icon: MoveVertical },
   { key: "social", label: "Social", icon: Share2 },
   { key: "product", label: "Product", icon: ShoppingBag },
+  { key: "productList", label: "Products", icon: LayoutGrid },
+  { key: "html", label: "HTML", icon: Code2 },
   { key: "columns", label: "Columns", icon: Columns2 },
 ];
 
@@ -38,4 +42,6 @@ export const blockLabels: Record<BlockType, string> = {
   spacer: "Spacer",
   social: "Social",
   product: "Product",
+  productList: "Products",
+  html: "Custom HTML",
 };

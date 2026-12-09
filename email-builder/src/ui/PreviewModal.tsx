@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Monitor, Smartphone, Moon, Sun } from "lucide-react";
+import { Monitor, Smartphone, Moon, Sun, User } from "lucide-react";
 import { useEditorStore } from "../store";
 import { renderEmail } from "../render/renderEmail";
+import { applyContact, sampleContacts } from "../render/personalization";
 import { Modal } from "./Modal";
 
 type Device = "desktop" | "mobile";
@@ -10,9 +11,15 @@ export function PreviewModal({ onClose }: { onClose: () => void }) {
   const doc = useEditorStore((s) => s.doc);
   const [device, setDevice] = useState<Device>("desktop");
   const [dark, setDark] = useState(false);
+  const [contactId, setContactId] = useState<string>("");
 
-  // real rendered HTML — not the editor canvas
-  const html = useMemo(() => renderEmail(doc, { darkMode: dark }), [doc, dark]);
+  // real rendered HTML — not the editor canvas. When a contact is chosen, fill
+  // merge tags + evaluate visibility rules so the preview matches their email.
+  const html = useMemo(() => {
+    const raw = renderEmail(doc, { darkMode: dark });
+    const contact = sampleContacts.find((c) => c.id === contactId);
+    return contact ? applyContact(raw, contact.data) : raw;
+  }, [doc, dark, contactId]);
   const width = device === "mobile" ? 375 : 600;
 
   return (
@@ -26,18 +33,36 @@ export function PreviewModal({ onClose }: { onClose: () => void }) {
             <Smartphone size={15} /> Mobile
           </Seg>
         </div>
-        <button
-          type="button"
-          onClick={() => setDark((v) => !v)}
-          className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-            dark
-              ? "border-neutral-700 bg-neutral-800 text-white"
-              : "border-neutral-200 text-neutral-600 hover:bg-neutral-50"
-          }`}
-        >
-          {dark ? <Moon size={14} /> : <Sun size={14} />}
-          {dark ? "Dark" : "Light"}
-        </button>
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs text-neutral-600">
+            <User size={14} className="text-neutral-400" />
+            <span className="hidden sm:inline">Preview as</span>
+            <select
+              value={contactId}
+              onChange={(e) => setContactId(e.target.value)}
+              className="bg-transparent text-xs font-medium focus:outline-none"
+            >
+              <option value="">Raw (tags visible)</option>
+              {sampleContacts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={() => setDark((v) => !v)}
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              dark
+                ? "border-neutral-700 bg-neutral-800 text-white"
+                : "border-neutral-200 text-neutral-600 hover:bg-neutral-50"
+            }`}
+          >
+            {dark ? <Moon size={14} /> : <Sun size={14} />}
+            {dark ? "Dark" : "Light"}
+          </button>
+        </div>
       </div>
       <div className="flex flex-1 justify-center overflow-auto bg-neutral-100 p-6">
         <iframe

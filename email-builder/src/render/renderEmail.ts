@@ -23,8 +23,12 @@ import type {
   SpacerBlock,
   SocialBlock,
   ProductBlock,
+  ProductListBlock,
+  HtmlBlock,
 } from "../types";
 import { applySampleData } from "./sampleData";
+import { mergeTagLiquid, ruleToLiquid } from "./personalization";
+import { getProducts } from "../lib/getProducts";
 
 export interface RenderOptions {
   /** Replace merge tags with sample values (for test sends / preview). */
@@ -38,12 +42,13 @@ const esc = (s: string) =>
 
 const pad = (p: Spacing) => `${p.top}px ${p.right}px ${p.bottom}px ${p.left}px`;
 
-/** Collapse merge-chip spans in Tiptap HTML back to literal {{token}}. */
+/** Collapse merge-chip spans in Tiptap HTML to Liquid (with default: fallback). */
 function unwrapMergeChips(html: string): string {
-  return html.replace(
-    /<span[^>]*data-merge-tag="([^"]*)"[^>]*>[\s\S]*?<\/span>/gi,
-    (_m, token) => `{{${token}}}`
-  );
+  return html.replace(/<span\b[^>]*data-merge-tag=[^>]*>[\s\S]*?<\/span>/gi, (m) => {
+    const token = /data-merge-tag="([^"]*)"/i.exec(m)?.[1] ?? "";
+    const fallback = /data-fallback="([^"]*)"/i.exec(m)?.[1] ?? "";
+    return mergeTagLiquid(token, fallback);
+  });
 }
 
 function renderBlock(block: Block, doc: EmailDocument): string {
@@ -62,6 +67,10 @@ function renderBlock(block: Block, doc: EmailDocument): string {
       return renderSocial(block);
     case "product":
       return renderProduct(block);
+    case "productList":
+      return renderProductList(block);
+    case "html":
+      return renderHtml(block);
     default: {
       const _never: never = block;
       return _never;
@@ -151,6 +160,42 @@ function renderProduct(b: ProductBlock): string {
   )}</a></td></tr></table></div>`;
 }
 
+function renderProductList(b: ProductListBlock): string {
+  const p = b.props;
+  const products = getProducts({
+    source: p.source,
+    collectionId: p.collectionId,
+    productIds: p.productIds,
+    limit: p.columns * 2,
+  });
+  const colW = Math.floor(100 / Math.max(1, p.columns));
+  const cells = products
+    .map((prod) => {
+      const img = prod.imageUrl
+        ? `<img src="${esc(prod.imageUrl)}" alt="${esc(prod.title)}" width="100%" style="display:block;width:100%;height:auto;border:0;border-radius:6px" />`
+        : `<div style="background:#f3f4f6;border-radius:6px;height:120px"></div>`;
+      const price = p.showPrice && prod.price ? `<div style="font-size:13px;color:#6b7280;padding-top:2px">${esc(prod.price)}</div>` : "";
+      const btn = p.showButton
+        ? `<a href="${esc(prod.href)}" target="_blank" style="display:inline-block;margin-top:8px;background:#ea580c;color:#fff;font-size:12px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:5px">${esc(p.buttonText)}</a>`
+        : "";
+      return `<td class="col" width="${colW}%" valign="top" style="width:${colW}%;padding:8px;text-align:center;font-family:Arial,sans-serif;box-sizing:border-box">${img}<div style="font-size:14px;font-weight:600;color:#1f2937;padding-top:6px">${esc(prod.title)}</div>${price}${btn}</td>`;
+    })
+    .join("");
+  return `<div style="padding:${pad(p.padding)}"><table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%"><tr class="row">${cells}</tr></table></div>`;
+}
+
+function renderHtml(b: HtmlBlock): string {
+  // custom HTML — passed through; sanitized server-side on save.
+  return `<div style="padding:${pad(b.props.padding)}">${b.props.html}</div>`;
+}
+
+/** Wrap a block's HTML in Liquid {% if %} markers when it has a visibility rule. */
+function withVisibility(block: Block, inner: string): string {
+  if (!block.visibility) return inner;
+  const { open, close } = ruleToLiquid(block.visibility);
+  return `${open}${inner}${close}`;
+}
+
 function renderColumn(col: Column, totalWeight: number): string {
   const widthPct = Math.round((col.weight / totalWeight) * 10000) / 100;
   const valign = col.verticalAlign === "middle" ? "middle" : col.verticalAlign === "bottom" ? "bottom" : "top";
@@ -165,7 +210,7 @@ function renderColumn(col: Column, totalWeight: number): string {
 // the column signature small.
 let currentDoc: EmailDocument;
 function renderBlockInColumn(b: Block): string {
-  return renderBlock(b, currentDoc);
+  return withVisibility(b, renderBlock(b, currentDoc));
 }
 
 function renderSection(section: Section): string {
