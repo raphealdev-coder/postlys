@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Undo2, Redo2, Monitor, Smartphone, Sparkles } from "lucide-react";
+import { Undo2, Redo2, Monitor, Smartphone, Sparkles, Eye, Send } from "lucide-react";
 import { useEditorStore } from "../store";
+import { PreviewModal } from "./PreviewModal";
+import { TestSendModal } from "./TestSendModal";
 
 export function TopBar() {
   const device = useEditorStore((s) => s.device);
@@ -10,6 +12,7 @@ export function TopBar() {
   const canUndo = useEditorStore((s) => s.past.length > 0);
   const canRedo = useEditorStore((s) => s.future.length > 0);
   const [name, setName] = useState("Untitled campaign");
+  const [modal, setModal] = useState<"preview" | "test" | null>(null);
 
   return (
     <header className="flex h-14 flex-none items-center gap-4 border-b border-neutral-200 bg-white px-4">
@@ -55,13 +58,32 @@ export function TopBar() {
         </SegButton>
       </div>
 
-      {/* save */}
+      {/* preview + test + save */}
+      <button
+        type="button"
+        onClick={() => setModal("preview")}
+        className="flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-600 transition hover:bg-neutral-50"
+      >
+        <Eye size={16} />
+        Preview
+      </button>
+      <button
+        type="button"
+        onClick={() => setModal("test")}
+        className="flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-600 transition hover:bg-neutral-50"
+      >
+        <Send size={15} />
+        Send test
+      </button>
       <button
         className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent/30"
         type="button"
       >
         Save
       </button>
+
+      {modal === "preview" && <PreviewModal onClose={() => setModal(null)} />}
+      {modal === "test" && <TestSendModal onClose={() => setModal(null)} />}
     </header>
   );
 }
