@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { paletteItems } from "./blockMeta";
+import { useDraggable } from "@dnd-kit/core";
+import { paletteItems, type PaletteItem } from "./blockMeta";
 
 type Tab = "blocks" | "layouts";
 
@@ -8,7 +9,6 @@ export function LeftPanel() {
 
   return (
     <aside className="flex w-[280px] flex-none flex-col border-r border-neutral-200 bg-white">
-      {/* tabs */}
       <div className="flex flex-none gap-1 border-b border-neutral-200 p-2">
         <TabButton active={tab === "blocks"} onClick={() => setTab("blocks")}>
           Blocks
@@ -28,19 +28,34 @@ export function LeftPanel() {
 function BlocksGrid() {
   return (
     <div className="grid grid-cols-2 gap-2.5">
-      {paletteItems.map(({ key, label, icon: Icon }) => (
-        <button
-          key={key}
-          type="button"
-          className="group flex cursor-grab flex-col items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white py-5 text-neutral-500 shadow-panel transition hover:border-accent/40 hover:text-accent hover:shadow-md"
-        >
-          <Icon size={22} strokeWidth={1.75} />
-          <span className="text-xs font-medium text-neutral-600 group-hover:text-accent">
-            {label}
-          </span>
-        </button>
+      {paletteItems.map((item) => (
+        <PaletteCard key={item.key} item={item} />
       ))}
     </div>
+  );
+}
+
+function PaletteCard({ item }: { item: PaletteItem }) {
+  const { key, label, icon: Icon } = item;
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `palette:${key}`,
+    data: { kind: "palette", paletteKey: key, label },
+  });
+  return (
+    <button
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      type="button"
+      className={`group flex cursor-grab touch-none flex-col items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white py-5 text-neutral-500 shadow-panel transition hover:border-accent/40 hover:text-accent hover:shadow-md active:cursor-grabbing ${
+        isDragging ? "opacity-40" : ""
+      }`}
+    >
+      <Icon size={22} strokeWidth={1.75} />
+      <span className="text-xs font-medium text-neutral-600 group-hover:text-accent">
+        {label}
+      </span>
+    </button>
   );
 }
 
@@ -55,11 +70,7 @@ function LayoutsPlaceholder() {
           className="flex h-16 cursor-grab items-stretch gap-1 rounded-xl border border-neutral-200 bg-white p-2 shadow-panel transition hover:border-accent/40 hover:shadow-md"
         >
           {weights.map((w, j) => (
-            <div
-              key={j}
-              style={{ flexGrow: w }}
-              className="rounded-md bg-neutral-100"
-            />
+            <div key={j} style={{ flexGrow: w }} className="rounded-md bg-neutral-100" />
           ))}
         </button>
       ))}
@@ -81,9 +92,7 @@ function TabButton({
       type="button"
       onClick={onClick}
       className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-        active
-          ? "bg-neutral-100 text-neutral-900"
-          : "text-neutral-500 hover:text-neutral-700"
+        active ? "bg-neutral-100 text-neutral-900" : "text-neutral-500 hover:text-neutral-700"
       }`}
     >
       {children}
