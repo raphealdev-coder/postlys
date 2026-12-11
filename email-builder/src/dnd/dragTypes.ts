@@ -11,7 +11,7 @@ export type PaletteKey = BlockType | "columns";
 
 /** What is currently being dragged. Set in onDragStart from active.data. */
 export type ActiveDrag =
-  | { kind: "palette"; paletteKey: PaletteKey; label: string }
+  | { kind: "palette"; paletteKey: PaletteKey; label: string; weights?: number[] }
   | { kind: "block"; blockId: string; blockType: BlockType; columnId: string };
 
 /** Where the dragged thing will land: a column and an insertion index. */

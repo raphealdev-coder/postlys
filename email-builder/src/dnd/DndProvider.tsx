@@ -87,20 +87,25 @@ export function DndProvider({ children }: { children: ReactNode }) {
     const a = active;
     setActive(null);
     setDropTarget(null);
-    if (!a || !target) return;
+    if (!a) return;
 
     if (a.kind === "palette") {
       if (a.paletteKey === "columns") {
-        // "Columns" is a layout: drop it to insert a fresh 2-column section
-        // right after the section that owns the drop target.
+        // A layout drop inserts a fresh section with the dragged column weights
+        // right after the section that owns the drop target. With no target
+        // (e.g. an empty canvas) it's appended at the end.
+        const weights = a.weights ?? [1, 1];
         const doc = useEditorStore.getState().doc;
-        const loc = locateColumn(doc, target.columnId);
-        addSection([1, 1], loc ? loc.si + 1 : undefined);
+        const loc = target ? locateColumn(doc, target.columnId) : null;
+        addSection(weights, loc ? loc.si + 1 : undefined);
         return;
       }
+      if (!target) return;
       addBlock(target.columnId, a.paletteKey, target.index);
       return;
     }
+
+    if (!target) return;
 
     // Moving an existing block. If it stays in the same column and moves down,
     // the pre-removal index is one too high once it's spliced out — correct it.
