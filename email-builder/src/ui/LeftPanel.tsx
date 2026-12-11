@@ -28,7 +28,7 @@ export function LeftPanel() {
 
       <div className="scroll-thin flex-1 overflow-y-auto p-3">
         {tab === "blocks" && <BlocksGrid />}
-        {tab === "layouts" && <LayoutsPlaceholder />}
+        {tab === "layouts" && <LayoutsGrid />}
         {tab === "saved" && <SavedList />}
       </div>
     </aside>
@@ -153,22 +153,43 @@ function SavedList() {
   );
 }
 
-function LayoutsPlaceholder() {
-  const layouts: number[][] = [[1], [1, 1], [1, 1, 1], [2, 1], [1, 2]];
+function LayoutsGrid() {
+  const layouts: { weights: number[]; label: string }[] = [
+    { weights: [1], label: "1 column" },
+    { weights: [1, 1], label: "2 columns" },
+    { weights: [1, 1, 1], label: "3 columns" },
+    { weights: [2, 1], label: "2:1 columns" },
+    { weights: [1, 2], label: "1:2 columns" },
+  ];
   return (
     <div className="grid grid-cols-2 gap-2.5">
-      {layouts.map((weights, i) => (
-        <button
-          key={i}
-          type="button"
-          className="flex h-16 cursor-grab items-stretch gap-1 rounded-xl border border-neutral-200 bg-white p-2 shadow-panel transition hover:border-accent/40 hover:shadow-md"
-        >
-          {weights.map((w, j) => (
-            <div key={j} style={{ flexGrow: w }} className="rounded-md bg-neutral-100" />
-          ))}
-        </button>
+      {layouts.map((l, i) => (
+        <LayoutCard key={i} weights={l.weights} label={l.label} />
       ))}
     </div>
+  );
+}
+
+function LayoutCard({ weights, label }: { weights: number[]; label: string }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `layout:${weights.join("-")}`,
+    data: { kind: "palette", paletteKey: "columns", label, weights },
+  });
+  return (
+    <button
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      type="button"
+      title={label}
+      className={`flex h-16 cursor-grab touch-none items-stretch gap-1 rounded-xl border border-neutral-200 bg-white p-2 shadow-panel transition hover:border-accent/40 hover:shadow-md active:cursor-grabbing ${
+        isDragging ? "opacity-40" : ""
+      }`}
+    >
+      {weights.map((w, j) => (
+        <div key={j} style={{ flexGrow: w }} className="rounded-md bg-neutral-100" />
+      ))}
+    </button>
   );
 }
 
