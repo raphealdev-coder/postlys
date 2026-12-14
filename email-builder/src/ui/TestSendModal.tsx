@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Loader2, CheckCircle2, AlertCircle, Send } from "lucide-react";
 import { useEditorStore } from "../store";
 import { renderEmail } from "../render/renderEmail";
+import { sendTestEmail } from "../api/client";
 import { Modal } from "./Modal";
 
 type Status = "idle" | "loading" | "success" | "error";
@@ -31,16 +32,7 @@ export function TestSendModal({ onClose }: { onClose: () => void }) {
     try {
       // sample data so {{first_name}} shows as "Alex" in the test
       const html = renderEmail(doc, { sampleData: true });
-      const res = await fetch("/api/emails/test", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject, preheader, html, toEmail: toEmail.trim() }),
-      });
-      if (!res.ok) {
-        if (res.status === 429) throw new Error("Too many test sends — try again in a minute.");
-        const t = await res.text().catch(() => "");
-        throw new Error(t || `Send failed (${res.status}).`);
-      }
+      await sendTestEmail({ subject, preheader, html, toEmail: toEmail.trim() });
       setStatus("success");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Send failed.");
