@@ -150,6 +150,47 @@ export async function listEmails(): Promise<EmailListItem[]> {
   return res.json();
 }
 
+/**
+ * Send a test copy of the current design to one address.
+ * Sends the antiforgery token (the raw fetch this replaced omitted it, which made
+ * the server throw and return its HTML error page — shown verbatim in the modal).
+ * Parses a clean message out of ProblemDetails/plain text and NEVER surfaces an
+ * HTML error page.
+ */
+export async function sendTestEmail(input: {
+  subject: string;
+  preheader: string;
+  html: string;
+  toEmail: string;
+}): Promise<void> {
+  const res = await fetch("/api/emails/test", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      RequestVerificationToken: afToken(),
+    },
+    body: JSON.stringify(input),
+  });
+  if (res.ok) return;
+  if (res.status === 429) throw new ApiError(429, "Too many test sends — try again in a minute.");
+  if (res.status === 401) throw new AuthError(401, "Your session has expired. Please sign in again.");
+
+  let msg = `Send failed (${res.status}).`;
+  const body = await res.text().catch(() => "");
+  if (body) {
+    try {
+      const j = JSON.parse(body);
+      msg = j.detail || j.error || j.title || msg;
+    } catch {
+      // Plain text is fine; an HTML error page is not — keep the clean fallback.
+      if (!body.trimStart().startsWith("<")) msg = body;
+    }
+  }
+  throw new ApiError(res.status, msg);
+}
+
 function safeParse(json: string): EmailDocument {
   try {
     return JSON.parse(json) as EmailDocument;
