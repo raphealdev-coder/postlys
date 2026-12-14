@@ -1,0 +1,107 @@
+@using MailFlows.Data
+@model Campaign
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "New campaign";
+    var lists = (IEnumerable<ContactList>)(ViewBag.Lists ?? new List<ContactList>());
+    var segments = (IEnumerable<Segment>)(ViewBag.Segments ?? new List<Segment>());
+}
+
+<div class="max-w-2xl mx-auto px-5 py-8">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-xl font-bold text-stone-800">New campaign</h1>
+            <p class="text-sm text-stone-500">Set the basics — then you'll design the email.</p>
+        </div>
+        <a href="/campaigns" class="text-sm font-semibold px-3 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">Cancel</a>
+    </div>
+
+    @if (TempData["Err"] != null)
+    {
+        <div class="mb-4 rounded-lg bg-rose-50 text-rose-700 text-sm px-4 py-2">@TempData["Err"]</div>
+    }
+
+    <form method="post" action="/campaigns/create" class="space-y-6">
+        @Html.AntiForgeryToken()
+
+        <section class="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+            <div class="flex items-center gap-2">
+                <span class="grid h-6 w-6 place-items-center rounded-full bg-orange-50 text-orange-600 text-xs font-bold">1</span>
+                <h2 class="text-sm font-semibold text-stone-700">Basics</h2>
+            </div>
+            <label class="block">
+                <span class="text-xs font-medium text-stone-500">Campaign name <span class="text-stone-400">· internal only</span></span>
+                <input name="Name" value="@Model.Name" required placeholder="e.g. December newsletter"
+                       class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-orange-400 focus:ring-0" />
+            </label>
+            <label class="block">
+                <span class="text-xs font-medium text-stone-500">Subject line <span class="text-stone-400">· what recipients see</span></span>
+                <input name="Subject" value="@Model.Subject" required placeholder="Your subject line"
+                       class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-orange-400 focus:ring-0" />
+            </label>
+            <label class="block">
+                <span class="text-xs font-medium text-stone-500">Preheader <span class="text-stone-400">· optional preview text</span></span>
+                <input name="Preheader" value="@Model.Preheader" placeholder="Shown after the subject in most inboxes"
+                       class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-orange-400 focus:ring-0" />
+            </label>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
+            <div class="flex items-center gap-2">
+                <span class="grid h-6 w-6 place-items-center rounded-full bg-orange-50 text-orange-600 text-xs font-bold">2</span>
+                <h2 class="text-sm font-semibold text-stone-700">Who gets it</h2>
+            </div>
+            @if (!lists.Any() && !segments.Any())
+            {
+                <div class="rounded-lg bg-stone-50 border border-stone-200 px-4 py-3 text-sm text-stone-500">
+                    No lists or segments yet. <a href="/contacts" class="text-orange-600 font-semibold">Add contacts →</a>
+                    You can still create the campaign and choose an audience later.
+                </div>
+            }
+            <label class="block">
+                <span class="text-xs font-medium text-stone-500">Send to</span>
+                <select name="target" class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm bg-white focus:border-orange-400 focus:ring-0">
+                    <option value="">Everyone in this workspace</option>
+                    @if (lists.Any())
+                    {
+                        <optgroup label="Lists">
+                            @foreach (var l in lists) { <option value="list:@l.Id">@l.Name</option> }
+                        </optgroup>
+                    }
+                    @if (segments.Any())
+                    {
+                        <optgroup label="Segments">
+                            @foreach (var s in segments) { <option value="seg:@s.Id">@s.Name</option> }
+                        </optgroup>
+                    }
+                </select>
+                <span class="text-[11px] text-stone-400 mt-1 block">You can change the audience any time before sending.</span>
+            </label>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+            <div class="flex items-center gap-2">
+                <span class="grid h-6 w-6 place-items-center rounded-full bg-orange-50 text-orange-600 text-xs font-bold">3</span>
+                <h2 class="text-sm font-semibold text-stone-700">Sender</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <label class="block">
+                    <span class="text-xs font-medium text-stone-500">From name</span>
+                    <input name="FromName" value="@Model.FromName"
+                           class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-orange-400 focus:ring-0" />
+                </label>
+                <label class="block">
+                    <span class="text-xs font-medium text-stone-500">From email</span>
+                    <input name="FromEmail" type="email" value="@Model.FromEmail" placeholder="you@yourdomain.com"
+                           class="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm focus:border-orange-400 focus:ring-0" />
+                </label>
+            </div>
+            <p class="text-[11px] text-stone-400">The From domain must be a verified sender with your email provider, or sends will be rejected.</p>
+        </section>
+
+        <div class="flex items-center justify-end gap-2">
+            <a href="/campaigns" class="text-sm font-semibold px-4 py-2 rounded-lg border border-stone-200 hover:bg-stone-50">Cancel</a>
+            <button class="grad text-white text-sm font-semibold px-5 py-2 rounded-lg">Create &amp; design →</button>
+        </div>
+    </form>
+</div>
