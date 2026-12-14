@@ -4,6 +4,8 @@
    bool showArchived = ViewBag.ShowArchived == true;
    int archivedCount = ViewBag.ArchivedCount ?? 0;
    var stats = ViewBag.Stats as IDictionary<int, int[]> ?? new Dictionary<int, int[]>();
+   var listNames = ViewBag.ListNames as IDictionary<int, string> ?? new Dictionary<int, string>();
+   var segNames = ViewBag.SegNames as IDictionary<int, string> ?? new Dictionary<int, string>();
    string Pct(int n, int of) => of == 0 ? "0%" : $"{(n * 100.0 / of):0.#}%";
    string Badge(CampaignStatus s) => s switch {
        CampaignStatus.Sent => "bg-emerald-50 text-emerald-700",
@@ -38,6 +40,12 @@
                         @if (c.IsAbTest) { <span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 align-middle">A/B</span> }
                     </div>
                     <div class="text-stone-400 text-xs">@c.Subject</div>
+                    @{
+                        string recip = c.SegmentId != null && segNames.TryGetValue(c.SegmentId.Value, out var sn) ? "Segment · " + sn
+                                     : c.ListId != null && listNames.TryGetValue(c.ListId.Value, out var ln) ? "List · " + ln
+                                     : "Everyone";
+                    }
+                    <div class="text-[11px] text-stone-400 mt-0.5">To: @recip</div>
                     @if (c.IsAbTest && !string.IsNullOrEmpty(c.AbWinner)) { <div class="text-[11px] text-emerald-600 mt-0.5">Winner: variant @c.AbWinner</div> }
                 </td>
                 <td class="px-4 py-3">
@@ -76,6 +84,7 @@
                     else if (c.Status != CampaignStatus.Sent && c.Status != CampaignStatus.Sending)
                     {
                         <a href="/campaigns/edit/@c.Id" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 mr-1">Edit</a>
+                        <a href="/campaigns/settings/@c.Id" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 mr-1" title="Audience, sender &amp; A/B test">Audience</a>
                         @if (c.Status == CampaignStatus.Scheduled)
                         {
                             <form method="post" action="/campaigns/unschedule" class="inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@c.Id"><button class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 mr-1">Cancel</button></form>

@@ -31,6 +31,14 @@ public class CampaignsController : AppBaseController
             .ToListAsync();
         // int[] (not an anonymous type) so the view's dynamic ViewBag reads it cross-assembly.
         ViewBag.Stats = stats.ToDictionary(x => x.Id, x => new[] { x.Delivered, x.Opened, x.Clicked });
+
+        // Resolve each campaign's audience (list/segment) name so the list can show "To: …".
+        var listIds = camps.Where(c => c.ListId != null).Select(c => c.ListId!.Value).Distinct().ToList();
+        var segIds = camps.Where(c => c.SegmentId != null).Select(c => c.SegmentId!.Value).Distinct().ToList();
+        ViewBag.ListNames = await Db.ContactLists.Where(l => l.TenantId == TenantId && listIds.Contains(l.Id))
+            .ToDictionaryAsync(l => l.Id, l => l.Name);
+        ViewBag.SegNames = await Db.Segments.Where(s => s.TenantId == TenantId && segIds.Contains(s.Id))
+            .ToDictionaryAsync(s => s.Id, s => s.Name);
         return View();
     }
 
@@ -143,21 +151,23 @@ public class CampaignsController : AppBaseController
         return File(System.Text.Encoding.UTF8.GetBytes(sb.ToString()), "text/csv", $"report-{(safe.Length == 0 ? "campaign" : safe)}.csv");
     }
 
+    // Step 1 of creating a campaign: a simple details form (name, subject, audience, sender).
+    // Collecting these up front — instead of dropping the user into a blank design canvas —
+    // keeps the list free of "Untitled" drafts and makes the recipient a first-class choice.
     [HttpGet]
     public async Task<IActionResult> Create()
     {
         if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
-        // The drag-drop editor saves design via the API, which needs a real id, so
-        // create a draft immediately and open it.
-        var now = DateTime.UtcNow;
-        var c = new Campaign
+        await FillTargets();
+        // Prefill the sender from the most recent campaign (a workspace usually sends as itself).
+        var last = await Db.Campaigns.Where(c => c.TenantId == TenantId && c.FromEmail != "")
+            .OrderByDescending(c => c.CreatedAt).FirstOrDefaultAsync();
+        var vm = new Campaign
         {
-            TenantId = TenantId, Name = "Untitled campaign", FromName = TenantName,
-            CreatedAt = now, UpdatedAt = now, Version = 1,
+            FromName = string.IsNullOrWhiteSpace(last?.FromName) ? TenantName : last!.FromName,
+            FromEmail = last?.FromEmail ?? "",
         };
-        Db.Campaigns.Add(c);
-        await Db.SaveChangesAsync();
-        return RedirectToAction(nameof(Edit), new { id = c.Id });
+        return View("Create", vm);
     }
 
     [HttpGet]
@@ -243,26 +253,26 @@ public class CampaignsController : AppBaseController
     {
         if (Require(Perm.CanEdit(Role)) is { } deny) return deny;
         if (string.IsNullOrWhiteSpace(vm.Name) || string.IsNullOrWhiteSpace(vm.Subject))
-        { TempData["Err"] = "A campaign name and subject line are required."; }
-        else
         {
-            var c = new Campaign
-            {
-                TenantId = TenantId, Name = vm.Name.Trim(), Subject = vm.Subject.Trim(),
-                Preheader = vm.Preheader?.Trim() ?? "",
-                FromName = string.IsNullOrWhiteSpace(vm.FromName) ? TenantName : vm.FromName.Trim(),
-                FromEmail = vm.FromEmail?.Trim() ?? "", BodyHtml = vm.BodyHtml ?? "", DesignJson = vm.DesignJson ?? "",
-                SendTimeOptimize = vm.SendTimeOptimize
-            };
-            ApplyTarget(c, Request.Form["target"]);
-            ApplyAb(c, vm);
-            Db.Campaigns.Add(c);
-            await Db.SaveChangesAsync();
-            TempData["Ok"] = "Campaign saved as draft.";
-            return RedirectToAction(nameof(Index));
+            TempData["Err"] = "A campaign name and subject line are required.";
+            await FillTargets();
+            return View("Create", vm);
         }
-        await FillTargets();
-        return View("Editor", vm);
+        var c = new Campaign
+        {
+            TenantId = TenantId, Name = vm.Name.Trim(), Subject = vm.Subject.Trim(),
+            Preheader = vm.Preheader?.Trim() ?? "",
+            FromName = string.IsNullOrWhiteSpace(vm.FromName) ? TenantName : vm.FromName.Trim(),
+            FromEmail = vm.FromEmail?.Trim() ?? "", BodyHtml = vm.BodyHtml ?? "", DesignJson = vm.DesignJson ?? "",
+            SendTimeOptimize = vm.SendTimeOptimize
+        };
+        ApplyTarget(c, Request.Form["target"]);
+        ApplyAb(c, vm);
+        Db.Campaigns.Add(c);
+        await Db.SaveChangesAsync();
+        // Straight into the design editor — the details are already set, so there's no blank "Untitled" draft.
+        TempData["Ok"] = "Campaign created — now design your email, then send or schedule it.";
+        return RedirectToAction(nameof(Edit), new { id = c.Id });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
