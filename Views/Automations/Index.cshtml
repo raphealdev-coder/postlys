@@ -8,16 +8,28 @@
     <p class="text-sm text-stone-500">Lifecycle workflows that run themselves — a trigger enrols contacts, then each step sends, waits or sorts.</p>
     <details class="relative">
         <summary class="list-none cursor-pointer grad text-white text-sm font-semibold px-4 py-2 rounded-lg inline-block">+ New automation</summary>
-        <div class="absolute right-0 z-20 mt-2 w-80 bg-white border border-stone-200 rounded-xl shadow-xl p-2">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 px-2 py-1.5">Start from a template</p>
-            @foreach (var tpl in MailFlows.Models.AutomationTemplates.All)
+        <div class="absolute right-0 z-20 mt-2 w-[30rem] max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto bg-white border border-stone-200 rounded-xl shadow-xl p-4">
+            <p class="text-sm font-bold text-stone-800">Start from a template</p>
+            <p class="text-xs text-stone-400">Pick a predefined flow, or build your own from scratch.</p>
+            @foreach (var cat in MailFlows.Models.AutomationTemplates.Categories)
             {
-                <form method="post" action="/automations/create">@Html.AntiForgeryToken()<input type="hidden" name="template" value="@tpl.Key" />
-                    <button class="w-full text-left flex items-start gap-3 p-2.5 rounded-lg hover:bg-stone-50 transition">
-                        <span class="w-9 h-9 rounded-lg bg-stone-100 inline-flex items-center justify-center text-lg shrink-0">@tpl.Icon</span>
-                        <span><span class="block text-sm font-semibold text-stone-800">@tpl.Name</span><span class="block text-xs text-stone-400 leading-tight">@tpl.Blurb</span></span>
-                    </button>
-                </form>
+                var tpls = MailFlows.Models.AutomationTemplates.All.Where(t => t.Category == cat.Name).ToList();
+                if (!tpls.Any()) { continue; }
+                <div class="mt-4">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-orange-600">@cat.Name</p>
+                    <p class="text-[11px] text-stone-400 leading-tight">@cat.Blurb</p>
+                    <div class="mt-1.5 grid sm:grid-cols-2 gap-1.5">
+                        @foreach (var tpl in tpls)
+                        {
+                            <form method="post" action="/automations/create">@Html.AntiForgeryToken()<input type="hidden" name="template" value="@tpl.Key" />
+                                <button title="@tpl.Blurb" class="w-full h-full text-left flex items-start gap-2.5 p-2.5 rounded-lg border border-stone-100 hover:border-orange-300 hover:bg-orange-50/40 transition">
+                                    <span class="w-8 h-8 rounded-lg bg-stone-100 inline-flex items-center justify-center text-base shrink-0">@tpl.Icon</span>
+                                    <span class="min-w-0"><span class="block text-sm font-semibold text-stone-800 leading-tight">@tpl.Name</span><span class="block text-[11px] text-stone-400 leading-tight mt-0.5 line-clamp-2">@tpl.Blurb</span></span>
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
             }
         </div>
     </details>
@@ -44,7 +56,7 @@
             <tr class="border-t border-stone-50">
                 <td class="px-5 py-4">
                     <a href="/automations/builder/@a.Id" class="font-semibold text-stone-800 hover:text-orange-600">@a.Name</a>
-                    <p class="text-xs text-stone-400 mt-0.5">@(a.TriggerType switch { "manual" => "Manual enrolment", "purchase" => "After a purchase", "date" => "On a date", "segment" => "Enters a segment", "cart.abandoned" => "Abandoned cart", "email.clicked" => "Clicks a link", _ => "When a contact is added" })</p>
+                    <p class="text-xs text-stone-400 mt-0.5">@(a.TriggerType switch { "manual" => "Manual enrolment", "purchase" => "After a purchase", "date" => "On a date", "segment" => "Enters a segment", "cart.abandoned" => "Abandoned cart", "browse.abandoned" => "Browsed, didn't buy", "email.clicked" => "Clicks a link", _ => "When a contact is added" })</p>
                 </td>
                 <td class="px-4 py-4">
                     <span class="text-xs font-semibold px-2.5 py-1 rounded-full @(active ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")">@(active ? "Active" : "Draft")</span>
