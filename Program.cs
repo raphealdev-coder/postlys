@@ -79,6 +79,7 @@ builder.Services.AddHostedService<AutomationRunner>();
 builder.Services.AddHostedService<CampaignScheduler>();
 builder.Services.AddHostedService<AutomationTriggerScanner>();
 builder.Services.AddHostedService<AbandonedCartScanner>();
+builder.Services.AddHostedService<BrowseAbandonmentScanner>();
 builder.Services.AddHostedService<SendTimeScanner>();
 // Persist data-protection keys in the database so auth cookies survive redeploys and work across instances.
 builder.Services.AddDataProtection().SetApplicationName("Postlys").PersistKeysToDbContext<AppDbContext>();
