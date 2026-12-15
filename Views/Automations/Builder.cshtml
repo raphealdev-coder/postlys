@@ -5,6 +5,11 @@
     var lists = (IEnumerable<dynamic>)ViewBag.Lists;
     bool canEdit = ViewBag.CanEdit ?? true;
     bool active = a.Status == AutomationStatus.Active;
+    // JSON-encode an inline SVG so it's a SAFE JS string literal. The icon markup
+    // uses single quotes, which would otherwise break a single-quoted JS string and
+    // kill the whole builder script. JsonSerializer escapes <, >, &, ' as \uXXXX.
+    string IconJs(string name) =>
+        System.Text.Json.JsonSerializer.Serialize(MailFlows.Models.Icons.Svg(name, "w-5 h-5").ToString());
 }
 <!doctype html>
 <html lang="en"><head>
@@ -112,13 +117,16 @@
     var CAN_EDIT = @(canEdit ? "true" : "false");
     var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
     var steps = [];
-    try { steps = @Html.Raw(string.IsNullOrWhiteSpace(a.StepsJson) ? "[]" : a.StepsJson); } catch (e) { steps = []; }
+    @* Stored JSON goes in as a JS array literal. Escape "</" so email HTML containing
+       "</script>" can't close this tag early (inside a JS string, \/ === /, so the
+       parsed JSON is unchanged). *@
+    try { steps = @Html.Raw((string.IsNullOrWhiteSpace(a.StepsJson) ? "[]" : a.StepsJson).Replace("</", "<\\/")); } catch (e) { steps = []; }
     if (!Array.isArray(steps)) steps = [];
 
     var META = {
-        email:{label:'Send Email',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("mail","w-5 h-5"))',badge:'Action'}, wait:{label:'Wait',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("clock","w-5 h-5"))',badge:'Timing'},
-        listadd:{label:'Add to list',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("folder","w-5 h-5"))',badge:'Action'}, listremove:{label:'Remove from list',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("folder","w-5 h-5"))',badge:'Action'},
-        branch:{label:'Yes/No branch',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("shuffle","w-5 h-5"))',badge:'Logic'}, exit:{label:'Exit workflow',icon:'@Html.Raw(MailFlows.Models.Icons.Svg("flag","w-5 h-5"))',badge:'Flow'}
+        email:{label:'Send Email',icon:@Html.Raw(IconJs("mail")),badge:'Action'}, wait:{label:'Wait',icon:@Html.Raw(IconJs("clock")),badge:'Timing'},
+        listadd:{label:'Add to list',icon:@Html.Raw(IconJs("folder")),badge:'Action'}, listremove:{label:'Remove from list',icon:@Html.Raw(IconJs("folder")),badge:'Action'},
+        branch:{label:'Yes/No branch',icon:@Html.Raw(IconJs("shuffle")),badge:'Logic'}, exit:{label:'Exit workflow',icon:@Html.Raw(IconJs("flag")),badge:'Flow'}
     };
     function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
     function makeStep(t){ var s={type:t}; if(t==='email'){s.subject='Subject line';s.html='<p>Hi {{name}},</p>';} if(t==='wait'){s.value=1;s.unit='days';} if(t==='branch'){s.condition='opened';s.yes=[];s.no=[];} return s; }
